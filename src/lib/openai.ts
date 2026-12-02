@@ -8,23 +8,29 @@ const groqKey = process.env.GROQ_API_KEY;
 const openRouterKey = process.env.OPENROUTER_API_KEY;
 
 const paidFallbackEnabled = process.env.ALLOW_PAID_AI_FALLBACK === "true";
-const openAIClient = openAIKey && paidFallbackEnabled ? new OpenAI({ apiKey: openAIKey }) : null;
+const openAIClient = openAIKey && paidFallbackEnabled ? new OpenAI({ apiKey: openAIKey, timeout: 25000, maxRetries: 0 }) : null;
 const geminiClient = geminiKey
   ? new OpenAI({
       apiKey: geminiKey,
       baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+      timeout: 25000,
+      maxRetries: 0,
     })
   : null;
 
 export const groq = new OpenAI({
   baseURL: "https://api.groq.com/openai/v1",
   apiKey: groqKey || "missing",
+  timeout: 25000,
+  maxRetries: 0,
 });
 
 const openRouterClient = openRouterKey
   ? new OpenAI({
       apiKey: openRouterKey,
       baseURL: "https://openrouter.ai/api/v1",
+      timeout: 25000,
+      maxRetries: 0,
       defaultHeaders: {
         "HTTP-Referer": process.env.APP_URL || "https://personal-opportunity-graph.vercel.app",
         "X-Title": "Personal Opportunity Graph",
@@ -69,10 +75,7 @@ function getProviders(): Provider[] {
     providers.push({
       name: "OpenRouter (modelli gratuiti)",
       client: openRouterClient,
-      models: uniqueModels([
-        process.env.OPENROUTER_MODEL || "openrouter/free",
-        "openrouter/free",
-      ]),
+      models: ["openrouter/free"],
     });
   }
   if (openAIClient) {
