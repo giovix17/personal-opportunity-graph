@@ -1,62 +1,77 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
+import { withRetry } from "@/lib/retry";
 
 const WEIGHTS: Record<string, number> = { interest: 0.20, fun: 0.20, utility: 0.15, originality: 0.15, feasibility: 0.10, learning: 0.10, commercial: 0.10 };
+const scoreSchema = z.object({
+  interest: z.number().min(1).max(5), fun: z.number().min(1).max(5),
+  utility: z.number().min(1).max(5), originality: z.number().min(1).max(5),
+  feasibility: z.number().min(1).max(5), learning: z.number().min(1).max(5),
+  commercial: z.number().min(1).max(5),
+});
+const responseSchema = z.object({
+  opportunities: z.array(z.object({
+    name: z.string().trim().min(3).max(120),
+    description: z.string().trim().min(20).max(1200),
+    problem: z.string().trim().max(600).default(""),
+    target: z.string().trim().max(300).default(""),
+    solution: z.string().trim().max(800).default(""),
+    mvpFeatures: z.array(z.string().trim().min(2).max(160)).max(8).default([]),
+    difficulty: z.number().int().min(1).max(5).default(3),
+    mvpTimeWeeks: z.number().int().min(1).max(52).nullable().default(null),
+    scores: scoreSchema,
+    linkedNodeIds: z.array(z.string()).max(12).default([]),
+  })).max(3),
+});
 
 export async function GET() {
-  const items = await db.opportunity.findMany({ orderBy: { weightedScore: "desc" } });
-  return NextResponse.json({ items });
+  try {
+    const items = await db.opportunity.findMany({ orderBy: [{ weightedScore: "desc" }, { updatedAt: "desc" }] });
+    return NextResponse.json({ items });
+  } catch (error) {
+    console.error("Opportunities load failed:", error);
+    return NextResponse.json({ error: "Opportunità temporaneamente non disponibili.", items: [] }, { status: 500 });
+  }
 }
 
 export async function POST() {
   try {
-    const nodes = await db.graphNode.findMany({ take: 20 });
-    if (nodes.length < 2) return NextResponse.json({ error: "Aggiungi prima nodi al grafo" });
-    const ctx = nodes.map(n => `[${n.id}] (${n.type}) ${n.label}: ${n.description || ""}`).join("\n");
-    
-    const prompt = `Sei un Product Strategist. Genera 3 opportunita concrete. 
-Rispondi ESCLUSIVAMENTE con un oggetto JSON valido con questa struttura esatta:
-{
-  "opportunities": [
-    {
-      "name": "string",
-      "description": "string",
-      "problem": "string",
-      "target": "string",
-      "solution": "string",
-      "mvpFeatures": ["string"],
-      "difficulty": 3,
-      "mvpTimeWeeks": 4,
-      "scores": { "interest": 4, "fun": 4, "utility": 4, "originality": 4, "feasibility": 4, "learning": 4, "commercial": 4 },
-      "linkedNodeIds": ["string"]
-    }
-  ]
-}
-Punteggi onesti, non gonfiare.`;
-
-    const completion = await openai.chat.completions.create({
-      model: "gemini-3.5-flash-lite",
+    const nodes = await db.graphNode.findMany({ take: 40, orderBy: { updatedAt: "desc" } });
+    if (nodes.length < 2) return NextResponse.json({ error: "Aggiungi almeno due elementi al grafo per generare opportunità pertinenti." }, { status: 400 });
+    const [edges, existing] = await Promise.all([
+      db.graphEdge.findMany({ include: { source: true, target: true }, take: 60 }),
+      db.opportunity.findMany({ select: { name: true, description: true }, take: 50 }),
+    ]);
+    const context = `PROFILO:\n${nodes.map(n => `[${n.id}] ${n.type}: ${n.label} — ${n.description || "descrizione assente"}`).join("\n")}
+\nRELAZIONI:\n${edges.map(e => `${e.source.label} → ${e.target.label}: ${e.motivation || e.type}`).join("\n")}
+\nOPPORTUNITÀ GIÀ PRESENTI (non duplicare):\n${existing.map(o => `${o.name}: ${o.description.slice(0, 180)}`).join("\n")}`;
+    const prompt = `Agisci come venture/product strategist. Individua massimo 3 opportunità realmente distinte e coerenti con il profilo. Non proporre idee generiche o già presenti. Ogni opportunità deve indicare un problema concreto, un target specifico, una soluzione testabile e un MVP piccolo. Distingui interesse personale, utilità, fattibilità e potenziale commerciale; non gonfiare i punteggi. Valuta ogni dimensione da 1 a 5. difficulty è 1-5, mvpTimeWeeks è una stima prudente. Usa solo gli ID dei nodi forniti. Restituisci SOLO JSON: {"opportunities":[{"name":"...","description":"...","problem":"...","target":"...","solution":"...","mvpFeatures":["..."],"difficulty":3,"mvpTimeWeeks":4,"scores":{"interest":4,"fun":3,"utility":4,"originality":3,"feasibility":4,"learning":5,"commercial":3},"linkedNodeIds":["ID"]}]}.`;
+    const completion = await withRetry(() => openai.chat.completions.create({
+      model: "automatic",
       response_format: { type: "json_object" },
-      messages: [ { role: "system", content: prompt }, { role: "user", content: ctx } ],
-    });
-    const parsed = JSON.parse(completion.choices[0].message.content || "{}");
-    const opps = parsed.opportunities || [];
-    const saved = [];
-    for (const o of opps) {
-      const s = o.scores || {};
-      const weighted = Object.entries(WEIGHTS).reduce((acc, [k, w]) => acc + (Number(s[k] || 3) * w), 0);
-      const rec = await db.opportunity.create({
+      messages: [{ role: "system", content: prompt }, { role: "user", content: context }],
+    }));
+    const parsed = responseSchema.safeParse(JSON.parse(completion.choices?.[0]?.message?.content || "{}"));
+    if (!parsed.success) throw new Error("Le opportunità generate non rispettano il formato richiesto.");
+    const nodeIds = new Set(nodes.map(n => n.id));
+    const valid = parsed.data.opportunities.filter(o => !existing.some(e => e.name.toLowerCase() === o.name.toLowerCase()));
+    const saved = await db.$transaction(valid.map(o => {
+      const scores = o.scores;
+      const weightedScore = Number(Object.entries(WEIGHTS).reduce((sum, [key, weight]) => sum + scores[key as keyof typeof scores] * weight, 0).toFixed(2));
+      return db.opportunity.create({
         data: {
-          name: o.name, description: o.description, problem: o.problem, target: o.target, solution: o.solution,
-          mvpFeatures: JSON.stringify(o.mvpFeatures || []), difficulty: o.difficulty || 3, mvpTimeWeeks: o.mvpTimeWeeks || null,
-          scores: JSON.stringify(s), weightedScore: weighted, linkedNodeIds: JSON.stringify(o.linkedNodeIds || []),
+          name: o.name, description: o.description, problem: o.problem || null, target: o.target || null,
+          solution: o.solution || null, mvpFeatures: JSON.stringify(o.mvpFeatures), difficulty: o.difficulty,
+          mvpTimeWeeks: o.mvpTimeWeeks, scores: JSON.stringify(scores), weightedScore,
+          linkedNodeIds: JSON.stringify(o.linkedNodeIds.filter(id => nodeIds.has(id))),
         },
       });
-      saved.push(rec);
-    }
-    return NextResponse.json({ items: saved });
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    }));
+    return NextResponse.json({ items: saved, message: saved.length ? "Opportunità create e ordinate per punteggio." : "Non sono emerse nuove opportunità distinte da quelle già presenti." });
+  } catch (error) {
+    console.error("Opportunity generation failed:", error);
+    return NextResponse.json({ error: "Non è stato possibile generare opportunità valide. Riprova tra poco." }, { status: 500 });
   }
 }
