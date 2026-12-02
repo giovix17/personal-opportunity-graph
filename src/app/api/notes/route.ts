@@ -22,17 +22,24 @@ export async function POST(req: Request) {
 
     // 2. Calcola Embedding
     const embeddingArr = await getEmbedding(`${title} ${content}`);
-    const embeddingStr = JSON.stringify(embeddingArr);
+    const vectorString = `[${embeddingArr.join(",")}]`;
 
-    // 3. Salva con cast 'as any' per forzare il tipo vector su Prisma
+    // 3. Salva la nota senza il campo vettoriale (Prisma non lo permette in create)
     const note = await db.note.create({ 
       data: { 
         title, 
         content, 
-        tags: parsedTags, 
-        embedding: embeddingStr as any 
+        tags: parsedTags 
       } 
     });
+
+    // 4. Aggiorna la colonna vettoriale con una query raw nativa
+    await db.$executeRaw`
+      UPDATE "Note" 
+      SET "embedding" = ${vectorString}::vector 
+      WHERE id = ${note.id}
+    `;
+
     return NextResponse.json({ note });
   } catch (e) {
     const note = await db.note.create({ data: { title, content, tags: "#auto" } });
