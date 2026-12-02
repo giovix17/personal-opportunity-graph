@@ -53,7 +53,7 @@ export function GraphView() {
     setNodes(rfNodes); setEdges(rfEdges);
   }, [filter, allNodes, allEdges, setNodes, setEdges]);
 
-  const onNodeDragStop = useCallback(async (event: React.MouseEvent, node: any) => {
+  const onNodeDragStop = useCallback(async (event: any, node: any) => {
     await fetch("/api/graph", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: node.id, x: node.position.x, y: node.position.y }) });
   }, []);
 
@@ -94,11 +94,11 @@ export function GraphView() {
             <option value="ALL">Tutti</option>{Object.keys(COLORS).map(k => <option key={k} value={k}>Solo {k}</option>)}
           </select>
         </div>
-        <button onClick={discover} disabled={busy} className="px-4 py-2 rounded text-sm font-medium text-white ml-auto" style={{ background: "var(--accent)" }}>{busy ? "Analisi..." : "âœ¨ Scopri"}</button>
+        <button onClick={discover} disabled={busy} className="px-4 py-2 rounded text-sm font-medium text-white ml-auto" style={{ background: "var(--accent)" }}>{busy ? "Analisi..." : "Ã¢Å“Â¨ Scopri"}</button>
       </div>
 
       <div className="flex-1 rounded-xl overflow-hidden border shadow-sm relative" style={{ borderColor: "var(--border)", minHeight: 500 }}>
-        <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onNodeDragStop={onNodeDragStop} onNodeClick={(e, n) => setSelectedNode(n)} fitView colorMode="dark">
+        <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onNodeDragStop={onNodeDragStop} onNodeClick={(_, n) => setSelectedNode(n)} fitView colorMode="dark">
           <Background gap={16} /><Controls /><MiniMap />
         </ReactFlow>
 
