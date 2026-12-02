@@ -8,6 +8,24 @@ export const maxDuration = 60;
 
 const pendingWhere = { AND: [{ tags: { contains: "#chatgpt-archive" } }, { tags: { not: { contains: "#chatgpt-analyzed" } } }, { title: { not: { contains: "Indice allegati" } } }, { title: { not: { contains: "Riepiloghi memoria" } } }, { title: { not: { contains: "Manifest archivio" } } }] };
 
+const graphTypes: Record<string, string> = {
+  interest: "INTEREST",
+  skill: "SKILL",
+  goal: "GOAL",
+  project: "PROJECT",
+  idea: "OPPORTUNITY",
+  knowledge: "KNOWLEDGE",
+  preference: "KNOWLEDGE",
+  decision: "KNOWLEDGE",
+  open_loop: "PROBLEM",
+  profile: "KNOWLEDGE",
+};
+
+function cleanLabel(value: string) {
+  const cleaned = value.trim().replace(/\s+/g, " ");
+  return cleaned.length > 155 ? cleaned.slice(0, 152) + "..." : cleaned;
+}
+
 export async function GET() {
   try {
     const [total, pending, extracted] = await Promise.all([
@@ -22,7 +40,7 @@ export async function GET() {
 export async function POST() {
   try {
     const sources = await db.note.findMany({ where: pendingWhere, orderBy: { createdAt: "asc" }, take: 3 });
-    if (!sources.length) return NextResponse.json({ processed: 0, extracted: 0, pending: 0, done: true });
+    if (!sources.length) return NextResponse.json({ processed: 0, extracted: 0, profileAdded: 0, opportunitiesAdded: 0, pending: 0, done: true });
     const sourcePayload = sources.map((source, index) => ({ source_index: index, title: source.title, transcript: source.content.slice(0, 10000) }));
     const completion = await openai.chat.completions.create({
       model: "automatic", response_format: { type: "json_object" },
@@ -36,23 +54,88 @@ export async function POST() {
     const parsed = JSON.parse(raw);
     const byIndex = new Map<number, any[]>(Array.isArray(parsed.sources) ? parsed.sources.map((item: any) => [Number(item.source_index), Array.isArray(item.insights) ? item.insights : []] as [number, any[]]) : []);
     let extracted = 0;
+    let profileAdded = 0;
+    let opportunitiesAdded = 0;
+
     for (let index = 0; index < sources.length; index++) {
       const source = sources[index];
-      const insights = (byIndex.get(index) || []).filter((item: any) => typeof item.statement === "string" && item.statement.trim() && ["profile","interest","skill","goal","project","idea","preference","decision","knowledge","open_loop"].includes(item.category)).slice(0, 6);
+      const insights = (byIndex.get(index) || []).filter((item: any) =>
+        typeof item.statement === "string" && item.statement.trim() &&
+        ["profile","interest","skill","goal","project","idea","preference","decision","knowledge","open_loop"].includes(item.category)
+      ).slice(0, 6);
+
       if (insights.length) {
         const content = ["Informazioni estratte dall archivio ChatGPT. Sono contenuti derivati dall AI, non fatti certificati.", "Fonte originale: " + source.title, "ID nota fonte: " + source.id, "", ...insights.map((item: any, i: number) => [(i + 1) + ". [" + item.category + " · confidenza " + (["high","medium","low"].includes(item.confidence) ? item.confidence : "non specificata") + "] " + item.statement.trim(), "Evidenza USER: " + String(item.evidence || "non fornita").slice(0, 400)].join("\n"))].join("\n");
         const tag = "#chatgpt-insight #derived #source-" + source.id;
         const existing = await db.note.findFirst({ where: { tags: { contains: "#source-" + source.id } }, select: { id: true } });
+
         if (!existing) {
           const note = await db.note.create({ data: { title: "[Analisi AI] " + source.title.replace("[ChatGPT] ", "").slice(0, 140), content, tags: tag } });
-          try { const embedding = await getEmbedding(content); const vectorString = "[" + embedding.join(",") + "]"; await db.$executeRawUnsafe('UPDATE "Note" SET embedding = $1::vector WHERE id = $2', vectorString, note.id); }
-          catch { console.warn("Derived archive insight saved without embedding."); }
+          try {
+            const embedding = await getEmbedding(content);
+            const vectorString = "[" + embedding.join(",") + "]";
+            await db.$executeRawUnsafe('UPDATE "Note" SET embedding = $1::vector WHERE id = $2', vectorString, note.id);
+          } catch { console.warn("Derived archive insight saved without embedding."); }
           extracted += insights.length;
+
+          // Add evidence-backed profile items to the graph. Every imported item remains a hypothesis until the user confirms it.
+          for (const item of insights) {
+            const graphType = graphTypes[item.category];
+            if (!graphType) continue;
+            const label = cleanLabel(item.statement);
+            const sourceMarker = "chatgpt-archive:" + source.id;
+            const duplicate = await db.graphNode.findFirst({ where: { label: { equals: label, mode: "insensitive" }, source: sourceMarker }, select: { id: true } });
+            if (duplicate) continue;
+            const evidence = String(item.evidence || "Evidenza non disponibile").slice(0, 400);
+            const node = await db.graphNode.create({
+              data: {
+                type: graphType,
+                label,
+                description: ("Estratto da: " + source.title + "\nEvidenza USER: " + evidence + "\nConfidenza AI: " + (item.confidence || "non specificata") + ". Da verificare prima di considerarlo un dato attuale.").slice(0, 1900),
+                source: sourceMarker,
+                confidence: "HYPOTHESIS",
+              },
+            });
+            profileAdded++;
+
+            // Only explicit idea entries become draft opportunities; ordinary interests or problems are not promoted automatically.
+            if (item.category === "idea" && ["high", "medium"].includes(item.confidence)) {
+              const opportunityName = cleanLabel(item.statement);
+              const opportunityMarker = "[Fonte archivio: " + source.id + "]";
+              const alreadyExists = await db.opportunity.findFirst({
+                where: { OR: [{ name: { equals: opportunityName, mode: "insensitive" } }, { description: { contains: opportunityMarker } }] },
+                select: { id: true },
+              });
+              if (!alreadyExists) {
+                const scores = { interest: 2, fun: 2, utility: 2, originality: 2, feasibility: 2, learning: 2, commercial: 1 };
+                await db.opportunity.create({
+                  data: {
+                    name: opportunityName.slice(0, 120),
+                    description: ("Idea emersa da una conversazione precedente. Da validare: non è una decisione né un progetto approvato.\n\n" + evidence + "\n\n" + opportunityMarker).slice(0, 1200),
+                    problem: "Da chiarire attraverso una verifica con l'utente.",
+                    target: "Da definire.",
+                    solution: item.statement.trim().slice(0, 800),
+                    mvpFeatures: JSON.stringify(["Chiarire il bisogno", "Verificare che il problema sia ancora attuale"]),
+                    difficulty: 3,
+                    mvpTimeWeeks: null,
+                    scores: JSON.stringify(scores),
+                    weightedScore: 1.9,
+                    status: "NEW",
+                    linkedNodeIds: JSON.stringify([node.id]),
+                  },
+                });
+                opportunitiesAdded++;
+              }
+            }
+          }
         }
       }
       await db.note.update({ where: { id: source.id }, data: { tags: source.tags + " #chatgpt-analyzed" } });
     }
     const pending = await db.note.count({ where: pendingWhere });
-    return NextResponse.json({ processed: sources.length, extracted, pending, done: pending === 0 });
-  } catch (error) { console.error("ChatGPT archive analysis failed:", error); return NextResponse.json({ error: "Analisi non riuscita. Le fonti originali restano intatte." }, { status: 500 }); }
+    return NextResponse.json({ processed: sources.length, extracted, profileAdded, opportunitiesAdded, pending, done: pending === 0 });
+  } catch (error) {
+    console.error("ChatGPT archive analysis failed:", error);
+    return NextResponse.json({ error: error instanceof Error ? error.message.slice(0, 400) : "Analisi non riuscita. Le fonti originali restano intatte." }, { status: 500 });
+  }
 }
