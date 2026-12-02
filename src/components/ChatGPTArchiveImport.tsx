@@ -157,7 +157,7 @@ export function ChatGPTArchiveImport() {
       setProgress({ done: 0, total: conversations.length, created: 0, updated: 0 });
       let created = 0;
       let updated = 0;
-      const batchSize = 4;
+      const batchSize = 2;
       for (let start = 0; start < conversations.length; start += batchSize) {
         const batch = conversations.slice(start, start + batchSize).map((conversation: any) => {
           const nodes = Object.values(conversation.mapping || {}) as any[];
