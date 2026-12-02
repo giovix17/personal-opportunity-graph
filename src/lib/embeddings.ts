@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 
-const openAIClient = process.env.OPENAI_API_KEY
+const openAIClient = process.env.OPENAI_API_KEY && process.env.ALLOW_PAID_AI_FALLBACK === "true"
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
 const geminiKey = process.env.GEMINI_API_KEY;
@@ -46,7 +46,7 @@ export async function getEmbedding(input: string): Promise<number[]> {
     throw new Error("Dimensione embedding OpenAI non valida.");
   }
 
-  throw new Error("Per la ricerca semantica configura GEMINI_API_KEY (consigliato) o OPENAI_API_KEY.");
+  throw new Error("Per la ricerca semantica configura GEMINI_API_KEY. L’uso di OpenAI a pagamento richiede ALLOW_PAID_AI_FALLBACK=true.");
 }
 
 export function cosineSimilarity(vecA: number[], vecB: number[]) {
