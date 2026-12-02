@@ -99,7 +99,7 @@ export async function POST(req: Request) {
     console.error("Idea analysis failed:", error);
     const message = error instanceof Error ? error.message : "";
     if (message.includes("Nessun provider AI configurato")) {
-      return NextResponse.json({ error: "Il servizio AI non è configurato sul server. Controlla che OPENAI_API_KEY, GEMINI_API_KEY o GROQ_API_KEY siano presenti nelle variabili di Vercel." }, { status: 503 });
+      return NextResponse.json({ error: "Il servizio AI non è configurato sul server. Controlla che GEMINI_API_KEY, GROQ_API_KEY o OPENROUTER_API_KEY siano presenti nelle variabili di Vercel." }, { status: 503 });
     }
     return NextResponse.json({ error: "Il servizio AI non è riuscito a completare l'analisi. Riprova tra qualche secondo; se continua, controlla i log della funzione su Vercel." }, { status: 502 });
   }
