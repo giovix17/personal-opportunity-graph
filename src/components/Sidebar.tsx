@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, Network, Zap, Lightbulb, Rocket, MessageSquare, Sun, Moon, GraduationCap, BookOpen, Route, TrendingUp, Sparkles, Settings, Brain, X, Calendar } from "lucide-react";
+import { LayoutDashboard, Network, Zap, Lightbulb, Rocket, MessageSquare, Sun, Moon, GraduationCap, BookOpen, Route, TrendingUp, Sparkles, Settings, Brain, X, Calendar, CalendarDays } from "lucide-react";
 
 const SECTIONS = [
   { group: "PANORAMICA", items: [
@@ -10,12 +10,12 @@ const SECTIONS = [
   { group: "GENERA IDEE", items: [
     { id: "capture", label: "Aggiungi Pensieri", icon: Zap },`n    { id: "planner", label: "Agenda AI", icon: Calendar },
     { id: "incubator", label: "Brainstorming", icon: Brain },
-    { id: "opportunities", label: "OpportunitÃ ", icon: Lightbulb },
+    { id: "opportunities", label: "OpportunitÃƒÂ ", icon: Lightbulb },
   ]},
   { group: "LAVORA E IMPARA", items: [
     { id: "projects", label: "I tuoi Progetti", icon: Rocket },
     { id: "skills", label: "Le tue Competenze", icon: GraduationCap },
-    { id: "learning", label: "Percorsi di Apprendimento", icon: Route },
+    { id: "learning", label: "Percorsi di Apprendimento", icon: Route },`n    { id: "roadmap", label: "Roadmap Visuale", icon: CalendarDays },
   ]},
   { group: "STRUMENTI AVANZATI", items: [
     { id: "knowledge", label: "Note e Documenti", icon: BookOpen },

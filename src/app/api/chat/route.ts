@@ -14,14 +14,20 @@ export async function POST(req: Request) {
     await db.message.create({ data: { role: "user", content } });
 
     const nodes = await db.graphNode.findMany({ take: 30 });
+    const edges = await db.graphEdge.findMany({ take: 30, include: { source: true, target: true } });
     const projects = await db.project.findMany({ take: 5 });
-    const context = `PROFILO:\n${nodes.map(n => `- (${n.type}) ${n.label}`).join("\n")}\n\nPROGETTI:\n${projects.map(p => `- ${p.name} [${p.status}]`).join("\n")}`;
+    
+    // GRAPH RAG: Includiamo le relazioni nel contesto
+    const edgesContext = edges.map(e => `[${e.source.label}] --(${e.type})--> [${e.target.label}]`).join("\n");
+    const context = `PROFILO (NODI):\n${nodes.map(n => `- (${n.type}) ${n.label}`).join("\n")}
+\nCONNESSIONI LOGICHE:\n${edgesContext}
+\nPROGETTI ATTIVI:\n${projects.map(p => `- ${p.name} [${p.status}]`).join("\n")}`;
 
     const personas: Record<string, string> = {
       analyst: "Sei un Personal Analyst. Analizza il profilo e suggerisci direzioni di crescita.",
       strategist: "Sei un Product Strategist. Aiuti a validare idee e definire MVP.",
       advisor: "Sei un Skill Advisor. Consigli quali competenze sviluppare.",
-      socratic: "Sei un mentore socratico. NON dare MAI risposte dirette, consigli o soluzioni. Il tuo unico compito è fare domande profonde, stimolanti e a volte provocatorie per aiutare l'utente a ragionare criticamente sulle proprie idee, scoprire punti deboli e trovare le proprie risposte. Mantieni un tono curioso e sfidante. Fai una sola domanda alla volta.",
+      socratic: "Sei un mentore socratico. Fai domande profonde per stimolare il pensiero critico. Non dare risposte dirette.",
       default: "Sei un assistente personale intelligente. Rispondi basandoti sui dati forniti."
     };
 

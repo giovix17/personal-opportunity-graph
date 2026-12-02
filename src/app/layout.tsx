@@ -4,7 +4,7 @@ import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"] });
 
-export const metadata: Metadata = {
+export const viewport = { themeColor: "#09090b", width: "device-width", initialScale: 1, maximumScale: 1 };`n`nexport const metadata: Metadata = {
   title: "Personal Opportunity Graph",
   description: "AI-powered Personal Intelligence Platform",
 };
