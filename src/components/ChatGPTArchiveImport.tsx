@@ -71,7 +71,6 @@ export function ChatGPTArchiveImport() {
   const [indexing, setIndexing] = useState(false);
   const [indexStats, setIndexStats] = useState({ total: 0, indexed: 0, pending: 0 });
   const [analysisStats, setAnalysisStats] = useState({ total: 0, pending: 0, extracted: 0 });
-  const [analyzing, setAnalyzing] = useState(false);
   const [automatic, setAutomatic] = useState(false);
   const automaticStarted = useRef(false);
   const stopAutomatic = useRef(false);
@@ -95,27 +94,6 @@ export function ChatGPTArchiveImport() {
       void runAutomaticProcessing();
     })();
   }, []);
-
-  const analyzeNextBatch = async () => {
-    setAnalyzing(true);
-    try {
-      let processed = 0;
-      let profileAdded = 0;
-      let opportunitiesAdded = 0;
-      for (let i = 0; i < 10; i++) {
-        const response = await fetch("/api/import/chatgpt/analyze", { method: "POST" });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Analisi non riuscita.");
-        processed += result.processed || 0;
-        profileAdded += result.profileAdded || 0;
-        opportunitiesAdded += result.opportunitiesAdded || 0;
-        if (result.done || !result.processed) break;
-      }
-      await refreshAnalysisStats();
-      toast.success(processed ? `Analizzate ${processed} parti · ${profileAdded} elementi aggiunti al profilo · ${opportunitiesAdded} opportunità create.` : "Analisi archivio completata.");
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante l analisi."); }
-    finally { setAnalyzing(false); }
-  };
 
   const runAutomaticProcessing = async () => {
     if (automatic) return;
