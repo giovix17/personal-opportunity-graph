@@ -1,14 +1,24 @@
 "use client";
 import { useState, useRef } from "react";
-import { Upload, Image as ImageIcon, X } from "lucide-react";
+import { Image as ImageIcon, X, Link as LinkIcon } from "lucide-react";
 import { toast } from "sonner";
 
 export function Capture() {
   const [text, setText] = useState("");
   const [image, setImage] = useState<string | null>(null);
+  const [url, setUrl] = useState("");
   const [result, setResult] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  const scrapeUrl = async () => {
+    if (!url) return;
+    setBusy(true);
+    const r = await fetch("/api/scrape", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+    const d = await r.json();
+    if (d.error) toast.error(d.error); else { setText(d.text); toast.success("Testo dell'articolo estratto!"); setUrl(""); }
+    setBusy(false);
+  };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
@@ -31,6 +41,14 @@ export function Capture() {
 
   return (
     <div className="flex flex-col gap-4 max-w-4xl mx-auto">
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <LinkIcon size={16} className="absolute left-3 top-3 text-zinc-500" />
+          <input value={url} onChange={e => setUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && scrapeUrl()} placeholder="Incolla un link a un articolo (es. Medium, Wikipedia)..." className="w-full pl-9 pr-4 py-2.5 rounded-xl border outline-none text-sm glass-panel" style={{ borderColor: "var(--border)" }} />
+        </div>
+        <button onClick={scrapeUrl} disabled={busy || !url} className="px-4 py-2 rounded-xl text-sm font-medium text-white shadow-sm disabled:opacity-50" style={{ background: "var(--accent)" }}>Estrai Testo</button>
+      </div>
+
       {image && (
         <div className="relative self-start p-2 border rounded-lg bg-[var(--card)]" style={{ borderColor: "var(--border)" }}>
           <img src={image} alt="Upload" className="h-32 object-contain rounded" />

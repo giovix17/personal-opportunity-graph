@@ -104,3 +104,10 @@ model Snapshot {
   opportunities Int
   createdAt     DateTime @default(now())
 }
+model Task {
+  id        String   @id @default(cuid())
+  projectId String
+  title     String
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

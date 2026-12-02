@@ -9,18 +9,18 @@ export function Overview() {
   const [stats, setStats] = useState({ nodes: 0, edges: 0, opportunities: 0 });
   const [chartData, setChartData] = useState<any[]>([]);
   const [briefing, setBriefing] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);`n  const [resurfaceData, setResurfaceData] = useState<any>(null);
 
   useEffect(() => {
     Promise.all([
       fetch("/api/graph").then(r => r.json()),
       fetch("/api/opportunities").then(r => r.json()),
-      fetch("/api/briefing", { method: "POST" }).then(r => r.json())
+      fetch("/api/briefing", { method: "POST" }).then(r => r.json()),`n      fetch("/api/resurface").then(r => r.json())
     ]).then(([graphData, oppData, briefData]) => {
       setStats({ nodes: graphData.nodes?.length || 0, edges: graphData.edges?.length || 0, opportunities: oppData.items?.length || 0 });
       const counts = graphData.nodes?.reduce((acc: any, n: any) => { acc[n.type] = (acc[n.type] || 0) + 1; return acc; }, {});
       setChartData(Object.keys(counts).map(k => ({ name: k, value: counts[k] })));
-      if (briefData.briefing) setBriefing(briefData.briefing);
+      if (briefData.briefing) setBriefing(briefData.briefing);`n      if (resData.resurface) setResurfaceData(resData.resurface);
       setLoading(false);
     });
   }, []);
@@ -52,8 +52,7 @@ export function Overview() {
         </div>
       </div>
 
-      <div className="p-6 rounded-xl border glass-panel shadow-sm" style={{ borderColor: "var(--border)" }}>
-        <div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>Nodi nel Grafo</span><Network size={18} /></div>
+      <div className="p-6 rounded-xl border glass-panel shadow-sm" style={{ borderColor: "var(--border)" }}>`n        <div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>Nodi nel Grafo</span><Network size={18} /></div>
         <div className="text-4xl font-bold">{stats.nodes}</div>
       </div>
       <div className="p-6 rounded-xl border glass-panel shadow-sm" style={{ borderColor: "var(--border)" }}>
@@ -61,7 +60,7 @@ export function Overview() {
         <div className="text-4xl font-bold">{stats.edges}</div>
       </div>
       <div className="p-6 rounded-xl border glass-panel shadow-sm" style={{ borderColor: "var(--border)" }}>
-        <div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>Opportunità</span><Lightbulb size={18} /></div>
+        <div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>OpportunitÃ </span><Lightbulb size={18} /></div>
         <div className="text-4xl font-bold">{stats.opportunities}</div>
       </div>
       
