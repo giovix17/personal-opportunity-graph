@@ -67,7 +67,7 @@ export function Settings() {
           <div>
             <p className="font-medium text-sm">Selezione automatica del provider</p>
             <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-              Personal Opportunity Graph seleziona automaticamente il primo provider disponibile tra OpenAI, Google Gemini e Groq. Se un modello non è disponibile, prova le alternative configurate.
+              Personal Opportunity Graph prova prima Google Gemini, poi Groq e OpenRouter con modelli gratuiti. Se un provider esaurisce la quota o non è disponibile, passa automaticamente al successivo. OpenAI a pagamento è disattivato per impostazione predefinita.
             </p>
           </div>
         </div>
@@ -94,7 +94,7 @@ export function Settings() {
           </div>
         )}
         <p className="text-xs mt-4" style={{ color: "var(--text-muted)" }}>
-          Configura OPENAI_API_KEY, GEMINI_API_KEY e/o GROQ_API_KEY nelle Environment Variables di Vercel. Non inserire mai le chiavi in questa schermata o nel codice.
+          Configura GEMINI_API_KEY, GROQ_API_KEY e/o OPENROUTER_API_KEY nelle Environment Variables di Vercel. Non serve OPENAI_API_KEY. Per consentire esplicitamente l’uso di API a pagamento, imposta ALLOW_PAID_AI_FALLBACK=true. Non inserire mai le chiavi in questa schermata o nel codice.
         </p>
       </section>
 
