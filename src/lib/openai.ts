@@ -38,12 +38,12 @@ function getProviders(): Provider[] {
     providers.push({
       name: "Gemini",
       client: geminiClient,
-      // Gemini 2.5 was retired on October 20, 2026. Keep user override first,
-      // then try supported stable models if the configured ID is obsolete.
+      // Prefer Flash-Lite: it was verified successfully in the live diagnostics.
+      // Keep Flash as a secondary option in case the lighter model is unavailable.
       models: uniqueModels([
-        process.env.GEMINI_MODEL || "gemini-3.8-flash",
-        "gemini-3.8-flash",
+        process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
         "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
       ]),
     });
   }
@@ -117,7 +117,8 @@ export async function runAIProviderDiagnostics() {
           httpStatus,
           message: httpStatus === "404" ? "Modello non trovato o non disponibile per questa API key." :
             httpStatus === "401" || httpStatus === "403" ? "Credenziali non valide o senza autorizzazione." :
-            httpStatus === "429" ? "Limite di richieste o quota raggiunta." :
+            httpStatus === "429" ? "Quota/budget API esaurito oppure limite di frequenza raggiunto. Controlla Usage e Billing del provider." :
+            httpStatus === "503" ? "Servizio temporaneamente sovraccarico (503). Riprova più tardi o usa il modello alternativo." :
             "Richiesta non riuscita; controllare configurazione e log server.",
         });
       }
