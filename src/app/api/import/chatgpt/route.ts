@@ -18,10 +18,27 @@ function safeTag(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 48);
 }
 
+function normalizeDatabaseText(value: string) {
+  // PostgreSQL text cannot store NUL and malformed UTF-16 can break driver encoding.
+  const wellFormed = typeof value.toWellFormed === "function"
+    ? value.toWellFormed()
+    : value.replace(/[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?<![\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]/g, "\\uFFFD");
+  return wellFormed.replace(/\\u0000/g, "").replace(/[\\u0001-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "");
+}
+
 function splitText(value: string, limit = 12000) {
+  const safe = normalizeDatabaseText(value);
   const chunks: string[] = [];
-  for (let start = 0; start < value.length; start += limit) {
-    chunks.push(value.slice(start, start + limit));
+  for (let start = 0; start < safe.length;) {
+    let end = Math.min(start + limit, safe.length);
+    // Never split a UTF-16 surrogate pair between two stored chunks.
+    if (end < safe.length && end > start) {
+      const previous = safe.charCodeAt(end - 1);
+      const next = safe.charCodeAt(end);
+      if (previous >= 0xD800 && previous <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) end--;
+    }
+    chunks.push(safe.slice(start, end));
+    start = end;
   }
   return chunks.length ? chunks : [""];
 }
@@ -52,11 +69,11 @@ export async function POST(request: Request) {
       const chunks = splitText(raw.transcript);
       for (let index = 0; index < chunks.length; index++) {
         const marker = `chatgpt_${archiveId}_part_${index + 1}`;
-        const titleBase = (raw.title || "Conversazione senza titolo").slice(0, 130);
+        const titleBase = normalizeDatabaseText(raw.title || "Conversazione senza titolo").slice(0, 130);
         const title = `[ChatGPT] ${titleBase}${chunks.length > 1 ? ` · ${index + 1}/${chunks.length}` : ""}`;
         const content = [
           `Fonte: esportazione ChatGPT`,
-          `ID conversazione: ${raw.id}`,
+          `ID conversazione: ${normalizeDatabaseText(raw.id)}`,
           `Data creazione: ${raw.createTime ? new Date(raw.createTime * 1000).toISOString() : "non disponibile"}`,
           `Data aggiornamento: ${raw.updateTime ? new Date(raw.updateTime * 1000).toISOString() : "non disponibile"}`,
           `Messaggi nella conversazione: ${raw.messageCount || 0}`,
