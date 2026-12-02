@@ -88,9 +88,11 @@ export function ChatGPTArchiveImport() {
       if (!conversationFiles.length) throw new Error("Non trovo i file conversations-000.json nell'archivio.");
       const assetEntry = byName.get("conversation_asset_file_names.json");
       const summaryEntry = byName.get("conversation_summaries.json");
+      const manifestEntry = byName.get("export_manifest.json");
       let assetNames: Record<string, string> = {};
       if (assetEntry) assetNames = JSON.parse(new TextDecoder().decode(await extractZipEntry(file, assetEntry)));
       const summaryText = summaryEntry ? new TextDecoder().decode(await extractZipEntry(file, summaryEntry)) : "";
+      const manifestText = manifestEntry ? new TextDecoder().decode(await extractZipEntry(file, manifestEntry)) : "";
       const conversations: any[] = [];
       for (const name of conversationFiles) {
         setStatus(`Lettura ${name}…`);
@@ -141,14 +143,18 @@ export function ChatGPTArchiveImport() {
         setProgress({ done, total: conversations.length, created, updated });
         setStatus(`Importate ${done} di ${conversations.length} conversazioni…`);
       }
-      if (summaryText) {
-        const summaries = JSON.parse(summaryText);
-        const summaryContent = JSON.stringify(summaries, null, 2);
-        await fetch("/api/import/chatgpt", {
+      const auxiliaryRecords = [
+        { id: "archive-conversation-summaries", title: "Riepiloghi memoria esportazione ChatGPT", transcript: summaryText },
+        { id: "archive-asset-index", title: "Indice allegati esportazione ChatGPT", transcript: JSON.stringify(assetNames, null, 2) },
+        { id: "archive-export-manifest", title: "Manifest archivio esportazione ChatGPT", transcript: manifestText },
+      ].filter(record => record.transcript);
+      if (auxiliaryRecords.length) {
+        const response = await fetch("/api/import/chatgpt", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ conversations: [{ id: "archive-conversation-summaries", title: "Riepiloghi memoria esportazione ChatGPT", messageCount: 0, transcript: summaryContent }] }),
+          body: JSON.stringify({ conversations: auxiliaryRecords.map(record => ({ ...record, messageCount: 0 })) }),
         });
+        if (!response.ok) throw new Error("Conversazioni importate, ma non è stato possibile salvare gli indici ausiliari.");
       }
       setStatus("Importazione completata. Le conversazioni sono ora consultabili nella sezione Conoscenza.");
       setFinished(true);
