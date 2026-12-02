@@ -43,15 +43,15 @@ export async function POST(req: Request) {
     let archiveContext = "Nessuna conversazione dell’archivio semanticamente indicizzata.";
     try {
       const queryEmbedding = await getEmbedding(content);
-      const vectorString = \`[\${queryEmbedding.join(",")}]\`;
-      const archiveHits = await db.$queryRaw<Array<{ title: string; content: string; score: number }>>\`
-        SELECT title, content, 1 - (embedding <=> \${vectorString}::vector) AS score
+      const vectorString = `[${queryEmbedding.join(",")}]`;
+      const archiveHits = await db.$queryRaw<Array<{ title: string; content: string; score: number }>>`
+        SELECT title, content, 1 - (embedding <=> ${vectorString}::vector) AS score
         FROM "Note"
         WHERE embedding IS NOT NULL AND (tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%')
-        ORDER BY embedding <=> \${vectorString}::vector
+        ORDER BY embedding <=> ${vectorString}::vector
         LIMIT 5
-      \`;
-      if (archiveHits.length) archiveContext = archiveHits.map((hit, index) => \`[Fonte \${index + 1} · \${hit.title} · pertinenza \${Number(hit.score).toFixed(2)}]\\n\${hit.content.slice(0, 1800)}\`).join("\\n\\n");
+      `;
+      if (archiveHits.length) archiveContext = archiveHits.map((hit, index) => `[Fonte ${index + 1} · ${hit.title} · pertinenza ${Number(hit.score).toFixed(2)}]\\n${hit.content.slice(0, 1800)}`).join("\\n\\n");
     } catch (error) {
       console.warn("ChatGPT archive retrieval unavailable; continuing with workspace context.");
     }
