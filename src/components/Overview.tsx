@@ -10,20 +10,23 @@ export function Overview() {
   const [chartData, setChartData] = useState<any[]>([]);
   const [briefing, setBriefing] = useState("");
   const [loading, setLoading] = useState(true);
-  const [resurfaceData, setResurfaceData] = useState<any>(null);`n  const [radarData, setRadarData] = useState<any>(null);
+  const [resurfaceData, setResurfaceData] = useState<any>(null);
+  const [radarData, setRadarData] = useState<any>(null);
 
   useEffect(() => {
     Promise.all([
       fetch("/api/graph").then(r => r.json()),
       fetch("/api/opportunities").then(r => r.json()),
       fetch("/api/briefing", { method: "POST" }).then(r => r.json()),
-      fetch("/api/resurface").then(r => r.json()),`n      fetch("/api/radar").then(r => r.json())
-    ]).then(([graphData, oppData, briefData, resData]) => {
+      fetch("/api/resurface").then(r => r.json()),
+      fetch("/api/radar").then(r => r.json())
+    ]).then(([graphData, oppData, briefData, resData, radarRes]) => {
       setStats({ nodes: graphData.nodes?.length || 0, edges: graphData.edges?.length || 0, opportunities: oppData.items?.length || 0 });
       const counts = graphData.nodes?.reduce((acc: any, n: any) => { acc[n.type] = (acc[n.type] || 0) + 1; return acc; }, {});
       setChartData(Object.keys(counts).map(k => ({ name: k, value: counts[k] })));
       if (briefData.briefing) setBriefing(briefData.briefing);
-      if (resData.resurface) setResurfaceData(resData.resurface);`n      if (radarRes.radar) setRadarData(radarRes.radar);
+      if (resData.resurface) setResurfaceData(resData.resurface);
+      if (radarRes.radar) setRadarData(radarRes.radar);
       setLoading(false);
     });
   }, []);
@@ -43,6 +46,7 @@ export function Overview() {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-enter">
+      
       <div className="md:col-span-3 p-6 rounded-xl border relative overflow-hidden" style={{ background: "linear-gradient(90deg, rgba(99,102,241,0.1) 0%, rgba(24,24,27,0) 100%)", borderColor: "var(--border)" }}>
         <div className="flex items-start gap-4">
           <div className="p-3 rounded-lg bg-indigo-500/20 text-indigo-400 shrink-0"><Sparkles size={24} /></div>
@@ -52,6 +56,20 @@ export function Overview() {
           </div>
         </div>
       </div>
+
+      {radarData && (
+        <div className="md:col-span-3 p-6 rounded-xl border border-emerald-500/30 bg-emerald-500/5 relative overflow-hidden">
+          <div className="flex items-start gap-4">
+            <div className="p-3 rounded-lg bg-emerald-500/20 text-emerald-400 shrink-0"><TrendingUp size={24} /></div>
+            <div>
+              <h2 className="font-bold text-lg mb-1">Opportunity Radar</h2>
+              <p className="font-semibold text-sm text-emerald-400 mb-1">{radarData.title}</p>
+              <p className="text-sm mb-2" style={{ color: "var(--text-muted)" }}>{radarData.description}</p>
+              <p className="text-sm font-medium">Prossimo passo: {radarData.action}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {resurfaceData && (
         <div className="md:col-span-3 p-6 rounded-xl border border-purple-500/30 bg-purple-500/5 relative overflow-hidden">
@@ -75,7 +93,7 @@ export function Overview() {
         <div className="text-4xl font-bold">{stats.edges}</div>
       </div>
       <div className="p-6 rounded-xl border glass-panel shadow-sm" style={{ borderColor: "var(--border)" }}>
-        <div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>OpportunitÃ </span><Lightbulb size={18} /></div>
+        <div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>Opportunità</span><Lightbulb size={18} /></div>
         <div className="text-4xl font-bold">{stats.opportunities}</div>
       </div>
       
