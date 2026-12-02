@@ -72,6 +72,9 @@ export function ChatGPTArchiveImport() {
   const [indexStats, setIndexStats] = useState({ total: 0, indexed: 0, pending: 0 });
   const [analysisStats, setAnalysisStats] = useState({ total: 0, pending: 0, extracted: 0 });
   const [analyzing, setAnalyzing] = useState(false);
+  const [automatic, setAutomatic] = useState(false);
+  const automaticStarted = useRef(false);
+  const stopAutomatic = useRef(false);
 
   const refreshIndexStats = async () => {
     try {
@@ -84,7 +87,14 @@ export function ChatGPTArchiveImport() {
     try { const response = await fetch("/api/import/chatgpt/analyze", { cache: "no-store" }); if (response.ok) setAnalysisStats(await response.json()); } catch { /* retain last state */ }
   };
 
-  useEffect(() => { void refreshIndexStats(); void refreshAnalysisStats(); }, []);
+  useEffect(() => {
+    void (async () => {
+      await Promise.all([refreshIndexStats(), refreshAnalysisStats()]);
+      if (automaticStarted.current) return;
+      automaticStarted.current = true;
+      void runAutomaticProcessing();
+    })();
+  }, []);
 
   const analyzeNextBatch = async () => {
     setAnalyzing(true);
@@ -105,6 +115,43 @@ export function ChatGPTArchiveImport() {
       toast.success(processed ? `Analizzate ${processed} parti · ${profileAdded} elementi aggiunti al profilo · ${opportunitiesAdded} opportunità create.` : "Analisi archivio completata.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante l analisi."); }
     finally { setAnalyzing(false); }
+  };
+
+  const runAutomaticProcessing = async () => {
+    if (automatic) return;
+    stopAutomatic.current = false;
+    setAutomatic(true);
+    setStatus("Elaborazione automatica della memoria in corso…");
+    try {
+      for (let round = 0; round < 40 && !stopAutomatic.current; round++) {
+        for (let i = 0; i < 5 && !stopAutomatic.current; i++) {
+          const indexResponse = await fetch("/api/import/chatgpt/index", { method: "POST" });
+          const indexResult = await indexResponse.json();
+          if (!indexResponse.ok || indexResult.done || !indexResult.processed) break;
+        }
+        let processedThisRound = 0;
+        for (let i = 0; i < 10 && !stopAutomatic.current; i++) {
+          const response = await fetch("/api/import/chatgpt/analyze", { method: "POST" });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Estrazione automatica non riuscita.");
+          processedThisRound += result.processed || 0;
+          setStatus("Memoria in elaborazione: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nuovi elementi nell'ultimo lotto.");
+          if (result.done || !result.processed) break;
+        }
+        await refreshAnalysisStats();
+        await refreshIndexStats();
+        if (processedThisRound === 0) break;
+      }
+      setStatus(stopAutomatic.current ? "Elaborazione sospesa. Riprenderà alla prossima apertura." : "Elaborazione del lotto terminata. Se restano elementi, riprenderà alla prossima apertura.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Errore durante l'elaborazione automatica.";
+      setStatus(message + " Il lavoro già salvato è conservato e potrà riprendere.");
+      toast.error(message);
+    } finally {
+      setAutomatic(false);
+      await refreshIndexStats();
+      await refreshAnalysisStats();
+    }
   };
 
   const indexNextBatch = async () => {
@@ -216,7 +263,8 @@ export function ChatGPTArchiveImport() {
       }
       setStatus("Importazione completata. Le conversazioni sono ora consultabili nella sezione Conoscenza.");
       setFinished(true);
-      toast.success("Archivio ChatGPT importato.");
+      toast.success("Archivio ChatGPT importato. Avvio elaborazione automatica.");
+      void runAutomaticProcessing();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Importazione non riuscita.";
       setStatus(message);
@@ -265,11 +313,14 @@ export function ChatGPTArchiveImport() {
             <p className="text-sm font-semibold">Estrai conoscenze e opportunità</p>
             <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>L AI analizza i tuoi messaggi, salva le evidenze e aggiunge automaticamente interessi, competenze, obiettivi, progetti e conoscenze al grafo come ipotesi da verificare. Le idee esplicite possono diventare opportunità in bozza.</p>
           </div>
-          <button onClick={analyzeNextBatch} disabled={analyzing || analysisStats.pending === 0} className="shrink-0 px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
-            {analyzing ? "Analisi…" : "Analizza 30 conversazioni"}
-          </button>
+          <div className="flex gap-2 shrink-0">
+            <button onClick={() => { stopAutomatic.current = true; }} disabled={!automatic} className="px-3 py-2 rounded-lg text-xs font-medium border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>Pausa</button>
+            <button onClick={runAutomaticProcessing} disabled={automatic || analysisStats.pending === 0} className="px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
+              {automatic ? "Elaborazione…" : "Avvia / riprendi"}
+            </button>
+          </div>
         </div>
-        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{analysisStats.extracted.toLocaleString("it-IT")} informazioni estratte · {analysisStats.pending.toLocaleString("it-IT")} conversazioni/parti da analizzare</p>
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{analysisStats.extracted.toLocaleString("it-IT")} informazioni estratte · {analysisStats.pending.toLocaleString("it-IT")} parti da analizzare</p>
       </div>
       {(busy || status) && <div className="mt-4">
         <div className="flex justify-between text-xs mb-2"><span>{status}</span>{progress.total > 0 && <span>{percent}%</span>}</div>
