@@ -99,7 +99,8 @@ export async function runAIProviderDiagnostics() {
           messages: [{ role: "user", content: "Rispondi esclusivamente con: OK" }],
           max_tokens: 8,
           temperature: 0,
-        } as ChatParams);
+          stream: false,
+        } as ChatParams) as OpenAI.Chat.Completions.ChatCompletion;
         const answer = response.choices?.[0]?.message?.content;
         results.push({
           provider: provider.name,
