@@ -85,7 +85,6 @@ export function Chat() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "La risposta AI non è disponibile.");
-      if (data.content) speak(data.content);
       await load();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Errore durante l'invio del messaggio.");
