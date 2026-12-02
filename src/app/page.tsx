@@ -39,7 +39,7 @@ export default function Home() {
 
   useEffect(() => {
     if (search.length < 2) { setResults(null); return; }
-    const timer = setTimeout(() => { fetch(`/api/search?q=${encodeURIComponent(search)}`).then(r => r.json()).then(d => setResults(d)).catch(() => setResults(null)); }, 300);
+    const timer = setTimeout(() => { fetch(`/api/search?q=${search}`).then(r => r.json()).then(d => setResults(d)); }, 300);
     return () => clearTimeout(timer);
   }, [search]);
 
@@ -48,41 +48,53 @@ export default function Home() {
       <Toaster position="top-right" richColors />
       <FocusTimer />
       <QuickAdd isOpen={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
+      
       <Sidebar active={active} onChange={setActive} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      
       <main className="flex-1 flex flex-col h-screen overflow-hidden w-full">
         <header className="h-16 flex items-center justify-between px-4 md:px-8 border-b relative z-30" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
           <div className="flex items-center gap-3">
             <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 -ml-2 rounded-md hover:bg-zinc-800" style={{ color: "var(--text-muted)" }}><Menu size={20} /></button>
             <h1 className="text-lg font-semibold truncate max-w-[150px] md:max-w-none">{TITLES[active]}</h1>
           </div>
+          
           <div className="flex items-center gap-2 md:gap-4">
             <div className="relative hidden md:block">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm border" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
-                <Search size={15} style={{ color: "var(--text-muted)" }} />
-                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca in tutto..." className="bg-transparent outline-none w-40" />
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm border" style={{ background: "var(--card)", borderColor: "var(--border)", color: "var(--text-muted)" }}>
+                <Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca ovunque..." className="bg-transparent outline-none w-48 text-sm" style={{ color: "var(--text)" }} />
               </div>
-              {results && <div className="absolute right-0 top-full mt-2 w-80 rounded-xl border p-3 shadow-xl" style={{ background: "var(--card)", borderColor: "var(--border)" }}>{(results.items || []).length ? (results.items || []).map((item: any) => <button key={item.id} onClick={() => { setActive(item.section || "overview"); setSearch(""); setResults(null); }} className="block w-full text-left px-2 py-2 rounded-lg text-sm hover:bg-black/5">{item.label || item.title || item.name}</button>) : <p className="text-sm" style={{color:"var(--text-muted)"}}>Nessun risultato</p>}</div>}
+              {results && (
+                <div className="absolute top-12 right-0 w-80 rounded-lg border shadow-xl p-2 max-h-96 overflow-auto" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+                  {results.nodes?.map((n: any) => (<div key={n.id} onClick={() => {setActive('graph'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><Network size={14} className="text-indigo-400"/> {n.label}</div>))}
+                  {results.projects?.map((p: any) => (<div key={p.id} onClick={() => {setActive('projects'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><Rocket size={14} className="text-orange-400"/> {p.name}</div>))}
+                  {results.notes?.map((n: any) => (<div key={n.id} onClick={() => {setActive('knowledge'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><FileText size={14} className="text-emerald-400"/> {n.title}</div>))}
+                </div>
+              )}
             </div>
-            <button onClick={() => setQuickAddOpen(true)} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-white" style={{ background: "var(--accent)" }}><Plus size={16} /><span className="hidden sm:inline">Aggiungi</span></button>
+            
+            <button onClick={() => setQuickAddOpen(true)} className="flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium text-white shadow-sm" style={{ background: "var(--accent)" }}><Plus size={16} /> <span className="hidden md:inline">Aggiungi</span></button>
           </div>
         </header>
-        <div className="flex-1 overflow-y-auto p-4 md:p-8">
-          {active === "overview" && <Overview />}
-          {active === "graph" && <GraphView />}
-          {active === "capture" && <Capture />}
-          {active === "planner" && <Planner />}
-          {active === "incubator" && <Incubator />}
-          {active === "opportunities" && <Opportunities />}
-          {active === "projects" && <Projects />}
-          {active === "skills" && <Skills />}
-          {active === "knowledge" && <Knowledge />}
-          {active === "learning" && <Learning />}
-          {active === "roadmap" && <Roadmap />}
-          {active === "thesis" && <Thesis />}
-          {active === "market" && <Market />}
-          {active === "insights" && <Insights />}
-          {active === "settings" && <Settings />}
-          {active === "chat" && <Chat />}
+        
+        <div className="flex-1 overflow-auto p-4 md:p-8">
+          <div className="max-w-6xl mx-auto h-full animate-enter">
+            {active === "overview" && <Overview />}
+            {active === "graph" && <GraphView />}
+            {active === "capture" && <Capture />}
+            {active === "planner" && <Planner />}
+            {active === "incubator" && <Incubator />}
+            {active === "opportunities" && <Opportunities />}
+            {active === "projects" && <Projects />}
+            {active === "skills" && <Skills />}
+            {active === "knowledge" && <Knowledge />}
+            {active === "learning" && <Learning />}
+            {active === "roadmap" && <Roadmap />}
+            {active === "thesis" && <Thesis />}
+            {active === "market" && <Market />}
+            {active === "insights" && <Insights />}
+            {active === "settings" && <Settings />}
+            {active === "chat" && <Chat />}
+          </div>
         </div>
       </main>
     </div>
