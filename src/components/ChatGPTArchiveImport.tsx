@@ -1,0 +1,192 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Archive, CheckCircle2, FileUp, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import { toast } from "sonner";
+
+type ZipEntry = { name: string; compressedSize: number; method: number; localOffset: number };
+
+function findZipEntries(bytes: Uint8Array): ZipEntry[] {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const min = Math.max(0, bytes.length - 65557);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= min; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("Il file non sembra essere un archivio ZIP valido.");
+  const count = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  const decoder = new TextDecoder();
+  const entries: ZipEntry[] = [];
+  for (let i = 0; i < count; i++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) throw new Error("Indice ZIP non valido.");
+    const method = view.getUint16(offset + 10, true);
+    const compressedSize = view.getUint32(offset + 20, true);
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const name = decoder.decode(bytes.slice(offset + 46, offset + 46 + nameLength));
+    entries.push({ name, compressedSize, method, localOffset });
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+
+async function extractZipEntry(file: File, entry: ZipEntry): Promise<Uint8Array> {
+  const header = new DataView(await file.slice(entry.localOffset, entry.localOffset + 30).arrayBuffer());
+  if (header.getUint32(0, true) !== 0x04034b50) throw new Error("File ZIP non valido.");
+  const nameLength = header.getUint16(26, true);
+  const extraLength = header.getUint16(28, true);
+  const start = entry.localOffset + 30 + nameLength + extraLength;
+  const compressed = new Uint8Array(await file.slice(start, start + entry.compressedSize).arrayBuffer());
+  if (entry.method === 0) return compressed;
+  if (entry.method !== 8 || typeof DecompressionStream === "undefined") {
+    throw new Error("Questo browser non supporta la decompressione necessaria per l'archivio.");
+  }
+  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw" as CompressionFormat));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function getText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value === null || value === undefined || typeof value === "number" || typeof value === "boolean") return "";
+  if (Array.isArray(value)) return value.map(getText).filter(Boolean).join("\n");
+  if (typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    if (typeof obj.text === "string") return obj.text;
+    if (Array.isArray(obj.parts)) return getText(obj.parts);
+    if (typeof obj.caption === "string") return obj.caption;
+    if (typeof obj.transcript === "string") return obj.transcript;
+  }
+  return "";
+}
+
+export function ChatGPTArchiveImport() {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState({ done: 0, total: 0, created: 0, updated: 0 });
+  const [status, setStatus] = useState("");
+  const [finished, setFinished] = useState(false);
+
+  const importArchive = async (file?: File) => {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      toast.error("Seleziona il file ZIP originale dell'esportazione ChatGPT.");
+      return;
+    }
+    setBusy(true);
+    setFinished(false);
+    setStatus("Lettura dell'indice dell'archivio…");
+    setProgress({ done: 0, total: 0, created: 0, updated: 0 });
+    try {
+      const entries = findZipEntries(new Uint8Array(await file.slice(Math.max(0, file.size - 65557)).arrayBuffer()));
+      // ZIP central-directory offsets are absolute; read the complete central directory when the tail-only view was used.
+      const allEntries = findZipEntries(new Uint8Array(await file.arrayBuffer()));
+      const byName = new Map(allEntries.map(entry => [entry.name, entry]));
+      const conversationFiles = [...byName.keys()].filter(name => /^conversations-\d+\.json$/i.test(name)).sort();
+      if (!conversationFiles.length) throw new Error("Non trovo i file conversations-000.json nell'archivio.");
+      const assetEntry = byName.get("conversation_asset_file_names.json");
+      const summaryEntry = byName.get("conversation_summaries.json");
+      let assetNames: Record<string, string> = {};
+      if (assetEntry) assetNames = JSON.parse(new TextDecoder().decode(await extractZipEntry(file, assetEntry)));
+      const summaryText = summaryEntry ? new TextDecoder().decode(await extractZipEntry(file, summaryEntry)) : "";
+      const conversations: any[] = [];
+      for (const name of conversationFiles) {
+        setStatus(`Lettura ${name}…`);
+        const entry = byName.get(name)!;
+        const parsed = JSON.parse(new TextDecoder().decode(await extractZipEntry(file, entry)));
+        if (Array.isArray(parsed)) conversations.push(...parsed);
+      }
+      setProgress({ done: 0, total: conversations.length, created: 0, updated: 0 });
+      let created = 0;
+      let updated = 0;
+      const batchSize = 4;
+      for (let start = 0; start < conversations.length; start += batchSize) {
+        const batch = conversations.slice(start, start + batchSize).map((conversation: any) => {
+          const nodes = Object.values(conversation.mapping || {}) as any[];
+          const messages = nodes
+            .filter(node => node?.message)
+            .map(node => node.message)
+            .sort((a, b) => (a.create_time || 0) - (b.create_time || 0));
+          const lines = messages.map(message => {
+            const role = message.author?.role || message.author?.name || "unknown";
+            const text = getText(message.content?.parts ?? message.content);
+            const metadata = message.metadata || {};
+            const attachmentRefs = JSON.stringify(metadata).match(/file-[A-Za-z0-9_-]+\.dat/g) || [];
+            const attachmentNames = [...new Set(attachmentRefs)].map(id => assetNames[id] ? `${id} → ${assetNames[id]}` : id);
+            const attachments = attachmentNames.length ? `\n[Allegati: ${attachmentNames.join(", ")}]` : "";
+            return text.trim() ? `[${role.toUpperCase()}] ${text.trim()}${attachments}` : attachmentNames.length ? `[${role.toUpperCase()}] [Messaggio con allegato: ${attachmentNames.join(", ")}]` : "";
+          }).filter(Boolean);
+          return {
+            id: String(conversation.conversation_id || conversation.id || ""),
+            title: String(conversation.title || "Conversazione senza titolo"),
+            createTime: conversation.create_time || null,
+            updateTime: conversation.update_time || null,
+            messageCount: messages.length,
+            transcript: lines.join("\n\n"),
+            metadata: { isArchived: !!conversation.is_archived, defaultModel: conversation.default_model_slug || null },
+          };
+        }).filter(item => item.id);
+        const response = await fetch("/api/import/chatgpt", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conversations: batch }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Errore durante il salvataggio del lotto.");
+        created += result.created || 0;
+        updated += result.updated || 0;
+        const done = Math.min(start + batch.length, conversations.length);
+        setProgress({ done, total: conversations.length, created, updated });
+        setStatus(`Importate ${done} di ${conversations.length} conversazioni…`);
+      }
+      if (summaryText) {
+        const summaries = JSON.parse(summaryText);
+        const summaryContent = JSON.stringify(summaries, null, 2);
+        await fetch("/api/import/chatgpt", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conversations: [{ id: "archive-conversation-summaries", title: "Riepiloghi memoria esportazione ChatGPT", messageCount: 0, transcript: summaryContent }] }),
+        });
+      }
+      setStatus("Importazione completata. Le conversazioni sono ora consultabili nella sezione Conoscenza.");
+      setFinished(true);
+      toast.success("Archivio ChatGPT importato.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Importazione non riuscita.";
+      setStatus(message);
+      toast.error(message);
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
+
+  return (
+    <section className="p-6 rounded-xl border shadow-sm" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+      <h2 className="font-bold text-lg mb-2 flex items-center gap-2"><Archive size={20} className="text-indigo-500" /> Importa archivio ChatGPT</h2>
+      <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>
+        Importa le conversazioni direttamente dal file ZIP. L'archivio viene letto nel browser: i file binari originali non vengono caricati in blocco sul server. Le conversazioni vengono salvate in lotti ripetibili, senza duplicarle se ripeti l'importazione.
+      </p>
+      <div className="flex items-start gap-2 text-xs mb-4" style={{ color: "var(--text-muted)" }}>
+        <ShieldCheck size={16} className="shrink-0 mt-0.5 text-emerald-500" />
+        Le conversazioni vengono conservate come fonti consultabili. L'estrazione di profilo, conoscenze e opportunità sarà una fase separata, così da non confondere i messaggi originali con le informazioni elaborate dall'AI.
+      </div>
+      <input ref={inputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={event => importArchive(event.target.files?.[0])} />
+      <button onClick={() => inputRef.current?.click()} disabled={busy} className="px-4 py-2 rounded-lg font-medium text-white flex items-center gap-2 disabled:opacity-60" style={{ background: "var(--accent)" }}>
+        {busy ? <Loader2 size={16} className="animate-spin" /> : <FileUp size={16} />}
+        {busy ? "Importazione in corso…" : "Seleziona archivio ZIP"}
+      </button>
+      {(busy || status) && <div className="mt-4">
+        <div className="flex justify-between text-xs mb-2"><span>{status}</span>{progress.total > 0 && <span>{percent}%</span>}</div>
+        {progress.total > 0 && <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--bg)" }}><div className="h-full rounded-full" style={{ width: `${percent}%`, background: "var(--accent)" }} /></div>}
+        {progress.total > 0 && <p className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>{progress.done.toLocaleString("it-IT")} / {progress.total.toLocaleString("it-IT")} conversazioni · {progress.created.toLocaleString("it-IT")} nuove parti · {progress.updated.toLocaleString("it-IT")} aggiornate</p>}
+      </div>}
+      {finished && <p className="text-sm mt-3 flex items-center gap-2 text-emerald-600"><CheckCircle2 size={16} /> Importazione completata.</p>}
+      {!busy && status && !finished && <p className="text-sm mt-3 flex items-center gap-2 text-red-500"><XCircle size={16} /> Puoi riprovare: i lotti già salvati non verranno duplicati.</p>}
+    </section>
+  );
+}
