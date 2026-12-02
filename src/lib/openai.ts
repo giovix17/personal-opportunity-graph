@@ -7,7 +7,8 @@ const geminiKey = process.env.GEMINI_API_KEY;
 const groqKey = process.env.GROQ_API_KEY;
 const openRouterKey = process.env.OPENROUTER_API_KEY;
 
-const openAIClient = openAIKey ? new OpenAI({ apiKey: openAIKey }) : null;
+const paidFallbackEnabled = process.env.ALLOW_PAID_AI_FALLBACK === "true";
+const openAIClient = openAIKey && paidFallbackEnabled ? new OpenAI({ apiKey: openAIKey }) : null;
 const geminiClient = geminiKey
   ? new OpenAI({
       apiKey: geminiKey,
@@ -44,8 +45,8 @@ const providerCooldowns = new Map<string, number>();
 function getProviders(): Provider[] {
   const providers: Provider[] = [];
 
-  // Prefer no-cost providers. OpenAI remains available as a final fallback,
-  // but is never required for the application to work.
+  // Free providers are preferred. Paid OpenAI usage is disabled by default
+  // and requires the explicit ALLOW_PAID_AI_FALLBACK=true opt-in.
   if (geminiClient) {
     providers.push({
       name: "Gemini",
@@ -98,7 +99,7 @@ function shouldCooldown(error: unknown) {
 async function createCompletion(params: ChatParams): Promise<any> {
   const providers = getProviders();
   if (!providers.length) {
-    throw new Error("Nessun provider AI configurato. Inserisci GEMINI_API_KEY, GROQ_API_KEY o OPENROUTER_API_KEY nelle variabili d'ambiente. OpenAI è facoltativo.");
+    throw new Error("Nessun provider AI gratuito configurato. Inserisci GEMINI_API_KEY, GROQ_API_KEY o OPENROUTER_API_KEY nelle variabili d'ambiente. OpenAI a pagamento è disabilitato per impostazione predefinita.");
   }
   let lastError: unknown;
   for (const provider of providers) {
