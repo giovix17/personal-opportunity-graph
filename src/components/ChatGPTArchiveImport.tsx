@@ -68,6 +68,37 @@ export function ChatGPTArchiveImport() {
   const [progress, setProgress] = useState({ done: 0, total: 0, created: 0, updated: 0 });
   const [status, setStatus] = useState("");
   const [finished, setFinished] = useState(false);
+  const [indexing, setIndexing] = useState(false);
+  const [indexStats, setIndexStats] = useState({ total: 0, indexed: 0, pending: 0 });
+
+  const refreshIndexStats = async () => {
+    try {
+      const response = await fetch("/api/import/chatgpt/index", { cache: "no-store" });
+      if (response.ok) setIndexStats(await response.json());
+    } catch { /* keep the last known progress */ }
+  };
+
+  useState(() => { void refreshIndexStats(); return undefined; });
+
+  const indexNextBatch = async () => {
+    setIndexing(true);
+    try {
+      let remaining = 5;
+      let totalIndexed = 0;
+      while (remaining-- > 0) {
+        const response = await fetch("/api/import/chatgpt/index", { method: "POST" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Indicizzazione non riuscita.");
+        totalIndexed += result.indexed || 0;
+        setIndexStats(current => ({ total: current.total || result.indexed + result.pending, indexed: (current.indexed || 0) + (result.indexed || 0), pending: result.pending || 0 }));
+        if (result.done || !result.processed) break;
+      }
+      await refreshIndexStats();
+      toast.success(totalIndexed ? \`Indicizzate \${totalIndexed} conversazioni/parti.\` : "L'indice semantico è già aggiornato.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante l'indicizzazione.");
+    } finally { setIndexing(false); }
+  };
 
   const importArchive = async (file?: File) => {
     if (!file) return;
@@ -115,7 +146,7 @@ export function ChatGPTArchiveImport() {
             const role = message.author?.role || message.author?.name || "unknown";
             const text = getText(message.content?.parts ?? message.content);
             const metadata = message.metadata || {};
-            const attachmentRefs = JSON.stringify(metadata).match(/file-[A-Za-z0-9_-]+\.dat/g) || [];
+            const attachmentRefs = JSON.stringify(message).match(/file-[A-Za-z0-9_-]+\.dat/g) || [];
             const attachmentNames = [...new Set(attachmentRefs)].map(id => assetNames[id] ? `${id} → ${assetNames[id]}` : id);
             const attachments = attachmentNames.length ? `\n[Allegati: ${attachmentNames.join(", ")}]` : "";
             return text.trim() ? `[${role.toUpperCase()}] ${text.trim()}${attachments}` : attachmentNames.length ? `[${role.toUpperCase()}] [Messaggio con allegato: ${attachmentNames.join(", ")}]` : "";
@@ -182,6 +213,21 @@ export function ChatGPTArchiveImport() {
         Le conversazioni vengono conservate come fonti consultabili. L'estrazione di profilo, conoscenze e opportunità sarà una fase separata, così da non confondere i messaggi originali con le informazioni elaborate dall'AI.
       </div>
       <input ref={inputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={event => importArchive(event.target.files?.[0])} />
+      <div className="mt-5 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <div>
+            <p className="text-sm font-semibold">Memoria consultabile dall'assistente</p>
+            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Crea l'indice semantico delle conversazioni importate. Dopo l'indicizzazione, l'assistente potrà recuperare le chat pertinenti alle tue domande.</p>
+          </div>
+          <button onClick={indexNextBatch} disabled={indexing || indexStats.pending === 0} className="shrink-0 px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
+            {indexing ? "Indicizzazione…" : "Indicizza prossimo lotto"}
+          </button>
+        </div>
+        <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--bg)" }}>
+          <div className="h-full rounded-full" style={{ width: indexStats.total ? \`\${Math.round(indexStats.indexed / indexStats.total * 100)}%\` : "0%", background: "var(--accent)" }} />
+        </div>
+        <p className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>{indexStats.indexed.toLocaleString("it-IT")} indicizzate · {indexStats.pending.toLocaleString("it-IT")} da indicizzare</p>
+      </div>
       <button onClick={() => inputRef.current?.click()} disabled={busy} className="px-4 py-2 rounded-lg font-medium text-white flex items-center gap-2 disabled:opacity-60" style={{ background: "var(--accent)" }}>
         {busy ? <Loader2 size={16} className="animate-spin" /> : <FileUp size={16} />}
         {busy ? "Importazione in corso…" : "Seleziona archivio ZIP"}
