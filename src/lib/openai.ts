@@ -5,6 +5,7 @@ type ChatParams = Parameters<OpenAI["chat"]["completions"]["create"]>[0];
 const openAIKey = process.env.OPENAI_API_KEY;
 const geminiKey = process.env.GEMINI_API_KEY;
 const groqKey = process.env.GROQ_API_KEY;
+const openRouterKey = process.env.OPENROUTER_API_KEY;
 
 const openAIClient = openAIKey ? new OpenAI({ apiKey: openAIKey }) : null;
 const geminiClient = geminiKey
@@ -19,27 +20,36 @@ export const groq = new OpenAI({
   apiKey: groqKey || "missing",
 });
 
+const openRouterClient = openRouterKey
+  ? new OpenAI({
+      apiKey: openRouterKey,
+      baseURL: "https://openrouter.ai/api/v1",
+      defaultHeaders: {
+        "HTTP-Referer": process.env.APP_URL || "https://personal-opportunity-graph.vercel.app",
+        "X-Title": "Personal Opportunity Graph",
+      },
+    })
+  : null;
+
 type Provider = { name: string; client: OpenAI; models: string[] };
 
 function uniqueModels(models: string[]) {
   return [...new Set(models.map((model) => model.trim()).filter(Boolean))];
 }
 
+// Temporarily skip providers that just returned quota, rate-limit or availability errors.
+// This avoids wasting a request on a provider that is already known to be unavailable.
+const providerCooldowns = new Map<string, number>();
+
 function getProviders(): Provider[] {
   const providers: Provider[] = [];
-  if (openAIClient) {
-    providers.push({
-      name: "OpenAI",
-      client: openAIClient,
-      models: uniqueModels([process.env.OPENAI_MODEL || "gpt-4o-mini"]),
-    });
-  }
+
+  // Prefer no-cost providers. OpenAI remains available as a final fallback,
+  // but is never required for the application to work.
   if (geminiClient) {
     providers.push({
       name: "Gemini",
       client: geminiClient,
-      // Prefer Flash-Lite: it was verified successfully in the live diagnostics.
-      // Keep Flash as a secondary option in case the lighter model is unavailable.
       models: uniqueModels([
         process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
         "gemini-3.5-flash-lite",
@@ -54,6 +64,23 @@ function getProviders(): Provider[] {
       models: uniqueModels([process.env.GROQ_MODEL || "llama-3.1-8b-instant"]),
     });
   }
+  if (openRouterClient) {
+    providers.push({
+      name: "OpenRouter (modelli gratuiti)",
+      client: openRouterClient,
+      models: uniqueModels([
+        process.env.OPENROUTER_MODEL || "openrouter/free",
+        "openrouter/free",
+      ]),
+    });
+  }
+  if (openAIClient) {
+    providers.push({
+      name: "OpenAI (fallback)",
+      client: openAIClient,
+      models: uniqueModels([process.env.OPENAI_MODEL || "gpt-4o-mini"]),
+    });
+  }
   return providers;
 }
 
@@ -63,18 +90,31 @@ function statusOf(error: unknown) {
     : "unknown";
 }
 
+function shouldCooldown(error: unknown) {
+  const status = statusOf(error);
+  return status === "402" || status === "429" || status === "503" || status === "529";
+}
+
 async function createCompletion(params: ChatParams): Promise<any> {
   const providers = getProviders();
   if (!providers.length) {
-    throw new Error("Nessun provider AI configurato. Inserisci OPENAI_API_KEY, GEMINI_API_KEY o GROQ_API_KEY nelle variabili d'ambiente.");
+    throw new Error("Nessun provider AI configurato. Inserisci GEMINI_API_KEY, GROQ_API_KEY o OPENROUTER_API_KEY nelle variabili d'ambiente. OpenAI è facoltativo.");
   }
   let lastError: unknown;
   for (const provider of providers) {
     for (const model of provider.models) {
+      const key = `${provider.name}:${model}`;
+      const cooldownUntil = providerCooldowns.get(key) || 0;
+      if (cooldownUntil > Date.now()) continue;
       try {
         return await provider.client.chat.completions.create({ ...params, model } as ChatParams);
       } catch (error) {
         lastError = error;
+        if (shouldCooldown(error)) {
+          // 429/402 may mean exhausted free quota or credits; 503/529 usually mean overload.
+          // Keep the provider out of the hot path briefly and continue with the next one.
+          providerCooldowns.set(key, Date.now() + 15 * 60 * 1000);
+        }
         console.error(`Provider AI ${provider.name} (model ${model}) failed with status ${statusOf(error)}; trying fallback.`);
       }
     }
@@ -115,10 +155,11 @@ export async function runAIProviderDiagnostics() {
           model,
           status: "error",
           httpStatus,
-          message: httpStatus === "404" ? "Modello non trovato o non disponibile per questa API key." :
+          message: httpStatus === "402" ? "Saldo o budget insufficiente: questo provider potrebbe richiedere crediti." :
+            httpStatus === "404" ? "Modello non trovato o non disponibile per questa API key." :
             httpStatus === "401" || httpStatus === "403" ? "Credenziali non valide o senza autorizzazione." :
-            httpStatus === "429" ? "Quota/budget API esaurito oppure limite di frequenza raggiunto. Controlla Usage e Billing del provider." :
-            httpStatus === "503" ? "Servizio temporaneamente sovraccarico (503). Riprova più tardi o usa il modello alternativo." :
+            httpStatus === "429" ? "Quota gratuita esaurita oppure limite di frequenza raggiunto. Il sistema proverà il provider successivo." :
+            httpStatus === "503" || httpStatus === "529" ? "Servizio temporaneamente sovraccarico. Il sistema proverà il provider successivo." :
             "Richiesta non riuscita; controllare configurazione e log server.",
         });
       }
