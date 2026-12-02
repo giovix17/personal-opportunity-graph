@@ -22,9 +22,9 @@ import { Search, Bell, Plus, FileText, Rocket, Network, Menu } from "lucide-reac
 const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.GraphView), { ssr: false });
 
 const TITLES: Record<string, string> = {
-  overview: "Dashboard Overview", graph: "Personal Graph", capture: "Quick Capture", incubator: "Idea Incubator",
-  opportunities: "Opportunity Engine", projects: "Project Studio", skills: "Skill Academy", knowledge: "Knowledge Base", learning: "Learning Path",
-  market: "Market Intelligence", insights: "Insights & Evolution", settings: "Settings", chat: "AI Personal Assistant",
+  overview: "Dashboard", graph: "Mappa Mentale", capture: "Aggiungi Pensieri", incubator: "Brainstorming",
+  opportunities: "Opportunità", projects: "I tuoi Progetti", skills: "Le tue Competenze", knowledge: "Note e Documenti", learning: "Percorsi di Apprendimento",
+  market: "Analisi di Mercato", insights: "I tuoi Progressi", settings: "Impostazioni", chat: "Assistente AI",
 };
 
 export default function Home() {

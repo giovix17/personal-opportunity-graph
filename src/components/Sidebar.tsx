@@ -1,27 +1,27 @@
 "use client";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, Network, Zap, Lightbulb, Rocket, MessageSquare, Sun, Moon, GraduationCap, BookOpen, Route, TrendingUp, Sparkles, Settings, Brain, X, Menu } from "lucide-react";
+import { LayoutDashboard, Network, Zap, Lightbulb, Rocket, MessageSquare, Sun, Moon, GraduationCap, BookOpen, Route, TrendingUp, Sparkles, Settings, Brain, X } from "lucide-react";
 
 const SECTIONS = [
-  { group: "CORE", items: [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "graph", label: "Personal Graph", icon: Network },
+  { group: "PANORAMICA", items: [
+    { id: "overview", label: "Dashboard", icon: LayoutDashboard },
+    { id: "graph", label: "Mappa Mentale", icon: Network },
   ]},
-  { group: "CREAZIONE", items: [
-    { id: "capture", label: "Quick Capture", icon: Zap },
-    { id: "incubator", label: "Idea Incubator", icon: Brain },
-    { id: "opportunities", label: "Opportunities", icon: Lightbulb },
+  { group: "GENERA IDEE", items: [
+    { id: "capture", label: "Aggiungi Pensieri", icon: Zap },
+    { id: "incubator", label: "Brainstorming", icon: Brain },
+    { id: "opportunities", label: "Opportunità", icon: Lightbulb },
   ]},
-  { group: "ESECUZIONE", items: [
-    { id: "projects", label: "Projects", icon: Rocket },
-    { id: "skills", label: "Skill Academy", icon: GraduationCap },
-    { id: "learning", label: "Learning Path", icon: Route },
+  { group: "LAVORA E IMPARA", items: [
+    { id: "projects", label: "I tuoi Progetti", icon: Rocket },
+    { id: "skills", label: "Le tue Competenze", icon: GraduationCap },
+    { id: "learning", label: "Percorsi di Apprendimento", icon: Route },
   ]},
-  { group: "INTELLIGENZA", items: [
-    { id: "knowledge", label: "Knowledge Base", icon: BookOpen },
-    { id: "market", label: "Market Intelligence", icon: TrendingUp },
-    { id: "insights", label: "Insights", icon: Sparkles },
-    { id: "chat", label: "AI Assistant", icon: MessageSquare },
+  { group: "STRUMENTI AVANZATI", items: [
+    { id: "knowledge", label: "Note e Documenti", icon: BookOpen },
+    { id: "market", label: "Analisi di Mercato", icon: TrendingUp },
+    { id: "insights", label: "I tuoi Progressi", icon: Sparkles },
+    { id: "chat", label: "Assistente AI", icon: MessageSquare },
   ]}
 ];
 
@@ -31,7 +31,6 @@ export function Sidebar({ active, onChange, isOpen, onClose }: { active: string;
 
   return (
     <>
-      {/* Overlay scuro per mobile */}
       {isOpen && <div className="fixed inset-0 bg-black/50 z-40 md:hidden" onClick={onClose} />}
       
       <aside className={`fixed md:static inset-y-0 left-0 z-50 w-64 flex flex-col gap-1 transition-transform duration-300 ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`} style={{ background: "var(--sidebar)", borderRight: "1px solid var(--border)" }}>
@@ -60,7 +59,7 @@ export function Sidebar({ active, onChange, isOpen, onClose }: { active: string;
           ))}
 
           <div className="mt-auto pt-4 border-t shrink-0 space-y-1" style={{ borderColor: "var(--border)" }}>
-            <button onClick={() => { onChange("settings"); onClose(); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-zinc-800" style={{ color: "var(--text-muted)" }}><Settings size={16} /> Settings</button>
+            <button onClick={() => { onChange("settings"); onClose(); }} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-zinc-800" style={{ color: "var(--text-muted)" }}><Settings size={16} /> Impostazioni</button>
             <button onClick={() => setDark(!dark)} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-zinc-800" style={{ color: "var(--text-muted)" }}>{dark ? <Sun size={16} /> : <Moon size={16} />} {dark ? "Tema Chiaro" : "Tema Scuro"}</button>
           </div>
 
