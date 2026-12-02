@@ -1,28 +1,40 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { getEmbedding } from "@/lib/embeddings";
 
+const querySchema = z.object({ query: z.string().trim().min(2).max(500) });
+
 export async function POST(req: Request) {
   try {
-    const { query } = await req.json();
-    if (!query) return NextResponse.json({ results: [] });
-
-    const queryEmbedding = await getEmbedding(query);
-    const vectorString = `[${queryEmbedding.join(",")}]`;
-
-    // Query nativa Postgres per similarità del coseno (<=>)
-    const results = await db.$queryRaw`
-      SELECT id, title, content, tags, 
+    const parsed = querySchema.safeParse(await req.json());
+    if (!parsed.success) return NextResponse.json({ results: [] });
+    const query = parsed.data.query;
+    const embedding = await getEmbedding(query);
+    const vectorString = `[${embedding.join(",")}]`;
+    const results = await db.$queryRaw<Array<{id:string;title:string;content:string;tags:string;score:number}>>`
+      SELECT id, title, content, tags,
              1 - (embedding <=> ${vectorString}::vector) as score
       FROM "Note"
       WHERE embedding IS NOT NULL
       ORDER BY embedding <=> ${vectorString}::vector
-      LIMIT 5;
+      LIMIT 8;
     `;
+    if (results.length) return NextResponse.json({ results, mode: "semantic" });
 
-    return NextResponse.json({ results });
-  } catch (e: any) { 
-    console.error("Vector Search Error:", e);
-    return NextResponse.json({ error: e.message }, { status: 500 }); 
+    // Existing notes without embeddings remain discoverable.
+    const keywordResults = await db.note.findMany({
+      where: { OR: [
+        { title: { contains: query, mode: "insensitive" } },
+        { content: { contains: query, mode: "insensitive" } },
+        { tags: { contains: query, mode: "insensitive" } },
+      ] },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+    });
+    return NextResponse.json({ results: keywordResults, mode: "keyword" });
+  } catch (error) {
+    console.error("Note search failed:", error);
+    return NextResponse.json({ error: "Ricerca temporaneamente non disponibile.", results: [] }, { status: 500 });
   }
 }
