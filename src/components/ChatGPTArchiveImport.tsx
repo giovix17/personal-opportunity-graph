@@ -90,7 +90,7 @@ export function ChatGPTArchiveImport() {
     setAnalyzing(true);
     try {
       let processed = 0;
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 10; i++) {
         const response = await fetch("/api/import/chatgpt/analyze", { method: "POST" });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Analisi non riuscita.");
@@ -262,7 +262,7 @@ export function ChatGPTArchiveImport() {
             <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>L AI analizza i messaggi scritti da te, estrae informazioni supportate da evidenze e le salva separatamente dalle chat originali.</p>
           </div>
           <button onClick={analyzeNextBatch} disabled={analyzing || analysisStats.pending === 0} className="shrink-0 px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
-            {analyzing ? "Analisi…" : "Analizza prossimo lotto"}
+            {analyzing ? "Analisi…" : "Analizza 30 conversazioni"}
           </button>
         </div>
         <p className="text-xs" style={{ color: "var(--text-muted)" }}>{analysisStats.extracted.toLocaleString("it-IT")} informazioni estratte · {analysisStats.pending.toLocaleString("it-IT")} conversazioni/parti da analizzare</p>
