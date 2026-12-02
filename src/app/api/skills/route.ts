@@ -1,27 +1,25 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { z } from "zod";
 import { db } from "@/lib/db";
 
 export async function GET() {
-  let skills = await db.skill.findMany({ orderBy: { category: "asc" } });
-  // Se il DB Ã¨ vuoto, inizializza con le tue competenze dal profilo
-  if (skills.length === 0) {
-    const defaults = [
-      { name: "Python", category: "Programming", currentLevel: 1, targetLevel: 4 },
-      { name: "SQL", category: "Programming", currentLevel: 1, targetLevel: 4 },
-      { name: "JavaScript", category: "Programming", currentLevel: 1, targetLevel: 3 },
-      { name: "Business Analysis", category: "Business", currentLevel: 3, targetLevel: 5 },
-      { name: "Product Management", category: "Product", currentLevel: 2, targetLevel: 4 },
-      { name: "UX/UI Design", category: "Design", currentLevel: 1, targetLevel: 3 },
-      { name: "AI Integration", category: "Tech", currentLevel: 2, targetLevel: 4 },
-    ];
-    await db.skill.createMany({ data: defaults });
-    skills = await db.skill.findMany({ orderBy: { category: "asc" } });
+  try {
+    const skills = await db.skill.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }] });
+    return NextResponse.json({ items: skills });
+  } catch (error) {
+    console.error("Skills load failed:", error);
+    return NextResponse.json({ error: "Competenze temporaneamente non disponibili.", items: [] }, { status: 500 });
   }
-  return NextResponse.json({ items: skills });
 }
 
 export async function PUT(req: Request) {
-  const { id, currentLevel } = await req.json();
-  await db.skill.update({ where: { id }, data: { currentLevel } });
-  return NextResponse.json({ ok: true });
+  try {
+    const input = z.object({ id: z.string().min(1), currentLevel: z.number().int().min(1).max(5) }).safeParse(await req.json());
+    if (!input.success) return NextResponse.json({ error: "Livello competenza non valido." }, { status: 400 });
+    await db.skill.update({ where: { id: input.data.id }, data: { currentLevel: input.data.currentLevel } });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("Skill update failed:", error);
+    return NextResponse.json({ error: "Non è stato possibile aggiornare la competenza." }, { status: 500 });
+  }
 }
