@@ -6,10 +6,7 @@ const openAIKey = process.env.OPENAI_API_KEY;
 const geminiKey = process.env.GEMINI_API_KEY;
 const groqKey = process.env.GROQ_API_KEY;
 
-const openAIClient = openAIKey
-  ? new OpenAI({ apiKey: openAIKey })
-  : null;
-
+const openAIClient = openAIKey ? new OpenAI({ apiKey: openAIKey }) : null;
 const geminiClient = geminiKey
   ? new OpenAI({
       apiKey: geminiKey,
@@ -22,11 +19,7 @@ export const groq = new OpenAI({
   apiKey: groqKey || "missing",
 });
 
-type Provider = {
-  name: string;
-  client: OpenAI;
-  models: string[];
-};
+type Provider = { name: string; client: OpenAI; models: string[] };
 
 function uniqueModels(models: string[]) {
   return [...new Set(models.map((model) => model.trim()).filter(Boolean))];
@@ -34,7 +27,6 @@ function uniqueModels(models: string[]) {
 
 function getProviders(): Provider[] {
   const providers: Provider[] = [];
-
   if (openAIClient) {
     providers.push({
       name: "OpenAI",
@@ -42,13 +34,12 @@ function getProviders(): Provider[] {
       models: uniqueModels([process.env.OPENAI_MODEL || "gpt-4o-mini"]),
     });
   }
-
   if (geminiClient) {
-    // Gemini 2.5 access is restricted for some API projects. Prefer the
-    // current generally available Flash model and retain safe model fallbacks.
     providers.push({
       name: "Gemini",
       client: geminiClient,
+      // Gemini 2.5 was retired on October 20, 2026. Keep user override first,
+      // then try supported stable models if the configured ID is obsolete.
       models: uniqueModels([
         process.env.GEMINI_MODEL || "gemini-3.8-flash",
         "gemini-3.8-flash",
@@ -56,7 +47,6 @@ function getProviders(): Provider[] {
       ]),
     });
   }
-
   if (groqKey) {
     providers.push({
       name: "Groq",
@@ -64,52 +54,79 @@ function getProviders(): Provider[] {
       models: uniqueModels([process.env.GROQ_MODEL || "llama-3.1-8b-instant"]),
     });
   }
-
   return providers;
+}
+
+function statusOf(error: unknown) {
+  return typeof error === "object" && error !== null && "status" in error
+    ? String((error as { status?: unknown }).status ?? "unknown")
+    : "unknown";
 }
 
 async function createCompletion(params: ChatParams): Promise<any> {
   const providers = getProviders();
-  if (providers.length === 0) {
-    throw new Error(
-      "Nessun provider AI configurato. Inserisci OPENAI_API_KEY, GEMINI_API_KEY o GROQ_API_KEY nelle variabili d'ambiente."
-    );
+  if (!providers.length) {
+    throw new Error("Nessun provider AI configurato. Inserisci OPENAI_API_KEY, GEMINI_API_KEY o GROQ_API_KEY nelle variabili d'ambiente.");
   }
-
   let lastError: unknown;
   for (const provider of providers) {
     for (const model of provider.models) {
       try {
-        return await provider.client.chat.completions.create({
-          ...params,
-          model,
-        } as ChatParams);
+        return await provider.client.chat.completions.create({ ...params, model } as ChatParams);
       } catch (error) {
         lastError = error;
-        const status =
-          typeof error === "object" && error !== null && "status" in error
-            ? String((error as { status?: unknown }).status ?? "unknown")
-            : "unknown";
-        console.error(
-          `Provider AI ${provider.name} (model ${model}) failed with status ${status}; trying the next available model/provider.`
-        );
+        console.error(`Provider AI ${provider.name} (model ${model}) failed with status ${statusOf(error)}; trying fallback.`);
       }
     }
   }
-
-  throw lastError instanceof Error
-    ? lastError
-    : new Error("Tutti i provider AI configurati non sono al momento disponibili.");
+  throw lastError instanceof Error ? lastError : new Error("Tutti i provider AI configurati non sono al momento disponibili.");
 }
 
-// Mantiene compatibilità con tutte le API già presenti nell'app.
-// Il modello viene scelto lato server: la chiave API non viene mai esposta al browser.
+/** Performs a real, minimal completion against each configured provider/model.
+ * Returns only safe diagnostics; never returns API keys or raw provider payloads.
+ */
+export async function runAIProviderDiagnostics() {
+  const providers = getProviders();
+  if (!providers.length) {
+    return { configured: 0, results: [], message: "Nessun provider AI configurato." };
+  }
+  const results: Array<{ provider: string; model: string; status: "ok" | "error"; httpStatus?: string; message: string }> = [];
+  for (const provider of providers) {
+    for (const model of provider.models) {
+      try {
+        const response = await provider.client.chat.completions.create({
+          model,
+          messages: [{ role: "user", content: "Rispondi esclusivamente con: OK" }],
+          max_tokens: 8,
+          temperature: 0,
+        } as ChatParams);
+        const answer = response.choices?.[0]?.message?.content;
+        results.push({
+          provider: provider.name,
+          model,
+          status: answer ? "ok" : "error",
+          message: answer ? "Connessione e generazione verificate." : "Il provider ha risposto senza contenuto.",
+        });
+      } catch (error) {
+        const httpStatus = statusOf(error);
+        results.push({
+          provider: provider.name,
+          model,
+          status: "error",
+          httpStatus,
+          message: httpStatus === "404" ? "Modello non trovato o non disponibile per questa API key." :
+            httpStatus === "401" || httpStatus === "403" ? "Credenziali non valide o senza autorizzazione." :
+            httpStatus === "429" ? "Limite di richieste o quota raggiunta." :
+            "Richiesta non riuscita; controllare configurazione e log server.",
+        });
+      }
+    }
+  }
+  return { configured: providers.length, results };
+}
+
 export const openai = {
-  chat: {
-    completions: {
-      create: createCompletion,
-    },
-  },
+  chat: { completions: { create: createCompletion } },
 } as unknown as OpenAI;
 
 export async function generateAIResponse(messages: any[], requireJson = false) {
