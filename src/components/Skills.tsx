@@ -2,23 +2,27 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Circle, Radar as RadarIcon } from "lucide-react";
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from "recharts";
+import { toast } from "sonner";
 
 export function Skills() {
   const [skills, setSkills] = useState<any[]>([]);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const load = () => fetch("/api/skills").then(r => r.json()).then(d => setSkills(d.items || []));
+  const load = async () => { try { const r = await fetch("/api/skills", { cache: "no-store" }); const d = await r.json(); if (!r.ok) throw new Error(d.error || "Competenze non disponibili."); setSkills(d.items || []); } catch (e) { toast.error(e instanceof Error ? e.message : "Errore nel caricamento."); } };
   useEffect(() => { load(); }, []);
 
-  const updateLevel = async (id: string, level: number) => {
-    await fetch("/api/skills", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, currentLevel: level }) });
-    load();
-  };
+  const updateLevel = async (id: string, level: number) => { try { const r = await fetch("/api/skills", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, currentLevel: level }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || "Aggiornamento non riuscito."); setSkills(prev => prev.map(s => s.id === id ? { ...s, currentLevel: level } : s)); } catch (e) { toast.error(e instanceof Error ? e.message : "Errore aggiornamento."); } };
+
+  const addSkill = async () => { if (!name.trim() || !category.trim() || saving) return; setSaving(true); try { const r = await fetch("/api/skills", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, category, currentLevel: 1, targetLevel: 4 }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || "Competenza non creata."); setSkills(prev => [...prev, d.skill].sort((a, b) => a.category.localeCompare(b.category))); setName(""); setCategory(""); toast.success("Competenza aggiunta."); } catch (e) { toast.error(e instanceof Error ? e.message : "Errore nel salvataggio."); } finally { setSaving(false); } };
 
   const radarData = skills.map(s => ({ subject: s.name, A: s.currentLevel, fullMark: 5 }));
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-enter">
-      <div className="lg:col-span-2 rounded-xl border overflow-hidden glass-panel" style={{ borderColor: "var(--border)" }}>
+<div className="lg:col-span-2 p-4 rounded-xl border flex flex-wrap gap-2" style={{ background: "var(--card)", borderColor: "var(--border)" }}><input value={name} onChange={e => setName(e.target.value)} placeholder="Nuova competenza (es. Excel)" maxLength={80} className="flex-1 min-w-[150px] px-3 py-2 rounded-lg border text-sm" style={{ background: "var(--bg)", borderColor: "var(--border)" }} /><input value={category} onChange={e => setCategory(e.target.value)} placeholder="Categoria (es. Data)" maxLength={60} className="flex-1 min-w-[120px] px-3 py-2 rounded-lg border text-sm" style={{ background: "var(--bg)", borderColor: "var(--border)" }} /><button onClick={addSkill} disabled={saving || !name.trim() || !category.trim()} className="px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>{saving ? "Salvataggio..." : "Aggiungi"}</button></div>
+            <div className="lg:col-span-2 rounded-xl border overflow-hidden glass-panel" style={{ borderColor: "var(--border)" }}>
         <table className="w-full text-sm text-left">
           <thead className="border-b bg-black/20" style={{ borderColor: "var(--border)" }}>
             <tr><th className="px-6 py-4 font-semibold text-zinc-400">Competenza</th><th className="px-6 py-4 font-semibold text-zinc-400">Categoria</th><th className="px-6 py-4 font-semibold text-zinc-400">Livello</th><th className="px-6 py-4 font-semibold text-zinc-400">Target</th></tr>
