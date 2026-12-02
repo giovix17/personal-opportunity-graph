@@ -1,0 +1,361 @@
+{
+  "nodes": [
+    {
+      "id": "cmx4zpat400007odsaou4gusw",
+      "type": "INTEREST",
+      "label": "Gaming e tecnologia videoludica",
+      "description": "Interesse forte per hardware da gioco, prestazioni, FPS, monitor, HDR, qualità dell'esperienza, configurazioni e ottimizzazione dei setup.",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "ai:capture",
+      "createdAt": 1796147258872,
+      "updatedAt": 1796147258872
+    },
+    {
+      "id": "cmx4zpatd00017odsxxy03z4m",
+      "type": "INTEREST",
+      "label": "Tecnologia consumer ed ecosistemi digitali",
+      "description": "Interesse per smartphone, Apple, Android, dispositivi, software, funzionalità, esperienza d'uso e confronto tra ecosistemi.",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "ai:capture",
+      "createdAt": 1796147258882,
+      "updatedAt": 1796147258882
+    },
+    {
+      "id": "cmx4zpatm00027ods6jaughj3",
+      "type": "INTEREST",
+      "label": "Business, strategia e decisioni aziendali",
+      "description": "Analisi di attività commerciali, modelli di business, sostenibilità economica, margini, negoziazioni, alternative e decisioni strategiche.",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "ai:capture",
+      "createdAt": 1796147258890,
+      "updatedAt": 1796147258890
+    },
+    {
+      "id": "cmx4zpatt00037odsbjo8kohb",
+      "type": "INTEREST",
+      "label": "AI, software e nuove tecnologie",
+      "description": "Interesse per intelligenza artificiale, applicazioni, automazioni, prompt, nuovi strumenti digitali e il loro utilizzo pratico.",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "ai:capture",
+      "createdAt": 1796147258898,
+      "updatedAt": 1796147258898
+    },
+    {
+      "id": "cmx4zpau100047odskukollal",
+      "type": "INTEREST",
+      "label": "Comportamento del consumatore e marketing",
+      "description": "Interesse per percezione del cliente, fidelizzazione, customer experience, brand, servizi digitali e decisioni di acquisto.",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "ai:capture",
+      "createdAt": 1796147258906,
+      "updatedAt": 1796147258906
+    },
+    {
+      "id": "cmx4zpau900057ods476a4v3y",
+      "type": "INTEREST",
+      "label": "Fitness, bodybuilding e miglioramento fisico",
+      "description": "Attenzione a allenamento, composizione corporea, progressione, esercizi, alimentazione e costruzione di un fisico estetico.",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "ai:capture",
+      "createdAt": 1796147258914,
+      "updatedAt": 1796147258914
+    },
+    {
+      "id": "cmx4zpauh00067odsdknkm9dn",
+      "type": "INTEREST",
+      "label": "Finanza personale e ottimizzazione delle risorse",
+      "description": "Gestione del denaro, risparmio, liquidità, investimenti, strumenti finanziari e valutazione delle opportunità economiche.",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "ai:capture",
+      "createdAt": 1796147258922,
+      "updatedAt": 1796147258922
+    },
+    {
+      "id": "cmx4zpaup00077odsmw3yabsu",
+      "type": "INTEREST",
+      "label": "Ergonomia, hardware e ottimizzazione degli ambienti",
+      "description": "Ricerca della migliore configurazione per comfort, setup, attrezzature, specifiche tecniche e prevenzione di problemi fisici legati all'ambiente.",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "ai:capture",
+      "createdAt": 1796147258930,
+      "updatedAt": 1796147258930
+    },
+    {
+      "id": "cmx4zpaux00087odss4s7fier",
+      "type": "INTEREST",
+      "label": "Esperienze, locali, ristorazione e lifestyle",
+      "description": "Ricerca di locali, atmosfere, itinerari, qualità estetica e buon rapporto qualità-prezzo per esperienze e momenti speciali.",
+      "intensity": 3,
+      "confidence": "HYPOTHESIS",
+      "source": "ai:capture",
+      "createdAt": 1796147258938,
+      "updatedAt": 1796147258938
+    },
+    {
+      "id": "cmx4zpav500097odsrnn90xlx",
+      "type": "INTEREST",
+      "label": "Progettazione di soluzioni e prodotti",
+      "description": "Ideazione, definizione di requisiti, personalizzazione, problem framing e progettazione di strumenti o prodotti digitali.",
+      "intensity": 3,
+      "confidence": "HYPOTHESIS",
+      "source": "ai:capture",
+      "createdAt": 1796147258946,
+      "updatedAt": 1796147258946
+    },
+    {
+      "id": "cmx4zqf4f000a7odsdlp9gpgv",
+      "type": "INTEREST",
+      "label": "Ecosistemi Digitali",
+      "description": "Apple, Google, Samsung e ecosistemi integrati",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311119,
+      "updatedAt": 1796147311119
+    },
+    {
+      "id": "cmx4zqf5r000b7odsqcabx9p2",
+      "type": "INTEREST",
+      "label": "Intelligenza Artificiale",
+      "description": "AI, LLM, strumenti di automazione",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311167,
+      "updatedAt": 1796147311167
+    },
+    {
+      "id": "cmx4zqf69000c7odswm6xjpfw",
+      "type": "INTEREST",
+      "label": "Comportamento del Consumatore",
+      "description": "Analisi delle scelte d'acquisto e fidelizzazione",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311186,
+      "updatedAt": 1796147311186
+    },
+    {
+      "id": "cmx4zqf6r000d7odsalikhpgu",
+      "type": "INTEREST",
+      "label": "Ottimizzazione Tecnologica",
+      "description": "Analisi di inefficienze e problem solving",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311203,
+      "updatedAt": 1796147311203
+    },
+    {
+      "id": "cmx4zqf79000e7odsgffqgfm8",
+      "type": "SKILL",
+      "label": "Management e Strategia",
+      "description": "Formazione magistrale in Management dei Servizi",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311222,
+      "updatedAt": 1796147311222
+    },
+    {
+      "id": "cmx4zqf7s000f7odswgp1pv2s",
+      "type": "SKILL",
+      "label": "Marketing e Customer Experience",
+      "description": "Esperienza commerciale e relazione con i clienti",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311240,
+      "updatedAt": 1796147311240
+    },
+    {
+      "id": "cmx4zqf89000g7ods22rctnmg",
+      "type": "SKILL",
+      "label": "Business Analysis",
+      "description": "Analisi di mercato e confronto prodotti",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311258,
+      "updatedAt": 1796147311258
+    },
+    {
+      "id": "cmx4zqf8t000h7odstpit3n4n",
+      "type": "SKILL",
+      "label": "Product Management",
+      "description": "Sviluppo di prodotti digitali e specifiche",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311277,
+      "updatedAt": 1796147311277
+    },
+    {
+      "id": "cmx4zqf9b000i7odsl62cr0l3",
+      "type": "GOAL",
+      "label": "Sviluppare App e SaaS",
+      "description": "Creare strumenti digitali e micro-SaaS",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311295,
+      "updatedAt": 1796147311295
+    },
+    {
+      "id": "cmx4zqf9t000j7odskxyun2yt",
+      "type": "GOAL",
+      "label": "Apprendere Python e SQL",
+      "description": "Competenze tecniche per data analytics e AI",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311314,
+      "updatedAt": 1796147311314
+    },
+    {
+      "id": "cmx4zqfab000k7odsic98bxxo",
+      "type": "PROJECT",
+      "label": "Tesi sugli Ecosistemi Digitali",
+      "description": "Ricerca sulla fidelizzazione nei servizi",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311332,
+      "updatedAt": 1796147311332
+    },
+    {
+      "id": "cmx4zqfat000l7odsksokbp3o",
+      "type": "PROBLEM",
+      "label": "Inefficienze nei processi digitali",
+      "description": "Processi lenti o frammentati nelle aziende",
+      "intensity": 3,
+      "confidence": "DECLARED",
+      "source": "manual",
+      "createdAt": 1796147311349,
+      "updatedAt": 1796147311349
+    }
+  ],
+  "edges": [],
+  "opportunities": [
+    {
+      "id": "cmx50kpod0000fpl7xwp4xxax",
+      "name": "DeskFlow: Setup & Hardware Optimizer",
+      "description": "Micro-SaaS per appassionati di gaming e professionisti tech che analizza contemporaneamente bilanciamento hardware e postazione ergonomica, suggerendo gli upgrade a più alto ROI prestazionale e di comfort.",
+      "problem": "Molti videogiocatori e smart worker spendono budget elevati in componenti sbilanciati (es. monitor non proporzionati alla GPU o scrivanie ad altezze errate) senza sapere quali colli di bottiglia hardware ed ergonomici impattano davvero sulla loro esperienza.",
+      "target": "PC gamer, streamer e remote worker attenti a performance ed ergonomia.",
+      "solution": "Web app interattiva che incrocia specifiche tecniche (CPU, GPU, risoluzione/PPI monitor, distanza visiva, seduta) per generare un 'Setup Score' e una roadmap di acquisti prioritizzati per rapporto costo/beneficio.",
+      "mvpFeatures": "[\"Wizard di configurazione per componenti PC e parametri fisici della postazione (altezza scrivania, distanza schermo)\",\"Algoritmo di calcolo del collo di bottiglia prestazionale (FPS stimati vs refresh rate)\",\"Analisi ergonomica con calcolo angolo visivo e corretta postura consigliata\",\"Roadmap di upgrade con stima di spesa e link affiliati mirati\"]",
+      "difficulty": 2,
+      "mvpTimeWeeks": 4,
+      "scores": "{\"interest\":5,\"fun\":5,\"utility\":4,\"originality\":3,\"feasibility\":4,\"learning\":4,\"commercial\":3}",
+      "weightedScore": 4.149999999999999,
+      "status": "NEW",
+      "linkedNodeIds": "[\"cmx4zpat400007odsaou4gusw\",\"cmx4zpaup00077odsmw3yabsu\",\"cmx4zpatt00037odsbjo8kohb\",\"cmx4zqf8t000h7odstpit3n4n\",\"cmx4zqf9b000i7odsl62cr0l3\",\"cmx4zqf9t000j7odskxyun2yt\"]",
+      "createdAt": 1796148724475,
+      "updatedAt": 1796148724475
+    },
+    {
+      "id": "cmx50kpot0001fpl7lvbur4fu",
+      "name": "PlateProfit: Menu Engineering & Margin Intelligence",
+      "description": "Strumento di analisi dati e ottimizzazione prezzi per la ristorazione indipendente, per massimizzare la marginalità dei piatti sfruttando pricing psychology e food cost tracking.",
+      "problem": "I gestori di ristoranti e bistrot indipendenti stabiliscono i prezzi dei menu a sentimento o basandosi sui concorrenti, senza conoscere il reale margine di contribuzione e trascurando i principi di neuromarketing del menu.",
+      "target": "Proprietari di piccoli ristoranti, bistrot e cocktail bar con food pairing.",
+      "solution": "Piattaforma analitica basata su backend Python/SQL che elabora i dati di vendita e i costi delle ricette per mappare la redditività dei piatti (matrice di Boston applicata al menu) e suggerire correzioni di prezzo guidate dall'AI.",
+      "mvpFeatures": "[\"Importazione semplificata via file CSV di venduto e schede costo ricette\",\"Classificazione automatica del menu in 4 quadranti (piatti superstar, cavalli di battaglia, enigmi, pesi morti)\",\"Simulatore di impatto sui ricavi al variare dei prezzi\",\"Modulo AI che suggerisce modifiche ai nomi e descrizioni dei piatti per valorizzare la customer experience\"]",
+      "difficulty": 3,
+      "mvpTimeWeeks": 6,
+      "scores": "{\"interest\":4,\"fun\":4,\"utility\":5,\"originality\":4,\"feasibility\":4,\"learning\":5,\"commercial\":4}",
+      "weightedScore": 4.25,
+      "status": "NEW",
+      "linkedNodeIds": "[\"cmx4zpatm00027ods6jaughj3\",\"cmx4zpau100047odskukollal\",\"cmx4zpaux00087odss4s7fier\",\"cmx4zqf79000e7odsgffqgfm8\",\"cmx4zqf89000g7ods22rctnmg\",\"cmx4zqf9b000i7odsl62cr0l3\",\"cmx4zqf9t000j7odskxyun2yt\"]",
+      "createdAt": 1796148724494,
+      "updatedAt": 1796148724494
+    },
+    {
+      "id": "cmx50kpp20002fpl794o93y2f",
+      "name": "EcoCycle: Tech Trade-in & Device Lifecycle Planner",
+      "description": "Applicazione di finanza personale dedicata all'hardware consumer che monitora la svalutazione del proprio ecosistema di dispositivi (Apple, Samsung, Google) e avvisa sulla finestra ottimale per vendere o fare upgrade.",
+      "problem": "Gli appassionati di tecnologia perdono fino al 30-40% del valore residuo dei propri dispositivi vendendoli o permutandoli troppo tardi rispetto ai cicli di rilascio dei nuovi modelli.",
+      "target": "Early adopters, professionisti digitali e utenti con ecosistemi multiprodotto (smartphone, smartwatch, laptop, tablet).",
+      "solution": "Web-app che cataloga i dispositivi posseduti dall'utente, stima la curva di svalutazione tramite serie storiche e notifica il timing perfetto per la vendita sul mercato second-hand prima dei drop di prezzo.",
+      "mvpFeatures": "[\"Dashboard 'Garage Digitale' con inserimento modello, stato d'usura e data di acquisto\",\"Algoritmo di stima del valore residuo attuale confrontato tra permute ufficiali e canali C2C\",\"Alert predittivi stagionali (es. 4-6 settimane prima dei keynote di lancio)\",\"Calcolatore del costo netto di transizione al modello successivo\"]",
+      "difficulty": 3,
+      "mvpTimeWeeks": 5,
+      "scores": "{\"interest\":5,\"fun\":4,\"utility\":4,\"originality\":4,\"feasibility\":4,\"learning\":4,\"commercial\":4}",
+      "weightedScore": 4.2,
+      "status": "NEW",
+      "linkedNodeIds": "[\"cmx4zpatd00017odsxxy03z4m\",\"cmx4zpauh00067odsdknkm9dn\",\"cmx4zqf4f000a7odsdlp9gpgv\",\"cmx4zqf69000c7odswm6xjpfw\",\"cmx4zqf8t000h7odstpit3n4n\",\"cmx4zqf9b000i7odsl62cr0l3\",\"cmx4zqf9t000j7odskxyun2yt\"]",
+      "createdAt": 1796148724503,
+      "updatedAt": 1796148724503
+    }
+  ],
+  "projects": [],
+  "skills": [
+    {
+      "id": "cmx68rcb10000zvsononkt5d1",
+      "name": "Python",
+      "category": "Programming",
+      "currentLevel": 1,
+      "targetLevel": 4,
+      "createdAt": 1796222936845
+    },
+    {
+      "id": "cmx68rcb10001zvsofy9lehff",
+      "name": "SQL",
+      "category": "Programming",
+      "currentLevel": 1,
+      "targetLevel": 4,
+      "createdAt": 1796222936845
+    },
+    {
+      "id": "cmx68rcb10002zvsoekio506v",
+      "name": "JavaScript",
+      "category": "Programming",
+      "currentLevel": 1,
+      "targetLevel": 3,
+      "createdAt": 1796222936845
+    },
+    {
+      "id": "cmx68rcb10003zvsobrx084fr",
+      "name": "Business Analysis",
+      "category": "Business",
+      "currentLevel": 3,
+      "targetLevel": 5,
+      "createdAt": 1796222936845
+    },
+    {
+      "id": "cmx68rcb10004zvso0hkzw07s",
+      "name": "Product Management",
+      "category": "Product",
+      "currentLevel": 2,
+      "targetLevel": 4,
+      "createdAt": 1796222936845
+    },
+    {
+      "id": "cmx68rcb10005zvsoyactmj03",
+      "name": "UX/UI Design",
+      "category": "Design",
+      "currentLevel": 1,
+      "targetLevel": 3,
+      "createdAt": 1796222936845
+    },
+    {
+      "id": "cmx68rcb10006zvsof4och0wq",
+      "name": "AI Integration",
+      "category": "Tech",
+      "currentLevel": 2,
+      "targetLevel": 4,
+      "createdAt": 1796222936845
+    }
+  ],
+  "notes": [],
+  "messages": []
+}

@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { Sidebar } from "@/components/Sidebar";
+import { QuickAdd } from "@/components/QuickAdd";
 import { Overview } from "@/components/Overview";
 import { Capture } from "@/components/Capture";
 import { Incubator } from "@/components/Incubator";
@@ -16,7 +17,7 @@ import { Insights } from "@/components/Insights";
 import { Settings } from "@/components/Settings";
 import { FocusTimer } from "@/components/FocusTimer";
 import { Toaster } from "sonner";
-import { Search, Bell, Plus, FileText, Rocket, Network } from "lucide-react";
+import { Search, Bell, Plus, FileText, Rocket, Network, Menu } from "lucide-react";
 
 const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.GraphView), { ssr: false });
 
@@ -30,6 +31,8 @@ export default function Home() {
   const [active, setActive] = useState("overview");
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<any>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   useEffect(() => {
     if (search.length < 2) { setResults(null); return; }
@@ -38,15 +41,22 @@ export default function Home() {
   }, [search]);
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-[var(--bg)]">
       <Toaster position="top-right" richColors />
       <FocusTimer />
-      <Sidebar active={active} onChange={setActive} />
-      <main className="flex-1 flex flex-col h-screen overflow-hidden">
-        <header className="h-16 flex items-center justify-between px-8 border-b relative z-50" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
-          <h1 className="text-lg font-semibold">{TITLES[active]}</h1>
-          <div className="flex items-center gap-4">
-            <div className="relative">
+      <QuickAdd isOpen={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
+      
+      <Sidebar active={active} onChange={setActive} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      
+      <main className="flex-1 flex flex-col h-screen overflow-hidden w-full">
+        <header className="h-16 flex items-center justify-between px-4 md:px-8 border-b relative z-30" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
+          <div className="flex items-center gap-3">
+            <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 -ml-2 rounded-md hover:bg-zinc-800" style={{ color: "var(--text-muted)" }}><Menu size={20} /></button>
+            <h1 className="text-lg font-semibold truncate max-w-[150px] md:max-w-none">{TITLES[active]}</h1>
+          </div>
+          
+          <div className="flex items-center gap-2 md:gap-4">
+            <div className="relative hidden md:block">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm border" style={{ background: "var(--card)", borderColor: "var(--border)", color: "var(--text-muted)" }}>
                 <Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca ovunque..." className="bg-transparent outline-none w-48 text-sm" style={{ color: "var(--text)" }} />
               </div>
@@ -58,12 +68,13 @@ export default function Home() {
                 </div>
               )}
             </div>
-            <button className="p-2 rounded-md hover:bg-zinc-800" style={{ color: "var(--text-muted)" }}><Bell size={18} /></button>
-            <button onClick={() => setActive('capture')} className="flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium text-white shadow-sm" style={{ background: "var(--accent)" }}><Plus size={16} /> Aggiungi</button>
+            
+            <button onClick={() => setQuickAddOpen(true)} className="flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium text-white shadow-sm" style={{ background: "var(--accent)" }}><Plus size={16} /> <span className="hidden md:inline">Aggiungi</span></button>
           </div>
         </header>
-        <div className="flex-1 overflow-auto p-8">
-          <div className="max-w-6xl mx-auto h-full">
+        
+        <div className="flex-1 overflow-auto p-4 md:p-8">
+          <div className="max-w-6xl mx-auto h-full animate-enter">
             {active === "overview" && <Overview />}
             {active === "graph" && <GraphView />}
             {active === "capture" && <Capture />}
