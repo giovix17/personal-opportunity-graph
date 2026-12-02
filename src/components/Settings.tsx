@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ChatGPTArchiveImport } from "@/components/ChatGPTArchiveImport";
 import { Download, Settings as SettingsIcon, ShieldCheck, Sparkles, Activity, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -56,6 +57,7 @@ export function Settings() {
 
   return (
     <div className="max-w-2xl mx-auto flex flex-col gap-6">
+      <ChatGPTArchiveImport />
       <section className="p-6 rounded-xl border shadow-sm" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
         <h2 className="font-bold text-lg mb-3 flex items-center gap-2">
           <SettingsIcon size={20} className="text-indigo-500" /> Configurazione AI
