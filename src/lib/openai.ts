@@ -41,7 +41,7 @@ function getProviders() {
     model: string;
   }>;
 
-  if (providers.length === 0 && groqKey) {
+  if (groqKey) {
     providers.push({
       name: "Groq",
       client: groq,
