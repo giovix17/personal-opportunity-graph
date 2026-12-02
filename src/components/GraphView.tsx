@@ -32,9 +32,15 @@ export function GraphView() {
   const [selectedNode, setSelectedNode] = useState<any>(null);
 
   const load = async () => {
-    const r = await fetch("/api/graph");
-    const data = await r.json();
-    setAllNodes(data.nodes); setAllEdges(data.edges);
+    try {
+      const r = await fetch("/api/graph", { cache: "no-store" });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "Grafo non disponibile");
+      setAllNodes(Array.isArray(data.nodes) ? data.nodes : []);
+      setAllEdges(Array.isArray(data.edges) ? data.edges : []);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore nel caricamento del grafo.");
+    }
   };
   useEffect(() => { load(); }, []);
 
@@ -54,26 +60,49 @@ export function GraphView() {
   }, [filter, allNodes, allEdges, setNodes, setEdges]);
 
   const onNodeDragStop = useCallback(async (event: any, node: any) => {
-    await fetch("/api/graph", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: node.id, x: node.position.x, y: node.position.y }) });
+    try {
+      const response = await fetch("/api/graph", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: node.id, x: node.position.x, y: node.position.y }) });
+      if (!response.ok) throw new Error();
+    } catch {
+      toast.error("Non è stato possibile salvare la posizione del nodo.");
+    }
   }, []);
 
   const addNode = async () => {
-    if (!label.trim()) return; setBusy(true);
-    await fetch("/api/graph", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, label, description: "" }) });
-    setLabel(""); await load(); setBusy(false); toast.success("Nodo aggiunto");
+    if (!label.trim() || busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/graph", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, label, description: "" }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Non è stato possibile aggiungere il nodo.");
+      setLabel("");
+      await load();
+      toast.success("Nodo aggiunto.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante l'aggiunta.");
+    } finally { setBusy(false); }
   };
 
   const discover = async () => {
     setBusy(true);
-    const r = await fetch("/api/graph/discover", { method: "POST" });
-    const result = await r.json();
-    if (result.error) toast.error(result.error); else toast.success(`Trovate ${result.added} connessioni!`);
-    await load(); setBusy(false);
+    try {
+      const r = await fetch("/api/graph/discover", { method: "POST" });
+      const result = await r.json();
+      if (!r.ok) throw new Error(result.error || "Analisi non riuscita.");
+      toast.success(result.message || `Proposte ${result.added} connessioni.`);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante l'analisi.");
+    } finally { setBusy(false); }
   };
 
   const saveNode = async () => {
-    await fetch("/api/graph/node", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selectedNode.id, label: selectedNode.data.label, description: selectedNode.data.description || "" }) });
-    setSelectedNode(null); load(); toast.success("Nodo aggiornato");
+    try {
+      const response = await fetch("/api/graph/node", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selectedNode.id, label: selectedNode.data.label, description: selectedNode.data.description || "" }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Salvataggio non riuscito.");
+      setSelectedNode(null); await load(); toast.success("Nodo aggiornato.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nel salvataggio."); }
   };
 
   const deleteNode = async () => {
