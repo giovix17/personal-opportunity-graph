@@ -20,9 +20,7 @@ function safeTag(value: string) {
 
 function normalizeDatabaseText(value: string) {
   // PostgreSQL text cannot store NUL and malformed UTF-16 can break driver encoding.
-  const wellFormed = typeof value.toWellFormed === "function"
-    ? value.toWellFormed()
-    : value.replace(/[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?<![\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]/g, "\\uFFFD");
+  const wellFormed = value.replace(/[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?<![\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]/g, "\\uFFFD");
   return wellFormed.replace(/\\u0000/g, "").replace(/[\\u0001-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "");
 }
 
