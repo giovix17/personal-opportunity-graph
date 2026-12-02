@@ -90,15 +90,19 @@ export function ChatGPTArchiveImport() {
     setAnalyzing(true);
     try {
       let processed = 0;
+      let profileAdded = 0;
+      let opportunitiesAdded = 0;
       for (let i = 0; i < 10; i++) {
         const response = await fetch("/api/import/chatgpt/analyze", { method: "POST" });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Analisi non riuscita.");
         processed += result.processed || 0;
+        profileAdded += result.profileAdded || 0;
+        opportunitiesAdded += result.opportunitiesAdded || 0;
         if (result.done || !result.processed) break;
       }
       await refreshAnalysisStats();
-      toast.success(processed ? `Analizzate ${processed} conversazioni/parti.` : "Analisi archivio completata.");
+      toast.success(processed ? `Analizzate ${processed} parti · ${profileAdded} elementi aggiunti al profilo · ${opportunitiesAdded} opportunità create.` : "Analisi archivio completata.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante l analisi."); }
     finally { setAnalyzing(false); }
   };
@@ -259,7 +263,7 @@ export function ChatGPTArchiveImport() {
         <div className="flex items-center justify-between gap-3 mb-2">
           <div>
             <p className="text-sm font-semibold">Estrai conoscenze e opportunità</p>
-            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>L AI analizza i messaggi scritti da te, estrae informazioni supportate da evidenze e le salva separatamente dalle chat originali.</p>
+            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>L AI analizza i tuoi messaggi, salva le evidenze e aggiunge automaticamente interessi, competenze, obiettivi, progetti e conoscenze al grafo come ipotesi da verificare. Le idee esplicite possono diventare opportunità in bozza.</p>
           </div>
           <button onClick={analyzeNextBatch} disabled={analyzing || analysisStats.pending === 0} className="shrink-0 px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
             {analyzing ? "Analisi…" : "Analizza 30 conversazioni"}
