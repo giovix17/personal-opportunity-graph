@@ -1,8 +1,42 @@
 "use client";
-import { Download, Settings as SettingsIcon, ShieldCheck, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Download, Settings as SettingsIcon, ShieldCheck, Sparkles, Activity, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
+type Diagnostic = {
+  configured: number;
+  results: Array<{
+    provider: string;
+    model: string;
+    status: "ok" | "error";
+    httpStatus?: string;
+    message: string;
+  }>;
+  message?: string;
+};
+
 export function Settings() {
+  const [checkingAI, setCheckingAI] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<Diagnostic | null>(null);
+
+  const checkAI = async () => {
+    setCheckingAI(true);
+    setDiagnostics(null);
+    try {
+      const response = await fetch("/api/ai/health", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Verifica non riuscita");
+      setDiagnostics(data);
+      const working = data.results?.filter((item: Diagnostic["results"][number]) => item.status === "ok").length || 0;
+      if (working) toast.success(`Verifica completata: ${working} modello/i funzionante/i.`);
+      else toast.error("Nessun modello AI ha superato il test.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante la verifica AI.");
+    } finally {
+      setCheckingAI(false);
+    }
+  };
+
   const exportData = async () => {
     try {
       const r = await fetch("/api/export");
@@ -31,7 +65,7 @@ export function Settings() {
           <div>
             <p className="font-medium text-sm">Selezione automatica del provider</p>
             <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-              Personal Opportunity Graph seleziona automaticamente il primo provider disponibile tra OpenAI, Google Gemini e Groq, in base alle chiavi configurate sul server. Se un servizio non risponde, prova il successivo. Non devi scegliere manualmente un modello.
+              Personal Opportunity Graph seleziona automaticamente il primo provider disponibile tra OpenAI, Google Gemini e Groq. Se un modello non è disponibile, prova le alternative configurate.
             </p>
           </div>
         </div>
@@ -39,8 +73,26 @@ export function Settings() {
           <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-500" />
           <p>Le chiavi API restano nelle variabili d'ambiente del server e non vengono mostrate nell'interfaccia.</p>
         </div>
+        <button onClick={checkAI} disabled={checkingAI} className="mt-4 px-4 py-2 rounded-lg font-medium text-white flex items-center gap-2 disabled:opacity-60" style={{ background: "var(--accent)" }}>
+          {checkingAI ? <Loader2 size={16} className="animate-spin" /> : <Activity size={16} />}
+          {checkingAI ? "Verifica in corso..." : "Verifica tutti i modelli AI"}
+        </button>
+        {diagnostics && (
+          <div className="mt-4 rounded-lg border divide-y" style={{ borderColor: "var(--border)" }}>
+            {diagnostics.configured === 0 && <p className="p-3 text-sm">{diagnostics.message || "Nessun provider configurato."}</p>}
+            {diagnostics.results.map((item, index) => (
+              <div key={item.provider + item.model + index} className="p-3 flex items-start gap-3">
+                {item.status === "ok" ? <CheckCircle2 size={18} className="text-emerald-500 mt-0.5 shrink-0" /> : <XCircle size={18} className="text-red-500 mt-0.5 shrink-0" />}
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{item.provider} · {item.model}</p>
+                  <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{item.message}{item.httpStatus ? ` (HTTP ${item.httpStatus})` : ""}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         <p className="text-xs mt-4" style={{ color: "var(--text-muted)" }}>
-          Per configurare i servizi, aggiungi almeno una tra OPENAI_API_KEY, GEMINI_API_KEY e GROQ_API_KEY nelle Environment Variables di Vercel. Non inserire mai le chiavi in questa schermata o nel codice.
+          Configura OPENAI_API_KEY, GEMINI_API_KEY e/o GROQ_API_KEY nelle Environment Variables di Vercel. Non inserire mai le chiavi in questa schermata o nel codice.
         </p>
       </section>
 
