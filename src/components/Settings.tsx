@@ -31,7 +31,7 @@ export function Settings() {
           <div>
             <p className="font-medium text-sm">Selezione automatica del provider</p>
             <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-              Personal Opportunity Graph può utilizzare OpenAI e Google Gemini. Se sono configurate entrambe le chiavi, prova prima OpenAI e passa automaticamente a Gemini se il primo servizio non è disponibile. Non devi scegliere manualmente un modello.
+              Personal Opportunity Graph seleziona automaticamente il primo provider disponibile tra OpenAI, Google Gemini e Groq, in base alle chiavi configurate sul server. Se un servizio non risponde, prova il successivo. Non devi scegliere manualmente un modello.
             </p>
           </div>
         </div>
@@ -40,7 +40,7 @@ export function Settings() {
           <p>Le chiavi API restano nelle variabili d'ambiente del server e non vengono mostrate nell'interfaccia.</p>
         </div>
         <p className="text-xs mt-4" style={{ color: "var(--text-muted)" }}>
-          Per configurare i servizi, aggiungi OPENAI_API_KEY e, se vuoi il fallback, GEMINI_API_KEY nelle Environment Variables di Vercel. Non inserire mai le chiavi in questa schermata o nel codice.
+          Per configurare i servizi, aggiungi almeno una tra OPENAI_API_KEY, GEMINI_API_KEY e GROQ_API_KEY nelle Environment Variables di Vercel. Non inserire mai le chiavi in questa schermata o nel codice.
         </p>
       </section>
 
