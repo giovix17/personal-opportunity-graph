@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, Network, Zap, Lightbulb, Rocket, MessageSquare, Sun, Moon, GraduationCap, BookOpen, Route, TrendingUp, Sparkles, Settings, Brain, X } from "lucide-react";
+import { LayoutDashboard, Network, Zap, Lightbulb, Rocket, MessageSquare, Sun, Moon, GraduationCap, BookOpen, Route, TrendingUp, Sparkles, Settings, Brain, X, Calendar } from "lucide-react";
 
 const SECTIONS = [
   { group: "PANORAMICA", items: [
@@ -8,9 +8,9 @@ const SECTIONS = [
     { id: "graph", label: "Mappa Mentale", icon: Network },
   ]},
   { group: "GENERA IDEE", items: [
-    { id: "capture", label: "Aggiungi Pensieri", icon: Zap },
+    { id: "capture", label: "Aggiungi Pensieri", icon: Zap },`n    { id: "planner", label: "Agenda AI", icon: Calendar },
     { id: "incubator", label: "Brainstorming", icon: Brain },
-    { id: "opportunities", label: "Opportunità", icon: Lightbulb },
+    { id: "opportunities", label: "OpportunitÃ ", icon: Lightbulb },
   ]},
   { group: "LAVORA E IMPARA", items: [
     { id: "projects", label: "I tuoi Progetti", icon: Rocket },
