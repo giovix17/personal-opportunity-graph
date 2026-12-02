@@ -10,32 +10,47 @@ export function Opportunities() {
   const [loadingSwot, setLoadingSwot] = useState(false);
 
   const load = async () => {
-    const r = await fetch("/api/opportunities");
-    const d = await r.json();
-    setItems(d.items || []);
+    try {
+      const r = await fetch("/api/opportunities", { cache: "no-store" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Opportunità non disponibili.");
+      setItems(Array.isArray(d.items) ? d.items : []);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nel caricamento."); }
   };
   useEffect(() => { load(); }, []);
 
   const generate = async () => {
     setBusy(true);
-    const r = await fetch("/api/opportunities", { method: "POST" });
-    const d = await r.json();
-    if (d.error) toast.error("Errore: " + d.error);
-    await load(); setBusy(false);
+    try {
+      const r = await fetch("/api/opportunities", { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Generazione non riuscita.");
+      if (d.items?.length) toast.success(`${d.items.length} nuove opportunità create.`);
+      else toast.info(d.message || "Non sono emerse nuove opportunità.");
+      await load();
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nella generazione."); }
+    finally { setBusy(false); }
   };
 
   const convert = async (id: string) => {
-    await fetch("/api/opportunities/convert", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ opportunityId: id }) });
-    toast.success("Progetto creato! Vai nella sezione Projects.");
-    load();
+    try {
+      const response = await fetch("/api/opportunities/convert", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ opportunityId: id }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Conversione non riuscita.");
+      toast.success(`Progetto creato con ${data.tasksCreated || 0} attività iniziali.`);
+      await load();
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante la conversione."); }
   };
 
   const analyzeSWOT = async (idea: string) => {
     setLoadingSwot(true); setSwotData(null);
-    const r = await fetch("/api/opportunities/swot", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ idea }) });
-    const d = await r.json();
-    if (d.error) toast.error(d.error); else setSwotData(d.swot);
-    setLoadingSwot(false);
+    try {
+      const r = await fetch("/api/opportunities/swot", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ idea }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Analisi SWOT non riuscita.");
+      setSwotData(d.swot);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nell'analisi SWOT."); }
+    finally { setLoadingSwot(false); }
   };
 
   return (
@@ -51,8 +66,10 @@ export function Opportunities() {
 
       <div className="grid grid-cols-1 gap-5">
         {items.map((o) => {
-          const scores = JSON.parse(o.scores || "{}");
-          const mvp = JSON.parse(o.mvpFeatures || "[]");
+          let scores: Record<string, number> = {};
+          let mvp: string[] = [];
+          try { scores = JSON.parse(o.scores || "{}"); } catch {}
+          try { mvp = JSON.parse(o.mvpFeatures || "[]"); } catch {}
           return (
             <div key={o.id} className="p-6 rounded-xl border glass-panel shadow-sm flex flex-col md:flex-row gap-6" style={{ borderColor: "var(--border)" }}>
               <div className="flex-1">
@@ -60,6 +77,9 @@ export function Opportunities() {
                   <h3 className="font-bold text-lg">{o.name}</h3>
                 </div>
                 <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>{o.description}</p>
+                {o.target && <p className="text-xs mb-2"><strong>Target:</strong> {o.target}</p>}
+                {o.solution && <p className="text-xs mb-3"><strong>Soluzione:</strong> {o.solution}</p>}
+                {o.mvpTimeWeeks && <p className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>MVP stimato: {o.mvpTimeWeeks} settimane · Difficoltà: {o.difficulty}/5</p>}
                 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
                   {Object.entries(scores).slice(0, 4).map(([k, v]) => (
