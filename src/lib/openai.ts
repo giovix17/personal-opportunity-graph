@@ -136,8 +136,7 @@ async function createCompletion(params: ChatParams): Promise<any> {
   }
   let lastError: unknown;
   for (const provider of providers) {
-    // One small probe per provider: diagnostics must not burn fallback model quota.
-    for (const model of provider.models.slice(0, 1)) {
+    for (const model of provider.models) {
       const key = `${provider.name}:${model}`;
       const cooldownUntil = providerCooldowns.get(key) || 0;
       if (cooldownUntil > Date.now()) continue;
@@ -164,7 +163,8 @@ export async function runAIProviderDiagnostics() {
   }
   const results: Array<{ provider: string; model: string; status: "ok" | "error"; httpStatus?: string; message: string }> = [];
   for (const provider of providers) {
-    for (const model of provider.models) {
+    // One small probe per provider: diagnostics must not burn fallback model quota.
+    for (const model of provider.models.slice(0, 1)) {
       try {
         const response = await provider.client.chat.completions.create({
           model,
