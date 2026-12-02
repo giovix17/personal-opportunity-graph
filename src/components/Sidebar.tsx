@@ -8,14 +8,16 @@ const SECTIONS = [
     { id: "graph", label: "Mappa Mentale", icon: Network },
   ]},
   { group: "GENERA IDEE", items: [
-    { id: "capture", label: "Aggiungi Pensieri", icon: Zap },`n    { id: "planner", label: "Agenda AI", icon: Calendar },
+    { id: "capture", label: "Aggiungi Pensieri", icon: Zap },
+    { id: "planner", label: "Agenda AI", icon: Calendar },
     { id: "incubator", label: "Brainstorming", icon: Brain },
-    { id: "opportunities", label: "OpportunitÃƒÂ ", icon: Lightbulb },
+    { id: "opportunities", label: "Opportunità", icon: Lightbulb },
   ]},
   { group: "LAVORA E IMPARA", items: [
     { id: "projects", label: "I tuoi Progetti", icon: Rocket },
     { id: "skills", label: "Le tue Competenze", icon: GraduationCap },
-    { id: "learning", label: "Percorsi di Apprendimento", icon: Route },`n    { id: "roadmap", label: "Roadmap Visuale", icon: CalendarDays },
+    { id: "learning", label: "Percorsi di Apprendimento", icon: Route },
+    { id: "roadmap", label: "Roadmap Visuale", icon: CalendarDays },
   ]},
   { group: "STRUMENTI AVANZATI", items: [
     { id: "knowledge", label: "Note e Documenti", icon: BookOpen },
