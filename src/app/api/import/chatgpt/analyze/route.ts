@@ -34,7 +34,7 @@ export async function POST() {
     const raw = completion.choices?.[0]?.message?.content;
     if (typeof raw !== "string") throw new Error("Risposta AI vuota.");
     const parsed = JSON.parse(raw);
-    const byIndex = new Map<number, any[]>(Array.isArray(parsed.sources) ? parsed.sources.map((item: any) => [Number(item.source_index), Array.isArray(item.insights) ? item.insights : []]) : []);
+    const byIndex = new Map<number, any[]>(Array.isArray(parsed.sources) ? parsed.sources.map((item: any) => [Number(item.source_index), Array.isArray(item.insights) ? item.insights : []] as [number, any[]]) : []);
     let extracted = 0;
     for (let index = 0; index < sources.length; index++) {
       const source = sources[index];
