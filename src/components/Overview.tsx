@@ -14,21 +14,41 @@ export function Overview() {
   const [radarData, setRadarData] = useState<any>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    const safeJson = async (url: string, init?: RequestInit) => {
+      try {
+        const response = await fetch(url, init);
+        if (!response.ok) return {};
+        return await response.json();
+      } catch {
+        return {};
+      }
+    };
+
     Promise.all([
-      fetch("/api/graph").then(r => r.json()),
-      fetch("/api/opportunities").then(r => r.json()),
-      fetch("/api/briefing", { method: "POST" }).then(r => r.json()),
-      fetch("/api/resurface").then(r => r.json()),
-      fetch("/api/radar").then(r => r.json())
+      safeJson("/api/graph"),
+      safeJson("/api/opportunities"),
+      safeJson("/api/briefing", { method: "POST" }),
+      safeJson("/api/resurface"),
+      safeJson("/api/radar")
     ]).then(([graphData, oppData, briefData, resData, radarRes]) => {
-      setStats({ nodes: graphData.nodes?.length || 0, edges: graphData.edges?.length || 0, opportunities: oppData.items?.length || 0 });
-      const counts = graphData.nodes?.reduce((acc: any, n: any) => { acc[n.type] = (acc[n.type] || 0) + 1; return acc; }, {});
-      setChartData(Object.keys(counts).map(k => ({ name: k, value: counts[k] })));
-      if (briefData.briefing) setBriefing(briefData.briefing);
-      if (resData.resurface) setResurfaceData(resData.resurface);
-      if (radarRes.radar) setRadarData(radarRes.radar);
+      if (cancelled) return;
+      const graphNodes = Array.isArray(graphData.nodes) ? graphData.nodes : [];
+      const graphEdges = Array.isArray(graphData.edges) ? graphData.edges : [];
+      const opportunities = Array.isArray(oppData.items) ? oppData.items : [];
+      setStats({ nodes: graphNodes.length, edges: graphEdges.length, opportunities: opportunities.length });
+      const counts = graphNodes.reduce((acc: Record<string, number>, node: any) => {
+        acc[node.type] = (acc[node.type] || 0) + 1;
+        return acc;
+      }, {});
+      setChartData(Object.entries(counts).map(([name, value]) => ({ name, value })));
+      setBriefing(typeof briefData.briefing === "string" ? briefData.briefing : "");
+      setResurfaceData(resData.resurface || null);
+      setRadarData(radarRes.radar || null);
       setLoading(false);
     });
+
+    return () => { cancelled = true; };
   }, []);
 
   if (loading) {
