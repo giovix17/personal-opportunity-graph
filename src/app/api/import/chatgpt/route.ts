@@ -72,9 +72,9 @@ export async function POST(request: Request) {
         const content = [
           `Fonte: esportazione ChatGPT`,
           `ID conversazione: ${normalizeDatabaseText(raw.id)}`,
-          `Data creazione: ${raw.createTime ? new Date(raw.createTime * 1000).toISOString() : "non disponibile"}`,
-          `Data aggiornamento: ${raw.updateTime ? new Date(raw.updateTime * 1000).toISOString() : "non disponibile"}`,
-          `Messaggi nella conversazione: ${raw.messageCount || 0}`,
+          `Data creazione: ${Number.isFinite(raw.createTime) && raw.createTime ? new Date(raw.createTime * 1000).toISOString() : "non disponibile"}`,
+          `Data aggiornamento: ${Number.isFinite(raw.updateTime) && raw.updateTime ? new Date(raw.updateTime * 1000).toISOString() : "non disponibile"}`,
+          `Messaggi nella conversazione: ${Number.isFinite(raw.messageCount) ? raw.messageCount : 0}`,
           `Parte: ${index + 1}/${chunks.length}`,
           "",
           chunks[index],
@@ -93,6 +93,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, received: body.conversations.length, created, updated, skipped });
   } catch (error) {
     console.error("ChatGPT archive import failed:", error);
-    return NextResponse.json({ error: "Importazione non riuscita. Il lotto può essere inviato di nuovo senza creare duplicati." }, { status: 500 });
+    const detail = error instanceof Error ? error.message.slice(0, 500) : "Errore sconosciuto";
+    return NextResponse.json({ error: `Importazione non riuscita: ${detail}. Il lotto può essere inviato di nuovo senza creare duplicati.` }, { status: 500 });
   }
 }
