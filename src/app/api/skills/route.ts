@@ -23,3 +23,19 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "Non è stato possibile aggiornare la competenza." }, { status: 500 });
   }
 }
+export async function POST(req: Request) {
+  try {
+    const input = z.object({
+      name: z.string().trim().min(2).max(80),
+      category: z.string().trim().min(2).max(60),
+      currentLevel: z.number().int().min(1).max(5).default(1),
+      targetLevel: z.number().int().min(1).max(5).default(4),
+    }).safeParse(await req.json());
+    if (!input.success) return NextResponse.json({ error: "Inserisci nome e categoria validi." }, { status: 400 });
+    const skill = await db.skill.create({ data: input.data });
+    return NextResponse.json({ skill }, { status: 201 });
+  } catch (error) {
+    console.error("Skill create failed:", error);
+    return NextResponse.json({ error: "Competenza già presente o non creabile." }, { status: 409 });
+  }
+}
