@@ -47,7 +47,7 @@ export async function POST(req: Request) {
       const archiveHits = await db.$queryRaw<Array<{ title: string; content: string; score: number }>>\`
         SELECT title, content, 1 - (embedding <=> \${vectorString}::vector) AS score
         FROM "Note"
-        WHERE embedding IS NOT NULL AND tags LIKE '%#chatgpt-archive%'
+        WHERE embedding IS NOT NULL AND (tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%')
         ORDER BY embedding <=> \${vectorString}::vector
         LIMIT 5
       \`;
