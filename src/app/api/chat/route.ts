@@ -28,17 +28,27 @@ export async function POST(req: Request) {
     const { content, mode } = parsed.data;
     await db.message.create({ data: { role: "user", content } });
 
-    const [nodes, edges, projects, recentMessages] = await Promise.all([
-      db.graphNode.findMany({ take: 30, orderBy: { updatedAt: "desc" } }),
-      db.graphEdge.findMany({ take: 30, include: { source: true, target: true }, orderBy: { createdAt: "desc" } }),
-      db.project.findMany({ take: 5, orderBy: { updatedAt: "desc" } }),
+    const [nodes, edges, projects, skills, opportunities, notes, openTasks, recentMessages] = await Promise.all([
+      db.graphNode.findMany({ take: 40, orderBy: { updatedAt: "desc" } }),
+      db.graphEdge.findMany({ take: 40, include: { source: true, target: true }, orderBy: { createdAt: "desc" } }),
+      db.project.findMany({ take: 10, orderBy: { updatedAt: "desc" } }),
+      db.skill.findMany({ take: 20, orderBy: [{ currentLevel: "asc" }, { name: "asc" }] }),
+      db.opportunity.findMany({ where: { status: "NEW" }, take: 10, orderBy: { weightedScore: "desc" } }),
+      db.note.findMany({ take: 12, orderBy: { createdAt: "desc" } }),
+      db.task.findMany({ where: { completed: false }, take: 20, orderBy: { createdAt: "asc" } }),
       db.message.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
     ]);
 
-    const edgesContext = edges.map(e => `[${e.source.label}] --(${e.type})--> [${e.target.label}]`).join("\n");
-    const context = `PROFILO (NODI):\n${nodes.map(n => `- (${n.type}) ${n.label}`).join("\n")}
-\nCONNESSIONI LOGICHE:\n${edgesContext}
-\nPROGETTI ATTIVI:\n${projects.map(p => `- ${p.name} [${p.status}]`).join("\n")}`;
+    const edgesContext = edges.map(e => "[" + e.source.label + "] --(" + e.type + (e.approved ? "" : ", proposta AI") + ")--> [" + e.target.label + "]: " + (e.motivation || "nessuna motivazione")).join("\n");
+    const context = [
+      "PROFILO (NODI):\n" + nodes.map(n => "- (" + n.type + ") " + n.label + ": " + (n.description || "senza descrizione")).join("\n"),
+      "CONNESSIONI:\n" + (edgesContext || "Nessuna"),
+      "PROGETTI:\n" + (projects.map(p => "- " + p.name + " [" + p.status + "]: " + p.description).join("\n") || "Nessuno"),
+      "OPPORTUNITÀ:\n" + (opportunities.map(o => "- " + o.name + " (score " + (o.weightedScore ?? "n.d.") + "): " + o.description).join("\n") || "Nessuna"),
+      "COMPETENZE:\n" + (skills.map(s => "- " + s.name + ": " + s.currentLevel + "/5, obiettivo " + s.targetLevel + "/5").join("\n") || "Nessuna"),
+      "NOTE RECENTI:\n" + (notes.map(n => "- " + n.title + ": " + n.content.slice(0, 500)).join("\n") || "Nessuna"),
+      "ATTIVITÀ APERTE:\n" + (openTasks.map(t => "- " + t.title).join("\n") || "Nessuna")
+    ].join("\n\n");
 
     const personas: Record<string, string> = {
       analyst: "Sei un Personal Analyst. Analizza il profilo e suggerisci direzioni di crescita, distinguendo dati, ipotesi e raccomandazioni.",
