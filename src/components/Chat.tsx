@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { Bot, User, Trash2, Mic, MicOff, Volume2 } from "lucide-react";
+import { Bot, User, Trash2, Mic, MicOff, Volume2, Square } from "lucide-react";
 import { toast } from "sonner";
 
 type Msg = { id?: string; role: "user" | "assistant"; content: string };
@@ -11,12 +11,40 @@ export function Chat() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState("default");
   const [isRecording, setIsRecording] = useState(false);
+  const [speechAvailable, setSpeechAvailable] = useState(false);
   const recognitionRef = useRef<any>(null);
+  const endRef = useRef<HTMLDivElement>(null);
 
-  const load = () => fetch("/api/chat").then(r => r.json()).then(d => setMessages(d.messages || []));
-  useEffect(() => { load(); }, []);
+  const load = async () => {
+    try {
+      const response = await fetch("/api/chat", { cache: "no-store" });
+      if (!response.ok) throw new Error("Impossibile caricare la cronologia");
+      const data = await response.json();
+      setMessages(Array.isArray(data.messages) ? data.messages : []);
+    } catch {
+      toast.error("Non è stato possibile caricare la chat.");
+    }
+  };
+
+  useEffect(() => {
+    void load();
+    setSpeechAvailable(typeof window !== "undefined" && "speechSynthesis" in window);
+    return () => {
+      recognitionRef.current?.abort?.();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    };
+  }, []);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, busy]);
 
   const speak = (text: string) => {
+    if (!("speechSynthesis" in window)) {
+      toast.error("La lettura vocale non è supportata da questo browser.");
+      return;
+    }
+    window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "it-IT";
     window.speechSynthesis.speak(utterance);
@@ -25,76 +53,108 @@ export function Chat() {
   const startRecording = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) return toast.error("Il tuo browser non supporta la dettatura vocale.");
-    
-    const recognition = new SpeechRecognition();
-    recognition.lang = "it-IT";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.onstart = () => setIsRecording(true);
-    recognition.onresult = (event: any) => { setInput(event.results[0][0].transcript); setIsRecording(false); };
-    recognition.onerror = () => setIsRecording(false);
-    recognition.onend = () => setIsRecording(false);
-    
-    recognitionRef.current = recognition;
-    recognition.start();
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "it-IT";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.onstart = () => setIsRecording(true);
+      recognition.onresult = (event: any) => setInput(event.results?.[0]?.[0]?.transcript || "");
+      recognition.onerror = () => toast.error("Dettatura interrotta. Riprova.");
+      recognition.onend = () => setIsRecording(false);
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setIsRecording(false);
+      toast.error("Non è stato possibile avviare il microfono.");
+    }
   };
 
   const send = async () => {
-    if (!input.trim()) return;
-    setMessages(prev => [...prev, { role: "user", content: input }]);
-    setInput(""); setBusy(true);
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: input, mode }) });
-    const data = await r.json();
-    if (data.error) toast.error(data.error);
-    else speak(data.content);
-    await load(); setBusy(false);
+    const content = input.trim();
+    if (!content || busy) return;
+    if (content.length > 6000) return toast.error("Il messaggio è troppo lungo (massimo 6.000 caratteri).");
+    setMessages(prev => [...prev, { role: "user", content }]);
+    setInput("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, mode }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "La risposta AI non è disponibile.");
+      if (data.content) speak(data.content);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante l'invio del messaggio.");
+      await load();
+    } finally {
+      setBusy(false);
+    }
   };
 
   const clear = async () => {
     if (!confirm("Cancellare tutta la cronologia chat?")) return;
-    await fetch("/api/chat", { method: "DELETE" });
-    setMessages([]); toast.success("Chat cancellata");
+    try {
+      const response = await fetch("/api/chat", { method: "DELETE" });
+      if (!response.ok) throw new Error();
+      setMessages([]);
+      if (speechAvailable) window.speechSynthesis.cancel();
+      toast.success("Chat cancellata");
+    } catch {
+      toast.error("Non è stato possibile cancellare la chat.");
+    }
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)] gap-4 animate-enter">
+    <div className="flex flex-col h-[calc(100vh-8rem)] min-h-[420px] gap-4 animate-enter">
       <div className="flex items-center gap-3 p-3 rounded-xl border glass-panel" style={{ borderColor: "var(--border)" }}>
         <span className="text-sm font-medium">Modalità:</span>
         <select value={mode} onChange={e => setMode(e.target.value)} className="px-3 py-1.5 rounded-lg text-sm border outline-none" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>
           <option value="default">Assistente Generale</option>
-          <option value="socratic">Socratic Mentor</option>
-          <option value="analyst">Personal Analyst</option>
-          <option value="strategist">Product Strategist</option>
-          <option value="advisor">Skill Advisor</option>
+          <option value="socratic">Mentore socratico</option>
+          <option value="analyst">Analista personale</option>
+          <option value="strategist">Strategia di prodotto</option>
+          <option value="advisor">Consulente competenze</option>
         </select>
-        <button onClick={clear} className="ml-auto p-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"><Trash2 size={18} /></button>
+        <button onClick={clear} aria-label="Cancella cronologia" title="Cancella cronologia" className="ml-auto p-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"><Trash2 size={18} /></button>
       </div>
 
-      <div className="flex-1 overflow-auto space-y-6 p-6 rounded-xl border glass-panel" style={{ borderColor: "var(--border)" }}>
+      <div aria-live="polite" className="flex-1 overflow-auto space-y-6 p-4 sm:p-6 rounded-xl border glass-panel" style={{ borderColor: "var(--border)" }}>
+        {messages.length === 0 && !busy && (
+          <div className="h-full min-h-40 flex flex-col items-center justify-center text-center gap-2" style={{ color: "var(--text-muted)" }}>
+            <Bot size={30} />
+            <p className="font-medium">Da dove vuoi iniziare?</p>
+            <p className="text-sm">Chiedimi di collegare un'idea ai tuoi interessi, valutare un progetto o individuare la prossima competenza da sviluppare.</p>
+          </div>
+        )}
         {messages.map((m, i) => (
-          <div key={i} className={`flex gap-4 ${m.role === "user" ? "flex-row-reverse" : ""}`}>
+          <div key={m.id || i} className={`flex gap-3 sm:gap-4 ${m.role === "user" ? "flex-row-reverse" : ""}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${m.role === "user" ? "bg-indigo-500 text-white" : "bg-zinc-800 text-zinc-300"}`}>
               {m.role === "user" ? <User size={16} /> : <Bot size={16} />}
             </div>
-            <div className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap group relative ${m.role === "user" ? "bg-indigo-500/10 border border-indigo-500/20" : "bg-zinc-800/50 border border-zinc-700/50"}`}>
+            <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap break-words group relative ${m.role === "user" ? "bg-indigo-500/10 border border-indigo-500/20" : "bg-zinc-800/50 border border-zinc-700/50"}`}>
               {m.content}
-              {m.role === "assistant" && (
-                <button onClick={() => speak(m.content)} className="absolute -right-10 top-1/2 -translate-y-1/2 p-2 text-zinc-500 hover:text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity">
+              {m.role === "assistant" && speechAvailable && (
+                <button onClick={() => speak(m.content)} aria-label="Leggi risposta" title="Leggi risposta" className="absolute -right-10 top-1/2 -translate-y-1/2 p-2 text-zinc-500 hover:text-indigo-400 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity">
                   <Volume2 size={16} />
                 </button>
               )}
             </div>
           </div>
         ))}
-        {busy && <div className="text-sm animate-pulse" style={{ color: "var(--text-muted)" }}>Sto pensando...</div>}
+        {busy && <div className="text-sm animate-pulse" style={{ color: "var(--text-muted)" }}>Sto elaborando la risposta…</div>}
+        <div ref={endRef} />
       </div>
 
       <div className="flex gap-2">
-        <button onClick={startRecording} className={`p-3 rounded-xl border shadow-sm flex items-center justify-center transition-colors ${isRecording ? "bg-red-500/20 text-red-500 border-red-500" : "bg-[var(--card)] text-zinc-400 border-[var(--border)] hover:text-white"}`}>
+        <button onClick={isRecording ? () => recognitionRef.current?.stop?.() : startRecording} aria-label={isRecording ? "Interrompi dettatura" : "Detta un messaggio"} title={isRecording ? "Interrompi dettatura" : "Detta un messaggio"} className={`p-3 rounded-xl border shadow-sm flex items-center justify-center transition-colors ${isRecording ? "bg-red-500/20 text-red-500 border-red-500" : "bg-[var(--card)] text-zinc-400 border-[var(--border)] hover:text-indigo-400"}`}>
           {isRecording ? <MicOff size={20} /> : <Mic size={20} />}
         </button>
-        <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !busy && send()} placeholder="Scrivi o premi il microfono per parlare..." className="flex-1 px-4 py-3 rounded-xl text-sm border outline-none" style={{ background: "var(--card)", borderColor: "var(--border)" }} />
-        <button onClick={send} disabled={busy || !input.trim()} className="px-6 py-3 rounded-xl text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>Invia</button>
+        <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === "Enter" && !e.shiftKey && !busy && send()} maxLength={6000} placeholder="Scrivi o detta un messaggio…" aria-label="Messaggio" className="min-w-0 flex-1 px-4 py-3 rounded-xl text-sm border outline-none" style={{ background: "var(--card)", borderColor: "var(--border)" }} />
+        <button onClick={send} disabled={busy || !input.trim()} className="px-5 py-3 rounded-xl text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>{busy ? "…" : "Invia"}</button>
       </div>
     </div>
   );
