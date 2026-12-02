@@ -1,29 +1,44 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
 
+const requestSchema = z.object({ hours: z.coerce.number().min(0.5).max(16) });
+const plannerSchema = z.object({
+  schedule: z.array(z.object({
+    time: z.string().min(3).max(40),
+    task: z.string().min(2).max(180),
+    reason: z.string().min(3).max(400),
+  })).min(1).max(12),
+});
+
 export async function POST(req: Request) {
   try {
-    const { hours } = await req.json();
-    const projects = await db.project.findMany({ where: { status: { not: "COMPLETED" } } });
-    const opportunities = await db.opportunity.findMany({ where: { status: "NEW" } });
-    const skills = await db.skill.findMany({ where: { currentLevel: { lt: 5 } } });
-
-    const context = `PROGETTI ATTIVI: ${projects.map(p => p.name).join(", ")}
-OPPORTUNITÀ: ${opportunities.map(o => o.name).join(", ")}
-COMPETENZE DA MIGLIORARE: ${skills.map(s => s.name).join(", ")}`;
-
-    const prompt = `Sei un coach di produttività. L'utente ha ${hours} ore libere oggi.
-Basandoti su questi dati: \n${context}\n
-Crea un'agenda dettagliata a blocchi di tempo. Sii specifico. Includi almeno un blocco di deep work su un progetto.
-Rispondi in JSON: {"schedule": [{"time": "09:00 - 10:30", "task": "Cosa fare", "reason": "Perché"}]}`;
-
+    const parsed = requestSchema.safeParse(await req.json());
+    if (!parsed.success) return NextResponse.json({ error: "Indica un numero di ore compreso tra 0,5 e 16." }, { status: 400 });
+    const hours = parsed.data.hours;
+    const [projects, opportunities, skills, tasks] = await Promise.all([
+      db.project.findMany({ where: { status: { not: "COMPLETED" } }, take: 12, orderBy: { updatedAt: "desc" } }),
+      db.opportunity.findMany({ where: { status: "NEW" }, take: 8, orderBy: { weightedScore: "desc" } }),
+      db.skill.findMany({ where: { currentLevel: { lt: 5 } }, take: 10, orderBy: { currentLevel: "asc" } }),
+      db.task.findMany({ where: { completed: false }, take: 20, orderBy: { createdAt: "asc" } }),
+    ]);
+    const context = `PROGETTI ATTIVI: ${projects.map(p => `${p.name} [${p.status}]`).join("; ") || "Nessuno"}
+OPPORTUNITÀ PRIORITARIE: ${opportunities.map(o => `${o.name} (score ${o.weightedScore ?? "n.d."})`).join("; ") || "Nessuna"}
+COMPETENZE DA SVILUPPARE: ${skills.map(s => `${s.name} livello ${s.currentLevel}/5 → ${s.targetLevel}/5`).join("; ") || "Nessuna"}
+ATTIVITÀ APERTE: ${tasks.map(t => t.title).join("; ") || "Nessuna"}`;
+    const prompt = `Sei un planner pragmatico. Crea un'agenda realistica per ${hours} ore disponibili. Considera prima attività aperte e progetti già attivi; inserisci al massimo 3 priorità principali, alterna lavoro concentrato e pause, non inventare scadenze. I tempi devono coprire approssimativamente le ore disponibili, senza sovrapposizioni. Restituisci SOLO JSON: {"schedule":[{"time":"09:00 - 10:00","task":"Azione concreta","reason":"Perché è la priorità"}]}.`;
     const completion = await withRetry(() => openai.chat.completions.create({
-      model: "gemini-3.5-flash-lite",
+      model: "automatic",
       response_format: { type: "json_object" },
-      messages: [{ role: "system", content: prompt }],
+      messages: [{ role: "system", content: prompt }, { role: "user", content: context }],
     }));
-    return NextResponse.json({ planner: JSON.parse(completion.choices[0].message.content || "{}") });
-  } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+    const result = plannerSchema.safeParse(JSON.parse(completion.choices?.[0]?.message?.content || "{}"));
+    if (!result.success) throw new Error("Il planner ha restituito un formato non valido.");
+    return NextResponse.json({ planner: result.data });
+  } catch (error) {
+    console.error("Planner generation failed:", error);
+    return NextResponse.json({ error: "Non è stato possibile creare il piano. Riprova tra poco." }, { status: 500 });
+  }
 }
