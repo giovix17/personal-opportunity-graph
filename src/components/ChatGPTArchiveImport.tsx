@@ -70,6 +70,8 @@ export function ChatGPTArchiveImport() {
   const [finished, setFinished] = useState(false);
   const [indexing, setIndexing] = useState(false);
   const [indexStats, setIndexStats] = useState({ total: 0, indexed: 0, pending: 0 });
+  const [analysisStats, setAnalysisStats] = useState({ total: 0, pending: 0, extracted: 0 });
+  const [analyzing, setAnalyzing] = useState(false);
 
   const refreshIndexStats = async () => {
     try {
@@ -78,7 +80,28 @@ export function ChatGPTArchiveImport() {
     } catch { /* keep the last known progress */ }
   };
 
-  useEffect(() => { void refreshIndexStats(); }, []);
+  const refreshAnalysisStats = async () => {
+    try { const response = await fetch("/api/import/chatgpt/analyze", { cache: "no-store" }); if (response.ok) setAnalysisStats(await response.json()); } catch { /* retain last state */ }
+  };
+
+  useEffect(() => { void refreshIndexStats(); void refreshAnalysisStats(); }, []);
+
+  const analyzeNextBatch = async () => {
+    setAnalyzing(true);
+    try {
+      let processed = 0;
+      for (let i = 0; i < 2; i++) {
+        const response = await fetch("/api/import/chatgpt/analyze", { method: "POST" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Analisi non riuscita.");
+        processed += result.processed || 0;
+        if (result.done || !result.processed) break;
+      }
+      await refreshAnalysisStats();
+      toast.success(processed ? `Analizzate ${processed} conversazioni/parti.` : "Analisi archivio completata.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante l analisi."); }
+    finally { setAnalyzing(false); }
+  };
 
   const indexNextBatch = async () => {
     setIndexing(true);
@@ -232,6 +255,18 @@ export function ChatGPTArchiveImport() {
         {busy ? <Loader2 size={16} className="animate-spin" /> : <FileUp size={16} />}
         {busy ? "Importazione in corso…" : "Seleziona archivio ZIP"}
       </button>
+      <div className="mt-5 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <div>
+            <p className="text-sm font-semibold">Estrai conoscenze e opportunità</p>
+            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>L AI analizza i messaggi scritti da te, estrae informazioni supportate da evidenze e le salva separatamente dalle chat originali.</p>
+          </div>
+          <button onClick={analyzeNextBatch} disabled={analyzing || analysisStats.pending === 0} className="shrink-0 px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
+            {analyzing ? "Analisi…" : "Analizza prossimo lotto"}
+          </button>
+        </div>
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{analysisStats.extracted.toLocaleString("it-IT")} informazioni estratte · {analysisStats.pending.toLocaleString("it-IT")} conversazioni/parti da analizzare</p>
+      </div>
       {(busy || status) && <div className="mt-4">
         <div className="flex justify-between text-xs mb-2"><span>{status}</span>{progress.total > 0 && <span>{percent}%</span>}</div>
         {progress.total > 0 && <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--bg)" }}><div className="h-full rounded-full" style={{ width: `${percent}%`, background: "var(--accent)" }} /></div>}
