@@ -1,53 +1,82 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
 
+const chatSchema = z.object({
+  content: z.string().trim().min(1).max(6000),
+  mode: z.enum(["default", "analyst", "strategist", "advisor", "socratic"]).default("default"),
+});
+
 export async function GET() {
-  const messages = await db.message.findMany({ orderBy: { createdAt: "asc" } });
-  return NextResponse.json({ messages });
+  try {
+    const messages = await db.message.findMany({ orderBy: { createdAt: "asc" }, take: 200 });
+    return NextResponse.json({ messages });
+  } catch (error) {
+    console.error("Chat history load failed:", error);
+    return NextResponse.json({ error: "Cronologia chat temporaneamente non disponibile.", messages: [] }, { status: 500 });
+  }
 }
 
 export async function POST(req: Request) {
   try {
-    const { content, mode } = await req.json();
+    const parsed = chatSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Messaggio non valido: inserisci un testo fino a 6.000 caratteri." }, { status: 400 });
+    }
+    const { content, mode } = parsed.data;
     await db.message.create({ data: { role: "user", content } });
 
-    const nodes = await db.graphNode.findMany({ take: 30 });
-    const edges = await db.graphEdge.findMany({ take: 30, include: { source: true, target: true } });
-    const projects = await db.project.findMany({ take: 5 });
-    
-    // GRAPH RAG: Includiamo le relazioni nel contesto
+    const [nodes, edges, projects, recentMessages] = await Promise.all([
+      db.graphNode.findMany({ take: 30, orderBy: { updatedAt: "desc" } }),
+      db.graphEdge.findMany({ take: 30, include: { source: true, target: true }, orderBy: { createdAt: "desc" } }),
+      db.project.findMany({ take: 5, orderBy: { updatedAt: "desc" } }),
+      db.message.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
+    ]);
+
     const edgesContext = edges.map(e => `[${e.source.label}] --(${e.type})--> [${e.target.label}]`).join("\n");
     const context = `PROFILO (NODI):\n${nodes.map(n => `- (${n.type}) ${n.label}`).join("\n")}
 \nCONNESSIONI LOGICHE:\n${edgesContext}
 \nPROGETTI ATTIVI:\n${projects.map(p => `- ${p.name} [${p.status}]`).join("\n")}`;
 
     const personas: Record<string, string> = {
-      analyst: "Sei un Personal Analyst. Analizza il profilo e suggerisci direzioni di crescita.",
-      strategist: "Sei un Product Strategist. Aiuti a validare idee e definire MVP.",
-      advisor: "Sei un Skill Advisor. Consigli quali competenze sviluppare.",
-      socratic: "Sei un mentore socratico. Fai domande profonde per stimolare il pensiero critico. Non dare risposte dirette.",
-      default: "Sei un assistente personale intelligente. Rispondi basandoti sui dati forniti."
+      analyst: "Sei un Personal Analyst. Analizza il profilo e suggerisci direzioni di crescita, distinguendo dati, ipotesi e raccomandazioni.",
+      strategist: "Sei un Product Strategist. Aiuti a validare idee, identificare utenti e problemi reali e definire MVP misurabili.",
+      advisor: "Sei uno Skill Advisor. Consigli competenze da sviluppare in base agli obiettivi e alle risorse disponibili.",
+      socratic: "Sei un mentore socratico. Fai domande profonde per stimolare il pensiero critico, una alla volta, senza dare risposte premature.",
+      default: "Sei l'assistente personale intelligente di questo spazio di lavoro. Rispondi in italiano, in modo concreto, chiaro e contestuale."
     };
 
-    const systemPrompt = `${personas[mode] || personas.default}\n\nContesto:\n${context}`;
-    const history = await db.message.findMany({ orderBy: { createdAt: "asc" }, take: 20 });
-    const formattedHistory = history.map(m => ({ role: m.role as "user" | "assistant", content: m.content }));
+    const systemPrompt = `${personas[mode]}\n\nUsa il contesto personale solo quando pertinente. Non inventare dati mancanti e non presentare ipotesi come fatti. Se utile, concludi con un prossimo passo concreto.\n\nContesto personale:\n${context}`;
+    const formattedHistory = recentMessages.reverse().map(m => ({
+      role: m.role === "assistant" ? "assistant" as const : "user" as const,
+      content: m.content,
+    }));
 
     const completion = await withRetry(() => openai.chat.completions.create({
-      model: "gemini-3.5-flash-lite",
+      model: "automatic",
       messages: [{ role: "system", content: systemPrompt }, ...formattedHistory],
     }));
-    
-    const aiContent = completion.choices[0].message.content || "";
-    await db.message.create({ data: { role: "assistant", content: aiContent } });
 
+    const aiContent = completion.choices?.[0]?.message?.content;
+    if (typeof aiContent !== "string" || !aiContent.trim()) {
+      throw new Error("Il servizio AI non ha restituito una risposta valida.");
+    }
+    await db.message.create({ data: { role: "assistant", content: aiContent } });
     return NextResponse.json({ content: aiContent });
-  } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+  } catch (error) {
+    console.error("Chat response failed:", error);
+    return NextResponse.json({ error: "Non sono riuscito a generare la risposta. Riprova tra poco: il tuo messaggio resta nella cronologia." }, { status: 500 });
+  }
 }
 
 export async function DELETE() {
-  await db.message.deleteMany();
-  return NextResponse.json({ ok: true });
+  try {
+    await db.message.deleteMany();
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("Chat clear failed:", error);
+    return NextResponse.json({ error: "Non è stato possibile cancellare la cronologia." }, { status: 500 });
+  }
 }
