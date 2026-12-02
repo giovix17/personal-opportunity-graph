@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
+import { getEmbedding } from "@/lib/embeddings";
 
 const chatSchema = z.object({
   content: z.string().trim().min(1).max(6000),
@@ -39,6 +40,22 @@ export async function POST(req: Request) {
       db.message.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
     ]);
 
+    let archiveContext = "Nessuna conversazione dell’archivio semanticamente indicizzata.";
+    try {
+      const queryEmbedding = await getEmbedding(content);
+      const vectorString = \`[\${queryEmbedding.join(",")}]\`;
+      const archiveHits = await db.$queryRaw<Array<{ title: string; content: string; score: number }>>\`
+        SELECT title, content, 1 - (embedding <=> \${vectorString}::vector) AS score
+        FROM "Note"
+        WHERE embedding IS NOT NULL AND tags LIKE '%#chatgpt-archive%'
+        ORDER BY embedding <=> \${vectorString}::vector
+        LIMIT 5
+      \`;
+      if (archiveHits.length) archiveContext = archiveHits.map((hit, index) => \`[Fonte \${index + 1} · \${hit.title} · pertinenza \${Number(hit.score).toFixed(2)}]\\n\${hit.content.slice(0, 1800)}\`).join("\\n\\n");
+    } catch (error) {
+      console.warn("ChatGPT archive retrieval unavailable; continuing with workspace context.");
+    }
+
     const edgesContext = edges.map(e => "[" + e.source.label + "] --(" + e.type + (e.approved ? "" : ", proposta AI") + ")--> [" + e.target.label + "]: " + (e.motivation || "nessuna motivazione")).join("\n");
     const context = [
       "PROFILO (NODI):\n" + nodes.map(n => "- (" + n.type + ") " + n.label + ": " + (n.description || "senza descrizione")).join("\n"),
@@ -47,6 +64,7 @@ export async function POST(req: Request) {
       "OPPORTUNITÀ:\n" + (opportunities.map(o => "- " + o.name + " (score " + (o.weightedScore ?? "n.d.") + "): " + o.description).join("\n") || "Nessuna"),
       "COMPETENZE:\n" + (skills.map(s => "- " + s.name + ": " + s.currentLevel + "/5, obiettivo " + s.targetLevel + "/5").join("\n") || "Nessuna"),
       "NOTE RECENTI:\n" + (notes.map(n => "- " + n.title + ": " + n.content.slice(0, 500)).join("\n") || "Nessuna"),
+      "ARCHIVIO STORICO CHATGPT (fonti recuperate per pertinenza):\n" + archiveContext,
       "ATTIVITÀ APERTE:\n" + (openTasks.map(t => "- " + t.title).join("\n") || "Nessuna")
     ].join("\n\n");
 
@@ -58,7 +76,7 @@ export async function POST(req: Request) {
       default: "Sei l'assistente personale intelligente di questo spazio di lavoro. Rispondi in italiano, in modo concreto, chiaro e contestuale."
     };
 
-    const systemPrompt = `${personas[mode]}\n\nUsa il contesto personale solo quando pertinente. Non inventare dati mancanti e non presentare ipotesi come fatti. Se utile, concludi con un prossimo passo concreto.\n\nContesto personale:\n${context}`;
+    const systemPrompt = `${personas[mode]}\n\nUsa il contesto personale solo quando pertinente. Non inventare dati mancanti e non presentare ipotesi come fatti. Quando usi l’archivio storico, cita il titolo della conversazione fonte e distingui ciò che l’utente ha detto da ciò che era una risposta dell’assistente. Le informazioni storiche possono essere superate: privilegia sempre le indicazioni più recenti e quelle esplicite dell’utente. Se utile, concludi con un prossimo passo concreto.\n\nContesto personale:\n${context}`;
     const formattedHistory = recentMessages.reverse().map(m => ({
       role: m.role === "assistant" ? "assistant" as const : "user" as const,
       content: m.content,
