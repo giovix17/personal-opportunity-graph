@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   --bg: #f8fafc;
   --card: #ffffff;
   --border: #e2e8f0;
@@ -11,41 +12,60 @@
   --accent: #6366f1;
   --accent-hover: #4f46e5;
   --sidebar: #ffffff;
+  --surface-soft: #f1f5f9;
+  --shadow-soft: 0 8px 28px rgba(15, 23, 42, 0.06);
 }
 .dark {
+  color-scheme: dark;
   --bg: #09090b;
   --card: #18181b;
   --border: #27272a;
   --text: #f4f4f5;
   --text-muted: #a1a1aa;
-  --accent: #6366f1;
-  --accent-hover: #818cf8;
-  --sidebar: #000000;
+  --accent: #818cf8;
+  --accent-hover: #a5b4fc;
+  --sidebar: #0c0c0f;
+  --surface-soft: #202027;
+  --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.22);
 }
+* { box-sizing: border-box; }
+html { min-height: 100%; }
 body {
+  min-height: 100vh;
   background-color: var(--bg);
   color: var(--text);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
+button, input, textarea, select { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+::selection { background: rgba(99, 102, 241, 0.24); }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
-/* Glassmorphism per UI Premium */
 .glass-panel {
-  background: rgba(24, 24, 27, 0.7) !important;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
 }
-
-.animate-enter {
-  animation: enter 0.4s ease-out forwards;
-}
-
+.animate-enter { animation: enter 0.28s ease-out both; }
 @keyframes enter {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
