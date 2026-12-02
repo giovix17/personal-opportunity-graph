@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ReactFlow, Background, Controls, MiniMap, useNodesState, useEdgesState, addEdge, Connection, Edge } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import "@xyflow/react/dist/style.css";
-import { Filter, X, Edit2, Trash2, Sparkles, PlusCircle } from "lucide-react";
+import { Filter, X, Edit2, Trash2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 const COLORS: Record<string, string> = { INTEREST: "#6366f1", SKILL: "#10b981", KNOWLEDGE: "#3b82f6", PROBLEM: "#ef4444", PROJECT: "#f59e0b", OPPORTUNITY: "#8b5cf6", GOAL: "#ec4899", CURIOSITY: "#06b6d4" };
@@ -97,7 +97,7 @@ export function GraphView() {
   };
 
   const approveSuggestions = async () => {
-    const pending = allEdges.filter(edge => !edge.approved);
+    const pending = allEdges.filter(edge => !edge.approved && edge.confidence === "AI_SUGGESTED");
     if (!pending.length) return toast.info("Non ci sono connessioni da approvare.");
     setBusy(true);
     try {
@@ -124,9 +124,17 @@ export function GraphView() {
   };
 
   const deleteNode = async () => {
-    if (!confirm("Eliminare questo nodo?")) return;
-    await fetch("/api/graph/node", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selectedNode.id }) });
-    setSelectedNode(null); load(); toast.success("Nodo eliminato");
+    if (!confirm("Eliminare questo nodo e le sue connessioni?")) return;
+    try {
+      const response = await fetch("/api/graph/node", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selectedNode.id }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Eliminazione non riuscita.");
+      setSelectedNode(null);
+      await load();
+      toast.success("Nodo eliminato.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante la rimozione.");
+    }
   };
 
   return (
@@ -141,7 +149,7 @@ export function GraphView() {
             <option value="ALL">Tutti</option>{Object.keys(COLORS).map(k => <option key={k} value={k}>Solo {k}</option>)}
           </select>
         </div>
-        <button onClick={approveSuggestions} disabled={busy || allEdges.every(edge => edge.approved)} className="px-3 py-2 rounded text-sm font-medium border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>Approva suggerimenti ({allEdges.filter(edge => !edge.approved).length})</button>
+        <button onClick={approveSuggestions} disabled={busy || !allEdges.some(edge => !edge.approved && edge.confidence === "AI_SUGGESTED")} className="px-3 py-2 rounded text-sm font-medium border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>Approva suggerimenti ({allEdges.filter(edge => !edge.approved && edge.confidence === "AI_SUGGESTED").length})</button>
         <button onClick={discover} disabled={busy} className="px-4 py-2 rounded text-sm font-medium text-white ml-auto" style={{ background: "var(--accent)" }}>{busy ? "Analisi..." : "Scopri connessioni"}</button>
       </div>
 
@@ -165,7 +173,8 @@ export function GraphView() {
               <label className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>Nome</label>
               <input value={selectedNode.data.label} onChange={e => setSelectedNode({...selectedNode, data: {...selectedNode.data, label: e.target.value}})} className="w-full px-3 py-2 mt-1 rounded text-sm border outline-none" style={{ background: "var(--bg)", borderColor: "var(--border)" }} />
             </div>
-            <div className="flex gap-2 mb-2"><button onClick={async () => { setBusy(true); const r = await fetch("/api/graph/expand", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ nodeId: selectedNode.id, nodeLabel: selectedNode.data.label }) }); const d = await r.json(); if(d.ok) { toast.success(`${d.count} nuove idee generate!`); setSelectedNode(null); load(); } else toast.error(d.error); setBusy(false); }} disabled={busy} className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded text-sm font-medium text-white" style={{ background: "#8b5cf6" }}><Sparkles size={14}/> Espandi con AI</button></div>`n            <div className="flex gap-2 mt-2">
+            <div className="flex gap-2 mb-2"><button onClick={async () => { setBusy(true); const r = await fetch("/api/graph/expand", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ nodeId: selectedNode.id, nodeLabel: selectedNode.data.label }) }); const d = await r.json(); if(d.ok) { toast.success(`${d.count} nuove idee generate!`); setSelectedNode(null); load(); } else toast.error(d.error); setBusy(false); }} disabled={busy} className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded text-sm font-medium text-white" style={{ background: "#8b5cf6" }}><Sparkles size={14}/> Espandi con AI</button></div>
+            <div className="flex gap-2 mt-2">
               <button onClick={saveNode} className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded text-sm font-medium text-white" style={{ background: "var(--accent)" }}><Edit2 size={14}/> Salva</button>
               <button onClick={deleteNode} className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded text-sm font-medium text-white bg-red-500 hover:bg-red-600"><Trash2 size={14}/> Elimina</button>
             </div>
