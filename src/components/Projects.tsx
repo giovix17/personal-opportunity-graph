@@ -18,7 +18,14 @@ export function Projects() {
   const [newTask, setNewTask] = useState("");
   const [smartContext, setSmartContext] = useState<any>({ nodes: [], notes: [] });
 
-  const load = () => fetch("/api/projects").then(r => r.json()).then(d => setItems(d.items || []));
+  const load = async () => {
+    try {
+      const r = await fetch("/api/projects", { cache: "no-store" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Progetti non disponibili.");
+      setItems(Array.isArray(d.items) ? d.items : []);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nel caricamento dei progetti."); }
+  };
   useEffect(() => { load(); }, []);
 
   const onDragEnd = async (result: any) => {
@@ -29,31 +36,54 @@ export function Projects() {
     // Aggiornamento ottimistico UI
     setItems(prev => prev.map(p => p.id === draggableId ? { ...p, status: newStatus } : p));
     
-    // Salvataggio nel DB
-    await fetch("/api/projects", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: draggableId, status: newStatus }) });
-    toast.success("Stato progetto aggiornato");
+    try {
+      const response = await fetch("/api/projects", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: draggableId, status: newStatus }) });
+      if (!response.ok) throw new Error();
+      toast.success("Stato progetto aggiornato.");
+    } catch {
+      setItems(prev => prev.map(p => p.id === draggableId ? { ...p, status: result.source.droppableId } : p));
+      toast.error("Non è stato possibile aggiornare il progetto.");
+    }
   };
 
   const openProject = async (p: any) => {
     setActiveProject(p);
-    fetch(`/api/tasks?projectId=${p.id}`).then(r => r.json()).then(d => setTasks(d.items || []));
-    
-    // SMART CONTEXT: Cerca nodi e note collegate al nome del progetto
-    const res = await fetch(`/api/search?q=${encodeURIComponent(p.name)}`);
-    const searchData = await res.json();
-    setSmartContext({ nodes: searchData.nodes || [], notes: searchData.notes || [] });
+    setTasks([]);
+    setSmartContext({ nodes: [], notes: [] });
+    try {
+      const [taskResponse, searchResponse] = await Promise.all([
+        fetch(`/api/tasks?projectId=${encodeURIComponent(p.id)}`),
+        fetch(`/api/search?q=${encodeURIComponent(p.name)}`),
+      ]);
+      const [taskData, searchData] = await Promise.all([taskResponse.json(), searchResponse.json()]);
+      if (!taskResponse.ok) throw new Error(taskData.error || "Attività non disponibili.");
+      setTasks(Array.isArray(taskData.items) ? taskData.items : []);
+      setSmartContext({ nodes: searchData.nodes || [], notes: searchData.notes || [] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore nel caricamento del progetto.");
+    }
   };
 
   const addTask = async () => {
-    if (!newTask.trim()) return;
-    await fetch("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeProject.id, title: newTask }) });
-    setNewTask(""); 
-    fetch(`/api/tasks?projectId=${activeProject.id}`).then(r => r.json()).then(d => setTasks(d.items || []));
+    if (!newTask.trim() || !activeProject) return;
+    try {
+      const response = await fetch("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeProject.id, title: newTask }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Attività non creata.");
+      setTasks(prev => [...prev, data.task]);
+      setNewTask("");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante la creazione."); }
   };
 
   const toggleTask = async (id: string, completed: boolean) => {
-    await fetch("/api/tasks", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, completed: !completed }) });
-    fetch(`/api/tasks?projectId=${activeProject.id}`).then(r => r.json()).then(d => setTasks(d.items || []));
+    setTasks(prev => prev.map(task => task.id === id ? { ...task, completed: !completed } : task));
+    try {
+      const response = await fetch("/api/tasks", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, completed: !completed }) });
+      if (!response.ok) throw new Error();
+    } catch {
+      setTasks(prev => prev.map(task => task.id === id ? { ...task, completed } : task));
+      toast.error("Non è stato possibile aggiornare l'attività.");
+    }
   };
 
   return (
@@ -97,6 +127,21 @@ export function Projects() {
               <button onClick={() => setActiveProject(null)} className="p-1 hover:bg-zinc-800 rounded"><X size={18}/></button>
             </div>
             
+            {activeProject.blueprint && (
+              <div className="mb-5 p-4 rounded-lg border" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
+                <h3 className="font-semibold text-sm mb-2 flex items-center gap-2"><Code size={15}/> Piano di progetto</h3>
+                {(() => {
+                  try {
+                    const plan = JSON.parse(activeProject.blueprint);
+                    return <div className="space-y-2 text-sm">
+                      {plan.techStack?.length > 0 && <p><span className="font-medium">Strumenti:</span> {plan.techStack.join(" · ")}</p>}
+                      {plan.milestones?.length > 0 && <div><span className="font-medium">Milestone:</span><ol className="list-decimal pl-5 mt-1 space-y-1">{plan.milestones.map((item: string, index: number) => <li key={index}>{item}</li>)}</ol></div>}
+                      {plan.risks?.length > 0 && <p className="text-xs" style={{ color: "var(--text-muted)" }}>Rischi da considerare: {plan.risks.join(" · ")}</p>}
+                    </div>;
+                  } catch { return <p className="text-sm whitespace-pre-wrap">{activeProject.blueprint}</p>; }
+                })()}
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <h3 className="font-semibold text-sm mb-3">Task del Progetto</h3>
