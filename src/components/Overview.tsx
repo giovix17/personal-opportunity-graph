@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Network, Link2, Lightbulb, Sparkles, Brain } from "lucide-react";
+import { Network, Link2, Lightbulb, Sparkles, Brain, TrendingUp } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 
 const COLORS: Record<string, string> = { INTEREST: "#6366f1", SKILL: "#10b981", KNOWLEDGE: "#3b82f6", PROBLEM: "#ef4444", PROJECT: "#f59e0b", OPPORTUNITY: "#8b5cf6", GOAL: "#ec4899", CURIOSITY: "#06b6d4" };
@@ -10,20 +10,20 @@ export function Overview() {
   const [chartData, setChartData] = useState<any[]>([]);
   const [briefing, setBriefing] = useState("");
   const [loading, setLoading] = useState(true);
-  const [resurfaceData, setResurfaceData] = useState<any>(null);
+  const [resurfaceData, setResurfaceData] = useState<any>(null);`n  const [radarData, setRadarData] = useState<any>(null);
 
   useEffect(() => {
     Promise.all([
       fetch("/api/graph").then(r => r.json()),
       fetch("/api/opportunities").then(r => r.json()),
       fetch("/api/briefing", { method: "POST" }).then(r => r.json()),
-      fetch("/api/resurface").then(r => r.json())
+      fetch("/api/resurface").then(r => r.json()),`n      fetch("/api/radar").then(r => r.json())
     ]).then(([graphData, oppData, briefData, resData]) => {
       setStats({ nodes: graphData.nodes?.length || 0, edges: graphData.edges?.length || 0, opportunities: oppData.items?.length || 0 });
       const counts = graphData.nodes?.reduce((acc: any, n: any) => { acc[n.type] = (acc[n.type] || 0) + 1; return acc; }, {});
       setChartData(Object.keys(counts).map(k => ({ name: k, value: counts[k] })));
       if (briefData.briefing) setBriefing(briefData.briefing);
-      if (resData.resurface) setResurfaceData(resData.resurface);
+      if (resData.resurface) setResurfaceData(resData.resurface);`n      if (radarRes.radar) setRadarData(radarRes.radar);
       setLoading(false);
     });
   }, []);
@@ -75,7 +75,7 @@ export function Overview() {
         <div className="text-4xl font-bold">{stats.edges}</div>
       </div>
       <div className="p-6 rounded-xl border glass-panel shadow-sm" style={{ borderColor: "var(--border)" }}>
-        <div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>Opportunità</span><Lightbulb size={18} /></div>
+        <div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>OpportunitÃ </span><Lightbulb size={18} /></div>
         <div className="text-4xl font-bold">{stats.opportunities}</div>
       </div>
       
