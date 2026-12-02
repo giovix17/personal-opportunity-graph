@@ -22,30 +22,46 @@ export const groq = new OpenAI({
   apiKey: groqKey || "missing",
 });
 
-function getProviders() {
-  // OpenAI is preferred when both keys are configured; Gemini is the automatic fallback.
-  const providers = [
-    openAIClient && {
+type Provider = {
+  name: string;
+  client: OpenAI;
+  models: string[];
+};
+
+function uniqueModels(models: string[]) {
+  return [...new Set(models.map((model) => model.trim()).filter(Boolean))];
+}
+
+function getProviders(): Provider[] {
+  const providers: Provider[] = [];
+
+  if (openAIClient) {
+    providers.push({
       name: "OpenAI",
       client: openAIClient,
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-    },
-    geminiClient && {
+      models: uniqueModels([process.env.OPENAI_MODEL || "gpt-4o-mini"]),
+    });
+  }
+
+  if (geminiClient) {
+    // Gemini 2.5 access is restricted for some API projects. Prefer the
+    // current generally available Flash model and retain safe model fallbacks.
+    providers.push({
       name: "Gemini",
       client: geminiClient,
-      model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-    },
-  ].filter(Boolean) as Array<{
-    name: string;
-    client: OpenAI;
-    model: string;
-  }>;
+      models: uniqueModels([
+        process.env.GEMINI_MODEL || "gemini-3.8-flash",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+      ]),
+    });
+  }
 
   if (groqKey) {
     providers.push({
       name: "Groq",
       client: groq,
-      model: process.env.GROQ_MODEL || "llama-3.1-8b-instant",
+      models: uniqueModels([process.env.GROQ_MODEL || "llama-3.1-8b-instant"]),
     });
   }
 
@@ -56,20 +72,28 @@ async function createCompletion(params: ChatParams): Promise<any> {
   const providers = getProviders();
   if (providers.length === 0) {
     throw new Error(
-      "Nessun provider AI configurato. Inserisci OPENAI_API_KEY e/o GEMINI_API_KEY nelle variabili d'ambiente."
+      "Nessun provider AI configurato. Inserisci OPENAI_API_KEY, GEMINI_API_KEY o GROQ_API_KEY nelle variabili d'ambiente."
     );
   }
 
   let lastError: unknown;
   for (const provider of providers) {
-    try {
-      return await provider.client.chat.completions.create({
-        ...params,
-        model: provider.model,
-      } as ChatParams);
-    } catch (error) {
-      lastError = error;
-      console.error(`Provider AI ${provider.name} non disponibile; provo il successivo.`);
+    for (const model of provider.models) {
+      try {
+        return await provider.client.chat.completions.create({
+          ...params,
+          model,
+        } as ChatParams);
+      } catch (error) {
+        lastError = error;
+        const status =
+          typeof error === "object" && error !== null && "status" in error
+            ? String((error as { status?: unknown }).status ?? "unknown")
+            : "unknown";
+        console.error(
+          `Provider AI ${provider.name} (model ${model}) failed with status ${status}; trying the next available model/provider.`
+        );
+      }
     }
   }
 
