@@ -17,7 +17,8 @@ const SECTIONS = [
     { id: "projects", label: "I tuoi Progetti", icon: Rocket },
     { id: "skills", label: "Le tue Competenze", icon: GraduationCap },
     { id: "learning", label: "Percorsi di Apprendimento", icon: Route },
-    { id: "roadmap", label: "Roadmap Visuale", icon: CalendarDays },`n    { id: "thesis", label: "Tesi & Ricerca", icon: PenTool },
+    { id: "roadmap", label: "Roadmap Visuale", icon: CalendarDays },
+    { id: "thesis", label: "Tesi & Ricerca", icon: PenTool },
   ]},
   { group: "STRUMENTI AVANZATI", items: [
     { id: "knowledge", label: "Note e Documenti", icon: BookOpen },

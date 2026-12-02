@@ -17,7 +17,8 @@ import { Insights } from "@/components/Insights";
 import { Settings } from "@/components/Settings";
 import { FocusTimer } from "@/components/FocusTimer";
 import { Planner } from "@/components/Planner";
-import { Roadmap } from "@/components/Roadmap";`nimport { Thesis } from "@/components/Thesis";
+import { Roadmap } from "@/components/Roadmap";
+import { Thesis } from "@/components/Thesis";
 import { Toaster } from "sonner";
 import { Search, Bell, Plus, FileText, Rocket, Network, Menu } from "lucide-react";
 
@@ -87,7 +88,8 @@ export default function Home() {
             {active === "skills" && <Skills />}
             {active === "knowledge" && <Knowledge />}
             {active === "learning" && <Learning />}
-            {active === "roadmap" && <Roadmap />}`n            {active === "thesis" && <Thesis />}
+            {active === "roadmap" && <Roadmap />}
+            {active === "thesis" && <Thesis />}
             {active === "market" && <Market />}
             {active === "insights" && <Insights />}
             {active === "settings" && <Settings />}
