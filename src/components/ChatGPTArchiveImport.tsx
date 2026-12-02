@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Archive, CheckCircle2, FileUp, Loader2, ShieldCheck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -78,7 +78,7 @@ export function ChatGPTArchiveImport() {
     } catch { /* keep the last known progress */ }
   };
 
-  useState(() => { void refreshIndexStats(); return undefined; });
+  useEffect(() => { void refreshIndexStats(); }, []);
 
   const indexNextBatch = async () => {
     setIndexing(true);
