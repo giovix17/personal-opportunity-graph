@@ -60,6 +60,7 @@ function getProviders(): Provider[] {
       models: uniqueModels([
         process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
         "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
         "gemini-3.8-flash",
       ]),
     });
@@ -68,7 +69,11 @@ function getProviders(): Provider[] {
     providers.push({
       name: "Groq",
       client: groq,
-      models: uniqueModels([process.env.GROQ_MODEL || "llama-3.1-8b-instant"]),
+      models: uniqueModels([
+        process.env.GROQ_MODEL || "openai/gpt-oss-20b",
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b",
+      ]),
     });
   }
   if (openRouterClient) {
@@ -94,19 +99,45 @@ function statusOf(error: unknown) {
     : "unknown";
 }
 
-function shouldCooldown(error: unknown) {
-  const status = statusOf(error);
-  return status === "402" || status === "429" || status === "503" || status === "529";
+function cooldownMs(error: unknown) {
+  switch (statusOf(error)) {
+    case "401":
+    case "403": return 60 * 60 * 1000;
+    case "402": return 60 * 60 * 1000;
+    case "404": return 24 * 60 * 60 * 1000;
+    case "429": return 3 * 60 * 1000;
+    case "503":
+    case "529": return 45 * 1000;
+    default: return 0;
+  }
+}
+
+function requestIntent(params: ChatParams): "structured" | "reasoning" | "conversation" {
+  const messages = Array.isArray(params.messages) ? params.messages : [];
+  const prompt = messages.map((message: any) => typeof message.content === "string" ? message.content : "").join("\n").toLowerCase();
+  if (params.response_format || /json valido|esclusivamente.*json|restituisci json|oggetto json|archivista personale/.test(prompt)) return "structured";
+  if (/analizza|strategist|consulente esperto|product discovery|valuta.*idea|personal analyst|strategia|approfondit/.test(prompt)) return "reasoning";
+  return "conversation";
+}
+
+function orderProviders(providers: Provider[], intent: ReturnType<typeof requestIntent>) {
+  const rank: Record<string, number> = intent === "conversation"
+    ? { Groq: 0, Gemini: 1, "OpenRouter (modelli gratuiti)": 2, "OpenAI (fallback)": 3 }
+    : intent === "structured"
+      ? { Gemini: 0, "OpenRouter (modelli gratuiti)": 1, Groq: 2, "OpenAI (fallback)": 3 }
+      : { Gemini: 0, Groq: 1, "OpenRouter (modelli gratuiti)": 2, "OpenAI (fallback)": 3 };
+  return [...providers].sort((a, b) => (rank[a.name] ?? 9) - (rank[b.name] ?? 9));
 }
 
 async function createCompletion(params: ChatParams): Promise<any> {
-  const providers = getProviders();
+  const providers = orderProviders(getProviders(), requestIntent(params));
   if (!providers.length) {
     throw new Error("Nessun provider AI gratuito configurato. Inserisci GEMINI_API_KEY, GROQ_API_KEY o OPENROUTER_API_KEY nelle variabili d'ambiente. OpenAI a pagamento è disabilitato per impostazione predefinita.");
   }
   let lastError: unknown;
   for (const provider of providers) {
-    for (const model of provider.models) {
+    // One small probe per provider: diagnostics must not burn fallback model quota.
+    for (const model of provider.models.slice(0, 1)) {
       const key = `${provider.name}:${model}`;
       const cooldownUntil = providerCooldowns.get(key) || 0;
       if (cooldownUntil > Date.now()) continue;
@@ -114,11 +145,8 @@ async function createCompletion(params: ChatParams): Promise<any> {
         return await provider.client.chat.completions.create({ ...params, model } as ChatParams);
       } catch (error) {
         lastError = error;
-        if (shouldCooldown(error)) {
-          // 429/402 may mean exhausted free quota or credits; 503/529 usually mean overload.
-          // Keep the provider out of the hot path briefly and continue with the next one.
-          providerCooldowns.set(key, Date.now() + 15 * 60 * 1000);
-        }
+        const cooldown = cooldownMs(error);
+        if (cooldown) providerCooldowns.set(key, Date.now() + cooldown);
         console.error(`Provider AI ${provider.name} (model ${model}) failed with status ${statusOf(error)}; trying fallback.`);
       }
     }
@@ -169,7 +197,7 @@ export async function runAIProviderDiagnostics() {
       }
     }
   }
-  return { configured: providers.length, results };
+  return { configured: providers.length, results, paidFallbackEnabled };
 }
 
 export const openai = {
