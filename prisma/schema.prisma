@@ -114,3 +114,12 @@ model Snapshot {
   opportunities Int
   createdAt     DateTime @default(now())
 }
+model ThesisSection {
+  id        String   @id @default(cuid())
+  title     String
+  content   String   @default("")
+  order     Int      @default(0)
+  status    String   @default("TODO")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

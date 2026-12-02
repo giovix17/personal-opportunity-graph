@@ -17,7 +17,7 @@ import { Insights } from "@/components/Insights";
 import { Settings } from "@/components/Settings";
 import { FocusTimer } from "@/components/FocusTimer";
 import { Planner } from "@/components/Planner";
-import { Roadmap } from "@/components/Roadmap";
+import { Roadmap } from "@/components/Roadmap";`nimport { Thesis } from "@/components/Thesis";
 import { Toaster } from "sonner";
 import { Search, Bell, Plus, FileText, Rocket, Network, Menu } from "lucide-react";
 
@@ -25,7 +25,7 @@ const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.Gra
 
 const TITLES: Record<string, string> = {
   overview: "Dashboard", graph: "Mappa Mentale", capture: "Aggiungi Pensieri", planner: "Agenda AI", incubator: "Brainstorming",
-  opportunities: "Opportunità", projects: "I tuoi Progetti", skills: "Le tue Competenze", knowledge: "Note e Documenti", learning: "Percorsi di Apprendimento", roadmap: "Roadmap Visuale",
+  opportunities: "OpportunitÃ ", projects: "I tuoi Progetti", skills: "Le tue Competenze", knowledge: "Note e Documenti", learning: "Percorsi di Apprendimento", roadmap: "Roadmap Visuale", thesis: "Tesi & Ricerca",
   market: "Analisi di Mercato", insights: "I tuoi Progressi", settings: "Impostazioni", chat: "Assistente AI",
 };
 
@@ -87,7 +87,7 @@ export default function Home() {
             {active === "skills" && <Skills />}
             {active === "knowledge" && <Knowledge />}
             {active === "learning" && <Learning />}
-            {active === "roadmap" && <Roadmap />}
+            {active === "roadmap" && <Roadmap />}`n            {active === "thesis" && <Thesis />}
             {active === "market" && <Market />}
             {active === "insights" && <Insights />}
             {active === "settings" && <Settings />}
