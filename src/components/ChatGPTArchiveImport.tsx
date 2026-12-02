@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 type ZipEntry = { name: string; compressedSize: number; method: number; localOffset: number };
 
-function findZipEntries(bytes: Uint8Array): ZipEntry[] {
+function findZipEntries(bytes: Uint8Array, baseOffset = 0): ZipEntry[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const min = Math.max(0, bytes.length - 65557);
   let eocd = -1;
@@ -15,7 +15,7 @@ function findZipEntries(bytes: Uint8Array): ZipEntry[] {
   }
   if (eocd < 0) throw new Error("Il file non sembra essere un archivio ZIP valido.");
   const count = view.getUint16(eocd + 10, true);
-  let offset = view.getUint32(eocd + 16, true);
+  let offset = view.getUint32(eocd + 16, true) - baseOffset;
   const decoder = new TextDecoder();
   const entries: ZipEntry[] = [];
   for (let i = 0; i < count; i++) {
@@ -80,10 +80,10 @@ export function ChatGPTArchiveImport() {
     setStatus("Lettura dell'indice dell'archivio…");
     setProgress({ done: 0, total: 0, created: 0, updated: 0 });
     try {
-      const entries = findZipEntries(new Uint8Array(await file.slice(Math.max(0, file.size - 65557)).arrayBuffer()));
-      // ZIP central-directory offsets are absolute; read the complete central directory when the tail-only view was used.
-      const allEntries = findZipEntries(new Uint8Array(await file.arrayBuffer()));
-      const byName = new Map(allEntries.map(entry => [entry.name, entry]));
+      const tailStart = Math.max(0, file.size - 65557);
+      const tail = new Uint8Array(await file.slice(tailStart).arrayBuffer());
+      const entries = findZipEntries(tail, tailStart);
+      const byName = new Map(entries.map(entry => [entry.name, entry]));
       const conversationFiles = [...byName.keys()].filter(name => /^conversations-\d+\.json$/i.test(name)).sort();
       if (!conversationFiles.length) throw new Error("Non trovo i file conversations-000.json nell'archivio.");
       const assetEntry = byName.get("conversation_asset_file_names.json");
