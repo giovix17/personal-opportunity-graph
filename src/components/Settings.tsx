@@ -14,6 +14,7 @@ type Diagnostic = {
     message: string;
   }>;
   message?: string;
+  paidFallbackEnabled?: boolean;
 };
 
 export function Settings() {
@@ -67,7 +68,7 @@ export function Settings() {
           <div>
             <p className="font-medium text-sm">Selezione automatica del provider</p>
             <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-              Personal Opportunity Graph prova prima Google Gemini, poi Groq e OpenRouter con modelli gratuiti. Se un provider esaurisce la quota o non è disponibile, passa automaticamente al successivo. OpenAI a pagamento è disattivato per impostazione predefinita.
+              Personal Opportunity Graph sceglie il provider in base al compito: Groq per le risposte rapide, Gemini per analisi e output strutturati, OpenRouter come ulteriore alternativa gratuita. Se un provider esaurisce la quota o non è disponibile, passa automaticamente al successivo. OpenAI a pagamento resta disattivato.
             </p>
           </div>
         </div>
@@ -77,10 +78,13 @@ export function Settings() {
         </div>
         <button onClick={checkAI} disabled={checkingAI} className="mt-4 px-4 py-2 rounded-lg font-medium text-white flex items-center gap-2 disabled:opacity-60" style={{ background: "var(--accent)" }}>
           {checkingAI ? <Loader2 size={16} className="animate-spin" /> : <Activity size={16} />}
-          {checkingAI ? "Verifica in corso..." : "Verifica tutti i modelli AI"}
+          {checkingAI ? "Verifica in corso..." : "Verifica i provider AI"}
         </button>
         {diagnostics && (
           <div className="mt-4 rounded-lg border divide-y" style={{ borderColor: "var(--border)" }}>
+            <p className="p-3 text-xs" style={{ color: "var(--text-muted)" }}>
+              Test leggero: viene verificato un modello per provider per limitare il consumo delle quote gratuite. OpenAI a pagamento: {diagnostics.paidFallbackEnabled ? "abilitato" : "disabilitato"}.
+            </p>
             {diagnostics.configured === 0 && <p className="p-3 text-sm">{diagnostics.message || "Nessun provider configurato."}</p>}
             {diagnostics.results.map((item, index) => (
               <div key={item.provider + item.model + index} className="p-3 flex items-start gap-3">
