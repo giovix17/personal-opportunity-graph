@@ -16,6 +16,7 @@ export function Incubator() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [analysisTitle, setAnalysisTitle] = useState("");
   const [sendingToGraph, setSendingToGraph] = useState(false);
+  const [sentToGraph, setSentToGraph] = useState(false);
 
   const load = async () => {
     try {
@@ -48,6 +49,7 @@ export function Incubator() {
   const analyze = async (idea: any) => {
     setAnalyzingId(idea.id);
     setAnalysis(null);
+    setSentToGraph(false);
     try {
       const response = await fetch("/api/ideas/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: idea.content }) });
       const data = await response.json();
@@ -60,7 +62,7 @@ export function Incubator() {
   };
 
   const sendToGraph = async () => {
-    if (!analysis || !analysisTitle || sendingToGraph) return;
+    if (!analysis || !analysisTitle || sendingToGraph || sentToGraph) return;
     setSendingToGraph(true);
     try {
       const response = await fetch("/api/graph", {
@@ -70,6 +72,7 @@ export function Incubator() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Non e possibile aggiungere l idea al grafo.");
+      setSentToGraph(true);
       toast.success("Idea collegata al tuo profilo: ora può contribuire alla scoperta di opportunità.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Errore durante il collegamento.");
@@ -111,7 +114,7 @@ export function Incubator() {
           </div>
           <div><div className="text-xs font-semibold mb-2" style={{ color: "var(--text-muted)" }}>Assunzioni ancora da verificare</div><ul className="list-disc pl-5 space-y-1 text-sm">{analysis.assumptions.map((item, i) => <li key={i}>{item}</li>)}</ul></div>
           <div className="p-4 rounded-lg border border-emerald-500/20 bg-emerald-500/5"><div className="flex items-center gap-2 font-semibold text-sm text-emerald-400 mb-1"><FlaskConical size={16}/> Primo esperimento consigliato</div><p className="text-sm">{analysis.nextExperiment}</p></div>
-          <div className="flex flex-wrap gap-2"><button onClick={sendToGraph} disabled={sendingToGraph} className="px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>{sendingToGraph ? "Collegamento..." : "Aggiungi al profilo e al Grafo"}</button><button onClick={() => setAnalysis(null)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: "var(--border)" }}>Chiudi analisi</button></div>
+          <div className="flex flex-wrap gap-2"><button onClick={sendToGraph} disabled={sendingToGraph || sentToGraph} className="px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>{sendingToGraph ? "Collegamento..." : sentToGraph ? "Già aggiunta al Grafo" : "Aggiungi al profilo e al Grafo"}</button><button onClick={() => setAnalysis(null)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: "var(--border)" }}>Chiudi analisi</button></div>
         </div>
       )}
 
