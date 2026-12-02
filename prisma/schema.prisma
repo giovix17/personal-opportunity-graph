@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model GraphNode {
+  id          String   @id @default(cuid())
+  type        String
+  label       String
+  description String?
+  intensity   Int      @default(3)
+  confidence  String   @default("HYPOTHESIS")
+  source      String?
+  x           Float?
+  y           Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  outgoing    GraphEdge[] @relation("SourceNode")
+  incoming    GraphEdge[] @relation("TargetNode")
+}
+
+model GraphEdge {
+  id          String    @id @default(cuid())
+  sourceId    String
+  targetId    String
+  source      GraphNode @relation("SourceNode", fields: [sourceId], references: [id], onDelete: Cascade)
+  target      GraphNode @relation("TargetNode", fields: [targetId], references: [id], onDelete: Cascade)
+  type        String    @default("RELATES_TO")
+  motivation  String?
+  relevance   Float     @default(0.5)
+  confidence  String    @default("INFERRED")
+  approved    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  @@unique([sourceId, targetId, type])
+}
+
+model Opportunity {
+  id            String   @id @default(cuid())
+  name          String
+  description   String
+  problem       String?
+  target        String?
+  solution      String?
+  mvpFeatures   String   @default("[]")
+  difficulty    Int      @default(3)
+  mvpTimeWeeks  Int?
+  scores        String   @default("{}")
+  weightedScore Float?
+  status        String   @default("NEW")
+  linkedNodeIds String   @default("[]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Project {
+  id            String   @id @default(cuid())
+  name          String
+  description   String
+  status        String   @default("IDEA")
+  blueprint     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Skill {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  category     String
+  currentLevel Int      @default(1)
+  targetLevel  Int      @default(3)
+  createdAt    DateTime @default(now())
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  tags      String   @default("")
+  embedding String?
+  createdAt DateTime @default(now())
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Idea {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Snapshot {
+  id            String   @id @default(cuid())
+  nodes         Int
+  projects      Int
+  opportunities Int
+  createdAt     DateTime @default(now())
+}

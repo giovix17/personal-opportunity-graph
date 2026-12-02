@@ -1,0 +1,129 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { ReactFlow, Background, Controls, MiniMap, useNodesState, useEdgesState, addEdge, Connection, Edge } from "@xyflow/react";
+import dagre from "@dagrejs/dagre";
+import "@xyflow/react/dist/style.css";
+import { Filter, X, Edit2, Trash2, Sparkles, PlusCircle } from "lucide-react";
+import { toast } from "sonner";
+
+const COLORS: Record<string, string> = { INTEREST: "#6366f1", SKILL: "#10b981", KNOWLEDGE: "#3b82f6", PROBLEM: "#ef4444", PROJECT: "#f59e0b", OPPORTUNITY: "#8b5cf6", GOAL: "#ec4899", CURIOSITY: "#06b6d4" };
+const nodeWidth = 150, nodeHeight = 40;
+
+const getLayoutedElements = (nodes: any[], edges: any[], direction = 'TB') => {
+  const dagreGraph = new dagre.graphlib.Graph();
+  dagreGraph.setDefaultEdgeLabel(() => ({}));
+  dagreGraph.setGraph({ rankdir: direction });
+  nodes.forEach((node) => dagreGraph.setNode(node.id, { width: nodeWidth, height: nodeHeight }));
+  edges.forEach((edge) => dagreGraph.setEdge(edge.source, edge.target));
+  dagre.layout(dagreGraph);
+  return nodes.map((node) => {
+    const pos = dagreGraph.node(node.id);
+    return { ...node, position: { x: pos.x - nodeWidth / 2, y: pos.y - nodeHeight / 2 } };
+  });
+};
+
+export function GraphView() {
+  const [allNodes, setAllNodes] = useState<any[]>([]);
+  const [allEdges, setAllEdges] = useState<any[]>([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<any>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<any>([]);
+  const [label, setLabel] = useState(""); const [type, setType] = useState("INTEREST");
+  const [busy, setBusy] = useState(false); const [filter, setFilter] = useState<string>("ALL");
+  const [selectedNode, setSelectedNode] = useState<any>(null);
+
+  const load = async () => {
+    const r = await fetch("/api/graph");
+    const data = await r.json();
+    setAllNodes(data.nodes); setAllEdges(data.edges);
+  };
+  useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    let filteredNodes = filter === "ALL" ? allNodes : allNodes.filter(n => n.type === filter);
+    const filteredIds = new Set(filteredNodes.map(n => n.id));
+    let rfNodes = filteredNodes.map((n: any) => ({
+      id: n.id, position: { x: n.x || 0, y: n.y || 0 }, data: { label: n.label, ...n },
+      style: { background: COLORS[n.type] || "#6366f1", color: "#fff", borderRadius: 8, padding: 8, fontSize: 12 },
+    }));
+    let rfEdges = allEdges.filter(e => filteredIds.has(e.sourceId) && filteredIds.has(e.targetId)).map((e: any) => ({
+      id: e.id, source: e.sourceId, target: e.targetId, label: e.approved ? "" : "AI",
+      animated: !e.approved, style: { stroke: e.approved ? "#6b7280" : "#f59e0b", strokeDasharray: e.approved ? "" : "5 5" },
+    }));
+    if (rfNodes.some(n => n.position.x === 0)) rfNodes = getLayoutedElements(rfNodes, rfEdges);
+    setNodes(rfNodes); setEdges(rfEdges);
+  }, [filter, allNodes, allEdges, setNodes, setEdges]);
+
+  const onNodeDragStop = useCallback(async (event: React.MouseEvent, node: any) => {
+    await fetch("/api/graph", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: node.id, x: node.position.x, y: node.position.y }) });
+  }, []);
+
+  const addNode = async () => {
+    if (!label.trim()) return; setBusy(true);
+    await fetch("/api/graph", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, label, description: "" }) });
+    setLabel(""); await load(); setBusy(false); toast.success("Nodo aggiunto");
+  };
+
+  const discover = async () => {
+    setBusy(true);
+    const r = await fetch("/api/graph/discover", { method: "POST" });
+    const result = await r.json();
+    if (result.error) toast.error(result.error); else toast.success(`Trovate ${result.added} connessioni!`);
+    await load(); setBusy(false);
+  };
+
+  const saveNode = async () => {
+    await fetch("/api/graph/node", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selectedNode.id, label: selectedNode.data.label, description: selectedNode.data.description || "" }) });
+    setSelectedNode(null); load(); toast.success("Nodo aggiornato");
+  };
+
+  const deleteNode = async () => {
+    if (!confirm("Eliminare questo nodo?")) return;
+    await fetch("/api/graph/node", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selectedNode.id }) });
+    setSelectedNode(null); load(); toast.success("Nodo eliminato");
+  };
+
+  return (
+    <div className="h-full flex flex-col gap-3 relative">
+      <div className="flex gap-2 flex-wrap items-center bg-white dark:bg-zinc-900 p-2 rounded-lg border shadow-sm z-10">
+        <select value={type} onChange={(e) => setType(e.target.value)} className="px-3 py-2 rounded text-sm border" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>{Object.keys(COLORS).map(k => <option key={k} value={k}>{k}</option>)}</select>
+        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Nuovo nodo..." onKeyDown={(e) => e.key === "Enter" && addNode()} className="px-3 py-2 rounded text-sm border flex-1 min-w-[200px]" style={{ background: "var(--bg)", borderColor: "var(--border)" }} />
+        <button onClick={addNode} disabled={busy} className="px-4 py-2 rounded text-sm font-medium text-white" style={{ background: "var(--accent)" }}>Aggiungi</button>
+        <div className="flex items-center gap-2 ml-4">
+          <Filter size={16} style={{ color: "var(--text-muted)" }}/>
+          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="px-3 py-2 rounded text-sm border" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>
+            <option value="ALL">Tutti</option>{Object.keys(COLORS).map(k => <option key={k} value={k}>Solo {k}</option>)}
+          </select>
+        </div>
+        <button onClick={discover} disabled={busy} className="px-4 py-2 rounded text-sm font-medium text-white ml-auto" style={{ background: "var(--accent)" }}>{busy ? "Analisi..." : "âœ¨ Scopri"}</button>
+      </div>
+
+      <div className="flex-1 rounded-xl overflow-hidden border shadow-sm relative" style={{ borderColor: "var(--border)", minHeight: 500 }}>
+        <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onNodeDragStop={onNodeDragStop} onNodeClick={(e, n) => setSelectedNode(n)} fitView colorMode="dark">
+          <Background gap={16} /><Controls /><MiniMap />
+        </ReactFlow>
+
+        {/* PANNELLO INSPECTOR */}
+        {selectedNode && (
+          <div className="absolute top-4 right-4 w-80 bg-[var(--card)] border rounded-xl shadow-2xl p-4 flex flex-col gap-3 z-50" style={{ borderColor: "var(--border)" }}>
+            <div className="flex justify-between items-center border-b pb-2" style={{ borderColor: "var(--border)" }}>
+              <span className="font-bold text-sm">Dettagli Nodo</span>
+              <button onClick={() => setSelectedNode(null)} className="p-1 hover:bg-zinc-800 rounded"><X size={16}/></button>
+            </div>
+            <div>
+              <label className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>Tipo</label>
+              <div className="text-sm font-mono px-2 py-1 rounded bg-indigo-500/10 text-indigo-400 inline-block mt-1">{selectedNode.data.type}</div>
+            </div>
+            <div>
+              <label className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>Nome</label>
+              <input value={selectedNode.data.label} onChange={e => setSelectedNode({...selectedNode, data: {...selectedNode.data, label: e.target.value}})} className="w-full px-3 py-2 mt-1 rounded text-sm border outline-none" style={{ background: "var(--bg)", borderColor: "var(--border)" }} />
+            </div>
+            <div className="flex gap-2 mb-2"><button onClick={async () => { setBusy(true); const r = await fetch("/api/graph/expand", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ nodeId: selectedNode.id, nodeLabel: selectedNode.data.label }) }); const d = await r.json(); if(d.ok) { toast.success(`${d.count} nuove idee generate!`); setSelectedNode(null); load(); } else toast.error(d.error); setBusy(false); }} disabled={busy} className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded text-sm font-medium text-white" style={{ background: "#8b5cf6" }}><Sparkles size={14}/> Espandi con AI</button></div>`n            <div className="flex gap-2 mt-2">
+              <button onClick={saveNode} className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded text-sm font-medium text-white" style={{ background: "var(--accent)" }}><Edit2 size={14}/> Salva</button>
+              <button onClick={deleteNode} className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded text-sm font-medium text-white bg-red-500 hover:bg-red-600"><Trash2 size={14}/> Elimina</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
