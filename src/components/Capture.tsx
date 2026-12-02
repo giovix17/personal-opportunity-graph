@@ -12,31 +12,63 @@ export function Capture() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const scrapeUrl = async () => {
-    if (!url) return;
+    if (!url.trim() || busy) return;
     setBusy(true);
-    const r = await fetch("/api/scrape", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
-    const d = await r.json();
-    if (d.error) toast.error(d.error); else { setText(d.text); toast.success("Testo dell'articolo estratto!"); setUrl(""); }
-    setBusy(false);
+    try {
+      const r = await fetch("/api/scrape", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url.trim() }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Estrazione non riuscita.");
+      setText(prev => [prev, d.text].filter(Boolean).join("\\n\\n"));
+      toast.success("Testo estratto e aggiunto al contenuto.");
+      setUrl("");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante l'estrazione."); }
+    finally { setBusy(false); }
   };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      toast.error("Usa un'immagine PNG, JPG o WEBP.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("L'immagine deve essere inferiore a 5 MB.");
+      e.target.value = "";
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = (event) => { setImage(event.target?.result as string); };
+    reader.onload = event => setImage(event.target?.result as string);
+    reader.onerror = () => toast.error("Non è stato possibile leggere l'immagine.");
     reader.readAsDataURL(file);
   };
 
   const process = async () => {
-    if (!text.trim() && !image) return; setBusy(true); setResult(null);
-    const r = await fetch("/api/capture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, imageBase64: image }) });
-    const data = await r.json(); setResult(data); setBusy(false);
+    if ((!text.trim() && !image) || busy) return;
+    setBusy(true); setResult(null);
+    try {
+      const r = await fetch("/api/capture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, imageBase64: image }) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "Analisi non riuscita.");
+      setResult(data);
+      if (!data.items?.length) toast.info("Non ho trovato nuovi elementi da aggiungere.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante l'analisi."); }
+    finally { setBusy(false); }
   };
 
   const confirm = async () => {
     if (!result?.items?.length) return;
-    await fetch("/api/capture/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: result.items }) });
-    setResult({ ...result, confirmed: true }); setText(""); setImage(null); toast.success("Dati importati!");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/capture/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: result.items }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Importazione non riuscita.");
+      setResult({ ...result, confirmed: true });
+      setText(""); setImage(null);
+      toast.success(`${data.count} elementi importati nel grafo.`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante l'importazione."); }
+    finally { setBusy(false); }
   };
 
   return (
