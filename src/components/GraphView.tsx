@@ -96,6 +96,24 @@ export function GraphView() {
     } finally { setBusy(false); }
   };
 
+  const approveSuggestions = async () => {
+    const pending = allEdges.filter(edge => !edge.approved);
+    if (!pending.length) return toast.info("Non ci sono connessioni da approvare.");
+    setBusy(true);
+    try {
+      const results = await Promise.all(pending.map(edge => fetch("/api/graph/edge", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: edge.id, approved: true }),
+      })));
+      if (results.some(response => !response.ok)) throw new Error();
+      await load();
+      toast.success(`${pending.length} connessioni approvate.`);
+    } catch {
+      toast.error("Non è stato possibile approvare tutte le connessioni.");
+      await load();
+    } finally { setBusy(false); }
+  };
+
   const saveNode = async () => {
     try {
       const response = await fetch("/api/graph/node", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selectedNode.id, label: selectedNode.data.label, description: selectedNode.data.description || "" }) });
@@ -123,7 +141,8 @@ export function GraphView() {
             <option value="ALL">Tutti</option>{Object.keys(COLORS).map(k => <option key={k} value={k}>Solo {k}</option>)}
           </select>
         </div>
-        <button onClick={discover} disabled={busy} className="px-4 py-2 rounded text-sm font-medium text-white ml-auto" style={{ background: "var(--accent)" }}>{busy ? "Analisi..." : "Ã¢Å“Â¨ Scopri"}</button>
+        <button onClick={approveSuggestions} disabled={busy || allEdges.every(edge => edge.approved)} className="px-3 py-2 rounded text-sm font-medium border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>Approva suggerimenti ({allEdges.filter(edge => !edge.approved).length})</button>
+        <button onClick={discover} disabled={busy} className="px-4 py-2 rounded text-sm font-medium text-white ml-auto" style={{ background: "var(--accent)" }}>{busy ? "Analisi..." : "Scopri connessioni"}</button>
       </div>
 
       <div className="flex-1 rounded-xl overflow-hidden border shadow-sm relative" style={{ borderColor: "var(--border)", minHeight: 500 }}>
