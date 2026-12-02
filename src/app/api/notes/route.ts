@@ -24,8 +24,15 @@ export async function POST(req: Request) {
     const embeddingArr = await getEmbedding(`${title} ${content}`);
     const embeddingStr = JSON.stringify(embeddingArr);
 
-    // 3. Salva
-    const note = await db.note.create({ data: { title, content, tags: parsedTags, embedding: embeddingStr } });
+    // 3. Salva con cast 'as any' per forzare il tipo vector su Prisma
+    const note = await db.note.create({ 
+      data: { 
+        title, 
+        content, 
+        tags: parsedTags, 
+        embedding: embeddingStr as any 
+      } 
+    });
     return NextResponse.json({ note });
   } catch (e) {
     const note = await db.note.create({ data: { title, content, tags: "#auto" } });
