@@ -117,7 +117,7 @@ export function ChatGPTArchiveImport() {
         if (result.done || !result.processed) break;
       }
       await refreshIndexStats();
-      toast.success(totalIndexed ? \`Indicizzate \${totalIndexed} conversazioni/parti.\` : "L'indice semantico è già aggiornato.");
+      toast.success(totalIndexed ? `Indicizzate ${totalIndexed} conversazioni/parti.` : "L'indice semantico è già aggiornato.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Errore durante l'indicizzazione.");
     } finally { setIndexing(false); }
@@ -247,7 +247,7 @@ export function ChatGPTArchiveImport() {
           </button>
         </div>
         <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--bg)" }}>
-          <div className="h-full rounded-full" style={{ width: indexStats.total ? \`\${Math.round(indexStats.indexed / indexStats.total * 100)}%\` : "0%", background: "var(--accent)" }} />
+          <div className="h-full rounded-full" style={{ width: indexStats.total ? `${Math.round(indexStats.indexed / indexStats.total * 100)}%` : "0%", background: "var(--accent)" }} />
         </div>
         <p className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>{indexStats.indexed.toLocaleString("it-IT")} indicizzate · {indexStats.pending.toLocaleString("it-IT")} da indicizzare</p>
       </div>
