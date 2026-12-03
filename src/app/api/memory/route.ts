@@ -12,17 +12,21 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const offsetValue = Number(searchParams.get("offset") || 0);
     const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(1000, Math.floor(offsetValue))) : 0;
+    const where = {
+      confidence: "HYPOTHESIS",
+      NOT: { AND: [{ source: { startsWith: "chatgpt-archive:" } }, { type: "KNOWLEDGE" }] },
+    };
     const [items, total] = await Promise.all([
       db.graphNode.findMany({
-        where: { confidence: "HYPOTHESIS", NOT: { AND: [{ source: { startsWith: "chatgpt-archive:" } }, { type: "KNOWLEDGE" }] } },
+        where,
         orderBy: { updatedAt: "desc" },
         skip: offset,
         take: 6,
         select: { id: true, type: true, label: true, description: true, source: true, confidence: true, createdAt: true, updatedAt: true },
       }),
-      db.graphNode.count({ where: { confidence: "HYPOTHESIS", NOT: { AND: [{ source: { startsWith: "chatgpt-archive:" } }, { type: "KNOWLEDGE" }] } } }),
+      db.graphNode.count({ where }),
     ]);
-    return NextResponse.json({ items, total, hasMore: total > items.length });
+    return NextResponse.json({ items, total, hasMore: offset + items.length < total });
   } catch (error) {
     console.error("Memory review load failed:", error);
     return NextResponse.json({ error: "La revisione della memoria non è al momento disponibile." }, { status: 500 });

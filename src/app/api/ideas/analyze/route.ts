@@ -38,7 +38,7 @@ export async function POST(req: Request) {
 
     // The analysis must still work if the optional personal profile cannot be loaded.
     const [nodes, skills, projects] = await Promise.all([
-      db.graphNode.findMany({ take: 20, orderBy: { updatedAt: "desc" } }).catch(() => []),
+      db.graphNode.findMany({ where: { confidence: { in: ["DECLARED", "VERIFIED", "MANUAL"] } }, take: 20, orderBy: { updatedAt: "desc" } }).catch(() => []),
       db.skill.findMany({ take: 12, orderBy: { currentLevel: "asc" } }).catch(() => []),
       db.project.findMany({ where: { status: { not: "COMPLETED" } }, take: 8, orderBy: { updatedAt: "desc" } }).catch(() => []),
     ]);
