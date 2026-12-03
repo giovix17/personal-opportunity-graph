@@ -39,7 +39,7 @@ export default function Home() {
 
   useEffect(() => {
     if (search.length < 2) { setResults(null); return; }
-    const timer = setTimeout(() => { fetch(`/api/search?q=${search}`).then(r => r.json()).then(d => setResults(d)); }, 300);
+    const timer = setTimeout(() => { fetch(`/api/search?q=${encodeURIComponent(search.trim())}`).then(r => r.ok ? r.json() : Promise.reject(new Error("Search failed"))).then(d => setResults(d)).catch(() => setResults({ nodes: [], projects: [], notes: [] })); }, 250);
     return () => clearTimeout(timer);
   }, [search]);
 
@@ -51,7 +51,7 @@ export default function Home() {
       
       <Sidebar active={active} onChange={setActive} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       
-      <main className="flex-1 flex flex-col h-screen overflow-hidden w-full">
+      <main className="flex-1 flex flex-col h-screen overflow-hidden w-full min-w-0">
         <header className="h-16 flex items-center justify-between px-4 md:px-8 border-b relative z-30" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
           <div className="flex items-center gap-3">
             <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 -ml-2 rounded-md hover:bg-zinc-800" style={{ color: "var(--text-muted)" }}><Menu size={20} /></button>
@@ -61,7 +61,7 @@ export default function Home() {
           <div className="flex items-center gap-2 md:gap-4">
             <div className="relative hidden md:block">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm border" style={{ background: "var(--card)", borderColor: "var(--border)", color: "var(--text-muted)" }}>
-                <Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca ovunque..." className="bg-transparent outline-none w-48 text-sm" style={{ color: "var(--text)" }} />
+                <Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca idee, progetti, note..." className="bg-transparent outline-none w-48 text-sm" style={{ color: "var(--text)" }} />
               </div>
               {results && (
                 <div className="absolute top-12 right-0 w-80 rounded-lg border shadow-xl p-2 max-h-96 overflow-auto" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
@@ -77,7 +77,7 @@ export default function Home() {
         </header>
         
         <div className="flex-1 overflow-auto p-4 md:p-8">
-          <div className="max-w-6xl mx-auto h-full animate-enter">
+          <div className="max-w-7xl mx-auto min-h-full animate-enter">
             {active === "overview" && <Overview />}
             {active === "graph" && <GraphView />}
             {active === "capture" && <Capture />}
