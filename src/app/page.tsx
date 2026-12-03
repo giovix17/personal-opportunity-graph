@@ -70,7 +70,7 @@ export default function Home() {
       
       <main className="flex-1 flex flex-col h-screen overflow-hidden w-full min-w-0">
         <header className="app-topbar h-16 flex items-center justify-between px-4 md:px-8 border-b relative z-30" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button onClick={() => setSidebarOpen(true)} aria-label="Apri navigazione" className="md:hidden p-2 -ml-2 rounded-xl hover:bg-white/5 focus-visible:outline-offset-2" style={{ color: "var(--text-muted)" }}><Menu size={20} /></button>
             <div className="min-w-0"><div className="text-[10px] uppercase tracking-[.2em] font-semibold mb-0.5" style={{ color: "var(--text-muted)" }}>Personal workspace</div><h1 className="text-[17px] md:text-lg font-semibold tracking-tight truncate max-w-[170px] md:max-w-none">{TITLES[active]}</h1></div>
           </div>
@@ -82,9 +82,9 @@ export default function Home() {
               </div>
               {results && (
                 <div role="listbox" aria-label="Risultati della ricerca" className="search-results absolute top-12 right-0 w-80 p-2 max-h-96 overflow-auto" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
-                  {results.nodes?.map((n: any) => (<div key={n.id} onClick={() => {setActive('graph'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><Network size={14} className="text-indigo-400"/> {n.label}</div>))}
-                  {results.projects?.map((p: any) => (<div key={p.id} onClick={() => {setActive('work'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><Rocket size={14} className="text-orange-400"/> {p.name}</div>))}
-                  {results.notes?.map((n: any) => (<div key={n.id} onClick={() => {setActive('knowledge'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><FileText size={14} className="text-emerald-400"/> {n.title}</div>))}
+                  {results.nodes?.map((n: any) => (<button type="button" role="option" key={n.id} onClick={() => {setActive('graph'); setSearch('');}} className="search-result"><Network size={14} className="text-indigo-400"/> {n.label}</button>))}
+                  {results.projects?.map((p: any) => (<button type="button" role="option" key={p.id} onClick={() => {setActive('work'); setSearch('');}} className="search-result"><Rocket size={14} className="text-orange-400"/> {p.name}</button>))}
+                  {results.notes?.map((n: any) => (<button type="button" role="option" key={n.id} onClick={() => {setActive('knowledge'); setSearch('');}} className="search-result"><FileText size={14} className="text-emerald-400"/> {n.title}</button>))}
                 </div>
               )}
             </div>
