@@ -7,7 +7,7 @@ import { getEmbedding } from "@/lib/embeddings";
 
 const chatSchema = z.object({
   content: z.string().trim().min(1).max(6000),
-  mode: z.enum(["default", "analyst", "strategist", "advisor", "socratic"]).default("default"),
+  mode: z.enum(["default", "analyst", "strategist", "advisor", "socratic", "curator", "researcher", "project_manager", "learning_coach"]).default("default"),
 });
 
 export async function GET() {
