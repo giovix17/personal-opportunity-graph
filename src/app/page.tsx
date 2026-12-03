@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { Sidebar } from "@/components/Sidebar";
 import { QuickAdd } from "@/components/QuickAdd";
@@ -37,6 +37,22 @@ export default function Home() {
   const [results, setResults] = useState<any>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleShortcuts = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault(); setMobileSearchOpen(true); window.setTimeout(() => searchInputRef.current?.focus(), 0);
+      } else if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault(); setMobileSearchOpen(true); window.setTimeout(() => searchInputRef.current?.focus(), 0);
+      } else if (event.key === "Escape") { setSearch(""); setResults(null); setMobileSearchOpen(false); }
+    };
+    window.addEventListener("keydown", handleShortcuts);
+    return () => window.removeEventListener("keydown", handleShortcuts);
+  }, []);
 
   useEffect(() => {
     if (search.length < 2) { setResults(null); return; }
@@ -62,7 +78,7 @@ export default function Home() {
           <div className="flex items-center gap-2 md:gap-4">
             <div className="relative hidden md:block">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm border" style={{ background: "var(--card)", borderColor: "var(--border)", color: "var(--text-muted)" }}>
-                <Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca idee, progetti, note..." className="bg-transparent outline-none w-48 text-sm" style={{ color: "var(--text)" }} />
+                <Search size={16} /><input ref={searchInputRef} value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca idee, progetti, note..." className="bg-transparent outline-none w-48 text-sm" style={{ color: "var(--text)" }} />
               </div>
               {results && (
                 <div className="absolute top-12 right-0 w-80 rounded-lg border shadow-xl p-2 max-h-96 overflow-auto" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
@@ -73,10 +89,11 @@ export default function Home() {
               )}
             </div>
             
+            <button onClick={() => { setMobileSearchOpen(v => !v); window.setTimeout(() => searchInputRef.current?.focus(), 0); }} aria-label="Apri ricerca" className="md:hidden p-2 rounded-xl border" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}><Search size={18}/></button>
             <button onClick={() => setQuickAddOpen(true)} className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-lg shadow-indigo-500/15 hover:-translate-y-0.5" style={{ background: "linear-gradient(135deg,var(--accent),#6366f1)" }}><Plus size={16} /> <span className="hidden md:inline">Nuova idea</span></button>
           </div>
         </header>
-        
+        {mobileSearchOpen && <div className="md:hidden absolute top-16 left-0 right-0 z-40 p-3 border-b shadow-xl" style={{ background: "var(--card)", borderColor: "var(--border)" }}><div className="flex items-center gap-2 px-3 py-2.5 rounded-xl border" style={{ borderColor: "var(--border)", background: "var(--surface-soft)" }}><Search size={16}/><input ref={searchInputRef} autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca idee, progetti, note…" aria-label="Cerca nel tuo spazio" className="flex-1 bg-transparent outline-none text-sm min-w-0" style={{ color: "var(--text)" }}/><button onClick={() => {setSearch("");setResults(null);setMobileSearchOpen(false);}} className="text-xs">Chiudi</button></div>{search.length >= 2 && <div className="pt-2 max-h-64 overflow-auto">{results?.nodes?.map((n: any) => <button key={n.id} onClick={() => {setActive("graph");setSearch("");setMobileSearchOpen(false);}} className="block w-full text-left p-2 text-sm">{n.label}</button>)}{results?.projects?.map((p: any) => <button key={p.id} onClick={() => {setActive("work");setSearch("");setMobileSearchOpen(false);}} className="block w-full text-left p-2 text-sm">{p.name}</button>)}{results?.notes?.map((n: any) => <button key={n.id} onClick={() => {setActive("knowledge");setSearch("");setMobileSearchOpen(false);}} className="block w-full text-left p-2 text-sm">{n.title}</button>)}{results && !(results.nodes?.length || results.projects?.length || results.notes?.length) && <p className="p-3 text-xs">Nessun risultato.</p>}</div>}</div>}
         <div className="flex-1 overflow-auto p-4 md:p-8">
           <div className="max-w-7xl mx-auto min-h-full animate-enter">
             {active === "overview" && <Overview />}
