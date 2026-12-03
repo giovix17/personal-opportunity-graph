@@ -16,7 +16,7 @@ const positionSchema = z.object({
 export async function GET() {
   try {
     const [nodes, edges] = await Promise.all([
-      db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, orderBy: { updatedAt: "desc" } }),
+      db.graphNode.findMany({ where: { confidence: { not: "REJECTED" }, NOT: { AND: [{ source: { startsWith: "chatgpt-archive:" } }, { type: "KNOWLEDGE" }] } }, orderBy: { updatedAt: "desc" } }),
       db.graphEdge.findMany({ where: { source: { confidence: { not: "REJECTED" } }, target: { confidence: { not: "REJECTED" } } }, orderBy: { createdAt: "desc" } }),
     ]);
     return NextResponse.json({ nodes, edges });
