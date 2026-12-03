@@ -98,7 +98,7 @@ export function MemoryReview() {
               </article>
             );
           })}
-          {total > items.length && <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>Mostrate le prime {items.length} informazioni. Le altre restano in attesa di revisione.</p>}
+          {total > 6 && <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>Mostrate le prime 6 informazioni su {total}. Le altre restano in attesa di revisione.</p>}
         </div>
       ) : (
         <div className="mt-4 flex items-center gap-2 rounded-xl p-3 text-xs" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>
