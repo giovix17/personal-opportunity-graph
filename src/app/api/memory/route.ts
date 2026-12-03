@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(1000, Math.floor(offsetValue))) : 0;
     const [items, total] = await Promise.all([
       db.graphNode.findMany({
-        where: { confidence: "HYPOTHESIS" },
+        where: { confidence: "HYPOTHESIS", NOT: { AND: [{ source: { startsWith: "chatgpt-archive:" } }, { type: "KNOWLEDGE" }] } },
         orderBy: { updatedAt: "desc" },
         skip: offset,
         take: 6,
