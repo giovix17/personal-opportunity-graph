@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { Network, Link2, Lightbulb, Sparkles, Brain, TrendingUp, RefreshCw } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { toast } from "sonner";
+import { NextAction } from "@/components/NextAction";
 
 const COLORS: Record<string, string> = { INTEREST: "#6366f1", SKILL: "#10b981", KNOWLEDGE: "#3b82f6", PROBLEM: "#ef4444", PROJECT: "#f59e0b", OPPORTUNITY: "#8b5cf6", GOAL: "#ec4899", CURIOSITY: "#06b6d4" };
 
-export function Overview() {
+export function Overview({ onNavigate }: { onNavigate: (destination: string) => void }) {
   const [stats, setStats] = useState({ nodes: 0, edges: 0, opportunities: 0 });
   const [chartData, setChartData] = useState<any[]>([]);
   const [briefing, setBriefing] = useState("");
@@ -72,6 +73,7 @@ export function Overview() {
 
   return (
     <div className="flex flex-col gap-6 animate-enter">
+      <NextAction onNavigate={onNavigate} />
       <div className="p-6 md:p-7 rounded-2xl border relative overflow-hidden" style={{ background: "linear-gradient(90deg, rgba(99,102,241,0.1) 0%, rgba(24,24,27,0) 100%)", borderColor: "var(--border)" }}>
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="p-3 rounded-lg bg-indigo-500/20 text-indigo-400 shrink-0"><Sparkles size={24}/></div>
