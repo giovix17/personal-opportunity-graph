@@ -7,7 +7,7 @@ export function Opportunities() {
   const [items, setItems] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
   const [swotData, setSwotData] = useState<any>(null);
-  const [loadingSwot, setLoadingSwot] = useState(false);
+  const [loadingSwot, setLoadingSwot] = useState(false);\n  const [validationData, setValidationData] = useState<any>(null);\n  const [validatingId, setValidatingId] = useState<string | null>(null);
 
   const load = async () => {
     try {
@@ -42,7 +42,7 @@ export function Opportunities() {
     } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante la conversione."); }
   };
 
-  const analyzeSWOT = async (idea: string) => {
+  const validateOpportunity = async (opportunityId: string) => {\n    setValidatingId(opportunityId); setValidationData(null);\n    try {\n      const response = await fetch("/api/opportunities/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ opportunityId }) });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Validazione non riuscita.");\n      setValidationData(data.validation);\n    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante la validazione."); }\n    finally { setValidatingId(null); }\n  };\n\n  const analyzeSWOT = async (idea: string) => {
     setLoadingSwot(true); setSwotData(null);
     try {
       const r = await fetch("/api/opportunities/swot", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ idea }) });
@@ -121,6 +121,26 @@ export function Opportunities() {
         })}
       </div>
 
+      {validationData && (
+        <div className="fixed inset-0 z-[110] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setValidationData(null)}>
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl p-6 glass-panel" style={{ borderColor: "var(--border)" }} onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div><div className="text-xs uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>Opportunity validation</div><h2 className="text-xl font-bold mt-1">Verifica dell'opportunità</h2></div>
+              <span className="rounded-full px-3 py-1 text-xs font-semibold" style={{ background: validationData.verdict === "PROMISING" ? "rgba(16,185,129,.14)" : "rgba(245,158,11,.14)", color: validationData.verdict === "PROMISING" ? "#10b981" : "#f59e0b" }}>{validationData.verdict === "PROMISING" ? "Segnali promettenti" : validationData.verdict === "WEAK_SIGNAL" ? "Segnali deboli" : "Da validare"}</span>
+            </div>
+            <p className="text-sm leading-relaxed mb-4" style={{ color: "var(--text-muted)" }}>{validationData.executiveSummary}</p>
+            <div className="rounded-xl border p-3 mb-5 text-xs" style={{ borderColor: "var(--border)", background: "var(--surface-soft)" }}>{validationData.caveat}</div>
+            <h3 className="font-semibold text-sm mb-2">Assunzioni da verificare</h3>
+            <div className="space-y-2 mb-5">{validationData.assumptions?.map((item: any, i: number) => <div key={i} className="rounded-xl border p-3" style={{ borderColor: "var(--border)" }}><div className="flex items-center justify-between gap-2 text-xs font-semibold"><span>{item.statement}</span><span style={{ color: item.risk === "HIGH" ? "#ef4444" : item.risk === "MEDIUM" ? "#f59e0b" : "#10b981" }}>{item.risk}</span></div><p className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>Test: {item.test}</p></div>)}</div>
+            <h3 className="font-semibold text-sm mb-2">Esperimenti consigliati</h3>
+            <div className="grid gap-2 md:grid-cols-2 mb-5">{validationData.experiments?.map((item: any, i: number) => <div key={i} className="rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--surface-soft)" }}><div className="font-semibold text-xs">{item.name}</div><p className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>{item.method}</p><p className="text-xs mt-2"><strong>Successo:</strong> {item.successMetric}</p><p className="text-[10px] mt-1" style={{ color: "var(--text-muted)" }}>Durata stimata: {item.estimatedDays} giorni</p></div>)}</div>
+            {!!validationData.competitorSignals?.length && <><h3 className="font-semibold text-sm mb-2">Segnali competitivi</h3><ul className="list-disc pl-5 space-y-1 text-xs mb-4">{validationData.competitorSignals.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
+            {!!validationData.sources?.length && <><h3 className="font-semibold text-sm mb-2">Fonti consultate</h3><ul className="space-y-1 text-xs mb-4">{validationData.sources.map((source: any, i: number) => <li key={i}><a href={source.url} target="_blank" rel="noreferrer" className="underline" style={{ color: "var(--accent)" }}>{source.title}</a></li>)}</ul></>}
+            <div className="rounded-xl p-4 mb-5" style={{ background: "var(--surface-soft)" }}><div className="text-[10px] uppercase tracking-widest mb-1" style={{ color: "var(--text-muted)" }}>Prossima mossa</div><p className="text-sm font-medium">{validationData.nextStep}</p></div>
+            <button onClick={() => setValidationData(null)} className="w-full rounded-xl border py-2 text-sm" style={{ borderColor: "var(--border)" }}>Chiudi analisi</button>
+          </div>
+        </div>
+      )}
       {/* MODAL SWOT */}
       {(swotData || loadingSwot) && (
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => { setSwotData(null); setLoadingSwot(false); }}>
