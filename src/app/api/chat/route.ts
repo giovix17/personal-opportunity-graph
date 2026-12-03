@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     await db.message.create({ data: { role: "user", content } });
 
     const [nodes, edges, projects, skills, opportunities, notes, openTasks, recentMessages] = await Promise.all([
-      db.graphNode.findMany({ take: 40, orderBy: { updatedAt: "desc" } }),
+      db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, take: 40, orderBy: { updatedAt: "desc" } }),
       db.graphEdge.findMany({ take: 40, include: { source: true, target: true }, orderBy: { createdAt: "desc" } }),
       db.project.findMany({ take: 10, orderBy: { updatedAt: "desc" } }),
       db.skill.findMany({ take: 20, orderBy: [{ currentLevel: "asc" }, { name: "asc" }] }),
