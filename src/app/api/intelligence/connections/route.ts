@@ -10,7 +10,7 @@ const decisionSchema = z.object({ id: z.string().min(1), approved: z.boolean() }
 export async function GET() {
   try {
     const items = await db.graphEdge.findMany({
-      where: { approved: false },
+      where: { approved: false, source: { confidence: { not: "REJECTED" } }, target: { confidence: { not: "REJECTED" } } },
       include: { source: { select: { id: true, type: true, label: true } }, target: { select: { id: true, type: true, label: true } } },
       orderBy: [{ relevance: "desc" }, { createdAt: "desc" }],
       take: 30,
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     const parsed = generateSchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return NextResponse.json({ error: "Richiesta non valida." }, { status: 400 });
     const [nodes, existing] = await Promise.all([
-      db.graphNode.findMany({ orderBy: { updatedAt: "desc" }, take: 60 }),
+      db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, orderBy: { updatedAt: "desc" }, take: 60 }),
       db.graphEdge.findMany({ select: { sourceId: true, targetId: true, type: true } }),
     ]);
     if (nodes.length < 2) return NextResponse.json({ items: [], message: "Aggiungi almeno due elementi al grafo." });
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
       });
     }
     const items = await db.graphEdge.findMany({
-      where: { approved: false, confidence: "AI_SUGGESTED" },
+      where: { approved: false, confidence: "AI_SUGGESTED", source: { confidence: { not: "REJECTED" } }, target: { confidence: { not: "REJECTED" } } },
       include: { source: { select: { id: true, type: true, label: true } }, target: { select: { id: true, type: true, label: true } } },
       orderBy: [{ relevance: "desc" }, { createdAt: "desc" }],
       take: 30,
