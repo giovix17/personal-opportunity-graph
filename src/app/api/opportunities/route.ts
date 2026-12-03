@@ -38,16 +38,39 @@ export async function GET() {
 
 export async function POST() {
   try {
-    const nodes = await db.graphNode.findMany({ where: { confidence: { not: "REJECTED" }, type: { in: ["INTEREST", "SKILL", "GOAL", "PROJECT", "OPPORTUNITY", "PROBLEM", "CURIOSITY"] } }, take: 40, orderBy: { updatedAt: "desc" } });
-    if (nodes.length < 2) return NextResponse.json({ error: "Aggiungi almeno due elementi al grafo per generare opportunità pertinenti." }, { status: 400 });
+    // Only use user-confirmed or explicitly declared profile signals. AI hypotheses
+    // must pass Memory Review before they can influence opportunity generation.
+    const trustedConfidence = ["DECLARED", "VERIFIED", "MANUAL"];
+    const nodes = await db.graphNode.findMany({
+      where: {
+        confidence: { in: trustedConfidence },
+        type: { in: ["INTEREST", "SKILL", "GOAL", "PROJECT", "OPPORTUNITY", "PROBLEM", "CURIOSITY"] },
+      },
+      take: 40,
+      orderBy: { updatedAt: "desc" },
+    });
+    if (nodes.length < 2) {
+      return NextResponse.json({
+        error: "Per generare opportunità servono almeno due segnali personali confermati. Apri la revisione della memoria e conferma le informazioni corrette, oppure aggiungi elementi dichiarati nel grafo.",
+        requiresConfirmedProfile: true,
+      }, { status: 400 });
+    }
     const [edges, existing] = await Promise.all([
-      db.graphEdge.findMany({ where: { source: { confidence: { not: "REJECTED" } }, target: { confidence: { not: "REJECTED" } } }, include: { source: true, target: true }, take: 60 }),
+      db.graphEdge.findMany({
+        where: {
+          approved: true,
+          source: { confidence: { in: trustedConfidence } },
+          target: { confidence: { in: trustedConfidence } },
+        },
+        include: { source: true, target: true },
+        take: 60,
+      }),
       db.opportunity.findMany({ select: { name: true, description: true }, take: 50 }),
     ]);
     const context = `PROFILO:\n${nodes.map(n => `[${n.id}] ${n.type}: ${n.label} — ${n.description || "descrizione assente"}`).join("\n")}
 \nRELAZIONI:\n${edges.map(e => `${e.source.label} → ${e.target.label}: ${e.motivation || e.type}`).join("\n")}
 \nOPPORTUNITÀ GIÀ PRESENTI (non duplicare):\n${existing.map(o => `${o.name}: ${o.description.slice(0, 180)}`).join("\n")}`;
-    const prompt = `Agisci come venture/product strategist. Il contesto contiene esclusivamente segnali del profilo personale, non appunti o conoscenze universitarie. Non dedurre competenze da semplici interessi. Se le evidenze sono insufficienti, genera zero opportunità invece di inventare. Individua massimo 3 opportunità realmente distinte e coerenti con il profilo. Non proporre idee generiche o già presenti. Ogni opportunità deve indicare un problema concreto, un target specifico, una soluzione testabile e un MVP piccolo. Distingui interesse personale, utilità, fattibilità e potenziale commerciale; non gonfiare i punteggi. Valuta ogni dimensione da 1 a 5. difficulty è 1-5, mvpTimeWeeks è una stima prudente. Usa solo gli ID dei nodi forniti. Restituisci SOLO JSON: {"opportunities":[{"name":"...","description":"...","problem":"...","target":"...","solution":"...","mvpFeatures":["..."],"difficulty":3,"mvpTimeWeeks":4,"scores":{"interest":4,"fun":3,"utility":4,"originality":3,"feasibility":4,"learning":5,"commercial":3},"linkedNodeIds":["ID"]}]}.`;
+    const prompt = `Agisci come venture/product strategist. Il contesto contiene esclusivamente segnali personali esplicitamente dichiarati o confermati dall'utente; le relazioni incluse sono state approvate dall'utente. Non trattare ipotesi AI non revisionate, appunti o conoscenze universitarie come fatti personali. Non dedurre competenze da semplici interessi. Se le evidenze sono insufficienti, genera zero opportunità invece di inventare. Individua massimo 3 opportunità realmente distinte e coerenti con il profilo. Non proporre idee generiche o già presenti. Ogni opportunità deve indicare un problema concreto, un target specifico, una soluzione testabile e un MVP piccolo. Distingui interesse personale, utilità, fattibilità e potenziale commerciale; non gonfiare i punteggi. Valuta ogni dimensione da 1 a 5. difficulty è 1-5, mvpTimeWeeks è una stima prudente. Usa solo gli ID dei nodi forniti. Restituisci SOLO JSON: {"opportunities":[{"name":"...","description":"...","problem":"...","target":"...","solution":"...","mvpFeatures":["..."],"difficulty":3,"mvpTimeWeeks":4,"scores":{"interest":4,"fun":3,"utility":4,"originality":3,"feasibility":4,"learning":5,"commercial":3},"linkedNodeIds":["ID"]}]}.`;
     const completion = await withRetry(() => openai.chat.completions.create({
       model: "automatic",
       response_format: { type: "json_object" },
