@@ -46,7 +46,8 @@ export function Knowledge() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Salvataggio non riuscito.");
       setTitle(""); setContent("");
-      await load();
+      setScope("personal");
+      await load("personal");
       toast.success("Nota salvata. Tag ed eventuale indice semantico sono stati aggiornati.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante il salvataggio."); }
     finally { setLoading(false); }
