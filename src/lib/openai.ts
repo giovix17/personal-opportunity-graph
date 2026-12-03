@@ -89,11 +89,13 @@ function requestIntent(params: ChatParams): "structured" | "reasoning" | "conver
 }
 
 function orderProviders(providers: Provider[], intent: ReturnType<typeof requestIntent>) {
-  // Gemini is the primary general/reasoning provider. Groq is preferred for
-  // conversational latency. Structured outputs use Gemini first, then Groq.
-  const rank: Record<string, number> = intent === "conversation"
-    ? { "Groq Free": 0, "Gemini Free": 1, "OpenRouter Free": 2 }
-    : { "Gemini Free": 0, "Groq Free": 1, "OpenRouter Free": 2 };
+  // Gemini is the default quality-first provider for every task. Groq is the
+  // first fallback; OpenRouter routes only to its free-model pool.
+  const rank: Record<string, number> = {
+    "Gemini Free": 0,
+    "Groq Free": 1,
+    "OpenRouter Free": 2,
+  };
   return [...providers].sort((a, b) => (rank[a.name] ?? 9) - (rank[b.name] ?? 9));
 }
 
