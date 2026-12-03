@@ -58,7 +58,7 @@ export async function POST(req: Request) {
 
     const edgesContext = edges.map(e => "[" + e.source.label + "] --(" + e.type + (e.approved ? "" : ", proposta AI") + ")--> [" + e.target.label + "]: " + (e.motivation || "nessuna motivazione")).join("\n");
     const context = [
-      "PROFILO (NODI):\n" + nodes.map(n => "- (" + n.type + ") " + n.label + ": " + (n.description || "senza descrizione")).join("\n"),
+      "PROFILO (NODI):\n" + nodes.map(n => "- [" + (["DECLARED", "VERIFIED", "MANUAL"].includes(n.confidence) ? "DICHIARATO/CONFERMATO" : "IPOTESI DA VERIFICARE") + "] (" + n.type + ") " + n.label + ": " + (n.description || "senza descrizione")).join("\n"),
       "CONNESSIONI:\n" + (edgesContext || "Nessuna"),
       "PROGETTI:\n" + (projects.map(p => "- " + p.name + " [" + p.status + "]: " + p.description).join("\n") || "Nessuno"),
       "OPPORTUNITÀ:\n" + (opportunities.map(o => "- " + o.name + " (score " + (o.weightedScore ?? "n.d.") + "): " + o.description).join("\n") || "Nessuna"),
