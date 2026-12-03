@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 const TRUSTED = ["DECLARED", "VERIFIED", "MANUAL"];
 
 function clamp(value: number, max: number) {
