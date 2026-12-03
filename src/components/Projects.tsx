@@ -15,7 +15,8 @@ export function Projects() {
   const [items, setItems] = useState<any[]>([]);
   const [activeProject, setActiveProject] = useState<any>(null);
   const [tasks, setTasks] = useState<any[]>([]);
-  const [newTask, setNewTask] = useState("");\n  const [planBusy, setPlanBusy] = useState(false);
+  const [newTask, setNewTask] = useState("");
+  const [planBusy, setPlanBusy] = useState(false);
   const [smartContext, setSmartContext] = useState<any>({ nodes: [], notes: [] });
 
   const load = async () => {
@@ -64,7 +65,23 @@ export function Projects() {
     }
   };
 
-  const generateExecutionPlan = async () => {\n    if (!activeProject || planBusy) return;\n    setPlanBusy(true);\n    try {\n      const response = await fetch("/api/projects/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeProject.id }) });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Piano non disponibile.");\n      let previous: any = {};\n      try { previous = JSON.parse(activeProject.blueprint || "{}"); } catch {}\n      setActiveProject({ ...activeProject, blueprint: JSON.stringify({ ...previous, ...data.plan }) });\n      setTasks(data.tasks || []);\n      toast.success(`Piano operativo creato: ${data.tasksAdded || 0} nuove attività.`);\n    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nella generazione del piano."); }\n    finally { setPlanBusy(false); }\n  };\n\n  const addTask = async () => {
+  const generateExecutionPlan = async () => {
+    if (!activeProject || planBusy) return;
+    setPlanBusy(true);
+    try {
+      const response = await fetch("/api/projects/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeProject.id }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Piano non disponibile.");
+      let previous: any = {};
+      try { previous = JSON.parse(activeProject.blueprint || "{}"); } catch {}
+      setActiveProject({ ...activeProject, blueprint: JSON.stringify({ ...previous, ...data.plan }) });
+      setTasks(data.tasks || []);
+      toast.success(`Piano operativo creato: ${data.tasksAdded || 0} nuove attività.`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nella generazione del piano."); }
+    finally { setPlanBusy(false); }
+  };
+
+  const addTask = async () => {
     if (!newTask.trim() || !activeProject) return;
     try {
       const response = await fetch("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeProject.id, title: newTask }) });
