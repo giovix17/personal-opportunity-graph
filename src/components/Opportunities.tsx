@@ -71,9 +71,6 @@ export function Opportunities() {
     <div className="workspace-page animate-enter">
       <SectionHeader eyebrow="Ideazione e valutazione" title="Opportunità" description="Individua possibilità coerenti con il tuo profilo, valuta le ipotesi e trasforma quelle promettenti in progetti." icon={<Lightbulb size={20}/>} actions={<button onClick={generate} disabled={busy} className="topbar-create">{busy ? <Sparkles className="animate-spin" size={16}/> : <Sparkles size={16}/>}<span>{busy ? "Analisi in corso…" : "Genera opportunità"}</span></button>}/>
       <div className="flex flex-col gap-5">
-        {busy ? <Sparkles className="animate-spin" size={18} /> : <Sparkles size={18} />}
-        {busy ? "Generazione in corso..." : "Genera Opportunità con AI"}
-      </button>
 
       {items.length === 0 && !busy && (
         <div className="p-8 text-center rounded-xl border border-dashed text-sm glass-panel" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>Nessuna opportunità generata. Clicca il pulsante in alto per far analizzare il tuo profilo all'AI.</div>
