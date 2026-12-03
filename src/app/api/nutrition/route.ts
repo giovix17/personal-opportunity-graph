@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
-const DATE_RE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MEALS = ["pranzo", "merenda", "cena", "pre-nanna", "colazione", "altro"];
 const dateTag = (date: string) => "#nutrition-date-" + date;
 
