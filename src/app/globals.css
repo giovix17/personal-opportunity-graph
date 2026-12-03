@@ -26,7 +26,7 @@
   --accent-hover: #a5b4fc;
   --sidebar: #0c0c0f;
   --surface-soft: #202027;
-  --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.22);
+  --shadow-soft: 0 12px 36px rgba(0, 0, 0, 0.24);
 }
 * { box-sizing: border-box; }
 html { min-height: 100%; }
