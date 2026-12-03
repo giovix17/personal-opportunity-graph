@@ -68,7 +68,7 @@ export function Settings() {
           <div>
             <p className="font-medium text-sm">Selezione automatica del provider</p>
             <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-              Personal Opportunity Graph sceglie il provider in base al compito: Groq per le risposte rapide, Gemini per analisi e output strutturati, OpenRouter come ulteriore alternativa gratuita. Se un provider esaurisce la quota o non è disponibile, passa automaticamente al successivo. OpenAI a pagamento resta disattivato.
+              Gemini è il provider principale. Se non è disponibile o raggiunge i limiti gratuiti, il sistema prova Groq e poi OpenRouter, usando esclusivamente il routing gratuito. Non esiste un fallback verso API a pagamento.
             </p>
           </div>
         </div>
@@ -83,7 +83,7 @@ export function Settings() {
         {diagnostics && (
           <div className="mt-4 rounded-lg border divide-y" style={{ borderColor: "var(--border)" }}>
             <p className="p-3 text-xs" style={{ color: "var(--text-muted)" }}>
-              Test leggero: viene verificato un modello per provider per limitare il consumo delle quote gratuite. OpenAI a pagamento: {diagnostics.paidFallbackEnabled ? "abilitato" : "disabilitato"}.
+              Test leggero: viene inviata una richiesta minima a ciascun provider configurato. Anche i test consumano una piccola parte delle quote gratuite.
             </p>
             {diagnostics.configured === 0 && <p className="p-3 text-sm">{diagnostics.message || "Nessun provider configurato."}</p>}
             {diagnostics.results.map((item, index) => (
@@ -98,7 +98,7 @@ export function Settings() {
           </div>
         )}
         <p className="text-xs mt-4" style={{ color: "var(--text-muted)" }}>
-          Configura GEMINI_API_KEY, GROQ_API_KEY e/o OPENROUTER_API_KEY nelle Environment Variables di Vercel. Non serve OPENAI_API_KEY. Per consentire esplicitamente l’uso di API a pagamento, imposta ALLOW_PAID_AI_FALLBACK=true. Non inserire mai le chiavi in questa schermata o nel codice.
+          Le chiavi GEMINI_API_KEY, GROQ_API_KEY e OPENROUTER_API_KEY si configurano esclusivamente nelle Environment Variables di Vercel. OPENAI_API_KEY non viene utilizzata. Il sistema non include provider API a pagamento. Non inserire mai le chiavi in questa schermata o nel codice.
         </p>
       </section>
 
