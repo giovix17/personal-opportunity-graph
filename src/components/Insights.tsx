@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Sparkles, CheckCircle2, ArrowRight, TrendingUp } from "lucide-react";
+import { Sparkles, CheckCircle2, ArrowRight, TrendingUp, LineChart as LineChartIcon } from "lucide-react";
+import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "sonner";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
@@ -31,7 +32,9 @@ export function Insights() {
   }));
 
   return (
-    <div className="flex flex-col gap-6 max-w-5xl mx-auto animate-enter">
+    <div className="workspace-page animate-enter">
+      <SectionHeader eyebrow="Misurazione e riflessione" title="Progressi e insight" description="Osserva l’evoluzione del tuo spazio personale, salva punti di controllo e ricava indicazioni per le prossime decisioni." icon={<LineChartIcon size={20}/>}/>
+      <div className="flex flex-col gap-6 max-w-5xl mx-auto w-full">
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-2 p-6 rounded-xl border shadow-sm glass-panel" style={{ borderColor: "var(--border)" }}>
@@ -80,6 +83,7 @@ export function Insights() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

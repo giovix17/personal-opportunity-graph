@@ -3,21 +3,24 @@ import { useState } from "react";
 import { Projects } from "@/components/Projects";
 import { Planner } from "@/components/Planner";
 import { Roadmap } from "@/components/Roadmap";
-import { FolderKanban, CalendarDays, Route } from "lucide-react";
+import { FolderKanban, CalendarDays, Route, ListChecks } from "lucide-react";
+import { SectionHeader } from "@/components/SectionHeader";
 
 const tabs = [
-  { id: "projects", label: "Progetti", icon: FolderKanban },
-  { id: "planner", label: "Agenda", icon: CalendarDays },
-  { id: "roadmap", label: "Roadmap", icon: Route },
+  { id: "projects", label: "Progetti", hint: "Risultati e iniziative", icon: FolderKanban },
+  { id: "planner", label: "Agenda", hint: "Attività e priorità", icon: CalendarDays },
+  { id: "roadmap", label: "Roadmap", hint: "Fasi e traguardi", icon: Route },
 ] as const;
 
 export function WorkHub() {
   const [active, setActive] = useState<"projects" | "planner" | "roadmap">("projects");
-  return <div className="space-y-5 animate-enter">
-    <p className="text-sm" style={{ color: "var(--text-muted)" }}>Dalle priorità alle attività: tutto ciò che serve per portare avanti i tuoi progetti.</p>
-    <div className="workspace-tabs" role="group" aria-label="Sezioni di progetti e pianificazione">
-      {tabs.map(tab => { const Icon = tab.icon; const selected = active === tab.id; return <button key={tab.id} onClick={() => setActive(tab.id)} className="workspace-tab" aria-pressed={selected}><Icon size={16}/>{tab.label}</button>; })}
+  return <div className="workspace-page animate-enter">
+    <SectionHeader eyebrow="Esecuzione" title="Progetti e pianificazione" description="Trasforma gli obiettivi in lavoro concreto: organizza iniziative, attività e prossimi traguardi." icon={<ListChecks size={20}/>}/>
+    <div className="workspace-section">
+      <div className="workspace-tabs workspace-tabs-rich" role="tablist" aria-label="Aree di lavoro">
+        {tabs.map(tab => { const Icon = tab.icon; const selected = active === tab.id; return <button key={tab.id} role="tab" aria-selected={selected} onClick={() => setActive(tab.id)} className="workspace-tab"><Icon size={17}/><span className="workspace-tab-copy"><span>{tab.label}</span><small>{tab.hint}</small></span></button>; })}
+      </div>
+      <div className="workspace-panel" role="tabpanel">{active === "projects" ? <Projects/> : active === "planner" ? <Planner/> : <Roadmap/>}</div>
     </div>
-    <div>{active === "projects" ? <Projects/> : active === "planner" ? <Planner/> : <Roadmap/>}</div>
   </div>;
 }

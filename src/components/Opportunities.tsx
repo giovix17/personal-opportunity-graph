@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Sparkles, ArrowRight, Target, ShieldAlert } from "lucide-react";
+import { Sparkles, ArrowRight, Target, ShieldAlert, Lightbulb } from "lucide-react";
+import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "sonner";
 
 export function Opportunities() {
@@ -67,11 +68,9 @@ export function Opportunities() {
   };
 
   return (
-    <div className="flex flex-col gap-6 animate-enter">
-      <button onClick={generate} disabled={busy} className="self-start flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium text-white shadow-sm transition-all hover:opacity-90 disabled:opacity-50" style={{ background: "var(--accent)" }}>
-        {busy ? <Sparkles className="animate-spin" size={18} /> : <Sparkles size={18} />}
-        {busy ? "Generazione in corso..." : "Genera Opportunità con AI"}
-      </button>
+    <div className="workspace-page animate-enter">
+      <SectionHeader eyebrow="Ideazione e valutazione" title="Opportunità" description="Individua possibilità coerenti con il tuo profilo, valuta le ipotesi e trasforma quelle promettenti in progetti." icon={<Lightbulb size={20}/>} actions={<button onClick={generate} disabled={busy} className="topbar-create">{busy ? <Sparkles className="animate-spin" size={16}/> : <Sparkles size={16}/>}<span>{busy ? "Analisi in corso…" : "Genera opportunità"}</span></button>}/>
+      <div className="flex flex-col gap-5">
 
       {items.length === 0 && !busy && (
         <div className="p-8 text-center rounded-xl border border-dashed text-sm glass-panel" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>Nessuna opportunità generata. Clicca il pulsante in alto per far analizzare il tuo profilo all'AI.</div>
@@ -154,6 +153,7 @@ export function Opportunities() {
           </div>
         </div>
       )}
+      </div>
       {/* MODAL SWOT */}
       {(swotData || loadingSwot) && (
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => { setSwotData(null); setLoadingSwot(false); }}>
