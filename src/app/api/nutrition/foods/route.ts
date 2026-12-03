@@ -1,34 +1,18 @@
 import { NextResponse } from "next/server";
-
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-export async function GET(request: Request) {
-  const query = new URL(request.url).searchParams.get("q")?.trim();
-  if (!query || query.length < 2) return NextResponse.json({ foods: [] });
-  if (query.length > 100) return NextResponse.json({ error: "Ricerca troppo lunga." }, { status: 400 });
-  try {
-    const url = new URL("https://world.openfoodfacts.org/cgi/search.pl");
-    url.searchParams.set("search_terms", query);
-    url.searchParams.set("search_simple", "1");
-    url.searchParams.set("action", "process");
-    url.searchParams.set("json", "1");
-    url.searchParams.set("page_size", "12");
-    url.searchParams.set("fields", "code,product_name,brands,nutriments,quantity");
-    const response = await fetch(url.toString(), { headers: { "User-Agent": "PersonalOpportunityGraph/1.0 (nutrition workspace)" }, signal: AbortSignal.timeout(9000), next: { revalidate: 21600 } });
-    if (!response.ok) throw new Error("Food database unavailable");
-    const data = await response.json();
-    const foods = (data.products || []).map((p: any) => {
-      const n = p.nutriments || {};
-      const rawKcal = n["energy-kcal_100g"] ?? (n["energy-kj_100g"] != null ? Number(n["energy-kj_100g"]) / 4.184 : null);
-      const values = [rawKcal, n.proteins_100g, n.carbohydrates_100g, n.fat_100g].map(Number);
-      if (!p.product_name || values.some(v => !Number.isFinite(v))) return null;
-      const [kcal, protein, carbs, fat] = values;
-      return { id: String(p.code || p.product_name), name: String(p.product_name).trim(), brand: p.brands ? String(p.brands).slice(0, 100) : "", quantity: p.quantity ? String(p.quantity) : "", per100: { kcal: Math.max(0,kcal), protein: Math.max(0,protein), carbs: Math.max(0,carbs), fat: Math.max(0,fat) }, source: "Open Food Facts" };
-    }).filter(Boolean).slice(0, 12);
-    return NextResponse.json({ foods });
-  } catch (error) {
-    console.error("Food database search failed", error);
-    return NextResponse.json({ error: "Database alimentare momentaneamente non raggiungibile. Puoi registrare il pasto manualmente." }, { status: 503 });
-  }
+// Valori medi indicativi per 100 g; distinguono alimento crudo, cotto e sgocciolato.
+const DB = [
+[["petto di pollo","pollo"],"Petto di pollo (crudo)",110,23.1,0,1.2,"crudo"],[["tacchino"],"Petto di tacchino (crudo)",107,24,0,1,"crudo"],[["manzo","carne bovina"],"Manzo magro (crudo)",137,21,0,5.5,"crudo"],[["maiale","lonza"],"Lonza di maiale (cruda)",143,21,0,6,"crudo"],[["salmone"],"Salmone (crudo)",208,20,0,13,"crudo"],[["merluzzo"],"Merluzzo (crudo)",82,18,0,0.7,"crudo"],[["tonno"],"Tonno al naturale (sgocciolato)",116,26,0,1,"sgocciolato"],[["uova","uovo"],"Uovo intero",143,12.6,0.7,9.5,"parte edibile"],[["albume"],"Albume",52,11,0.7,0.2,"crudo"],[["yogurt greco","yogurt"],"Yogurt greco bianco 0%",59,10.3,3.6,0.4,"pronto al consumo"],[["skyr"],"Skyr bianco",63,11,4,0.2,"pronto al consumo"],[["latte"],"Latte parzialmente scremato",46,3.3,4.9,1.6,"pronto al consumo"],[["fiocchi di latte"],"Fiocchi di latte",98,11.5,3.4,4.3,"pronto al consumo"],[["parmigiano","grana"],"Parmigiano Reggiano",402,33,0,30,"pronto al consumo"],[["mozzarella"],"Mozzarella",253,18.7,1.5,19.5,"pronto al consumo"],[["riso"],"Riso bianco (secco)",360,7,80,0.6,"secco"],[["pasta"],"Pasta di semola (secca)",353,13,72,1.5,"secca"],[["gnocchi"],"Gnocchi di patate (valore medio)",160,4,33,0.8,"pronti da cuocere"],[["patate"],"Patate (crude)",77,2,17,0.1,"crude"],[["pane integrale"],"Pane integrale",247,9,41,4.2,"pronto al consumo"],[["pane"],"Pane comune",275,8.5,56,1.5,"pronto al consumo"],[["fiocchi d'avena","avena"],"Fiocchi d'avena",372,13.5,58.7,7,"secchi"],[["farro"],"Farro (secco)",335,15,67,2.5,"secco"],[["quinoa"],"Quinoa (secca)",368,14,64,6,"secca"],[["ceci"],"Ceci (cotti)",164,8.9,27.4,2.6,"cotti e scolati"],[["lenticchie"],"Lenticchie (cotte)",116,9,20,0.4,"cotte e scolate"],[["fagioli"],"Fagioli (cotti)",127,8.7,22.8,0.5,"cotti e scolati"],[["broccoli"],"Broccoli",34,2.8,6.6,0.4,"crudi"],[["zucchine"],"Zucchine",17,1.2,3.1,0.3,"crude"],[["pomodori","pomodoro"],"Pomodori",18,0.9,3.9,0.2,"crudi"],[["carote"],"Carote",41,0.9,9.6,0.2,"crude"],[["insalata","lattuga"],"Lattuga",15,1.4,2.9,0.2,"cruda"],[["banana"],"Banana",89,1.1,22.8,0.3,"parte edibile"],[["mela"],"Mela",52,0.3,13.8,0.2,"parte edibile"],[["arancia"],"Arancia",47,0.9,11.8,0.1,"parte edibile"],[["fragole"],"Fragole",32,0.7,7.7,0.3,"parte edibile"],[["mandorle"],"Mandorle",579,21.2,21.6,49.9,"sgusciate"],[["noci"],"Noci",654,15.2,13.7,65.2,"sgusciate"],[["olio"],"Olio extravergine d'oliva",884,0,0,100,"tal quale"],[["avocado"],"Avocado",160,2,8.5,14.7,"parte edibile"]
+];
+const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+export async function GET(request:Request){
+ const query=new URL(request.url).searchParams.get("q")?.trim();
+ if(!query||query.length<2)return NextResponse.json({foods:[]});
+ if(query.length>100)return NextResponse.json({error:"Ricerca troppo lunga."},{status:400});
+ const needle=norm(query);
+ const match=DB.map(row=>({row,score:Math.max(...(row[0] as string[]).map(t=>{const term=norm(t);return needle.includes(term)||term.includes(needle)?term.length:0;}))})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score)[0]?.row;
+ if(!match)return NextResponse.json({foods:[],suggestion:"Alimento non presente nel database generico. Prova un nome più semplice oppure inserisci i valori dell'etichetta."});
+ const [terms,name,kcal,protein,carbs,fat,state]=match as [string[],string,number,number,number,number,string];
+ return NextResponse.json({foods:[{id:terms[0],name,per100:{kcal,protein,carbs,fat},source:"Valore medio generico",quantity:state}],note:"Valori medi indicativi per 100 g. Crudo, cotto e sgocciolato non sono intercambiabili."});
 }
