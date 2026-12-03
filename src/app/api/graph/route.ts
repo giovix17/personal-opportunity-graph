@@ -8,7 +8,7 @@ const nodeSchema = z.object({
   description: z.string().trim().max(2000).optional().default(""),
 });
 const positionSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().trim().min(1).max(128),
   x: z.number().finite().min(-100000).max(100000),
   y: z.number().finite().min(-100000).max(100000),
 });
@@ -45,7 +45,8 @@ export async function PUT(req: Request) {
     const parsed = positionSchema.safeParse(await req.json());
     if (!parsed.success) return NextResponse.json({ error: "Posizione del nodo non valida." }, { status: 400 });
     const { id, x, y } = parsed.data;
-    await db.graphNode.update({ where: { id }, data: { x, y } });
+    const result = await db.graphNode.updateMany({ where: { id }, data: { x, y } });
+    if (result.count === 0) return NextResponse.json({ error: "Nodo non trovato." }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Graph node position update failed:", error);
