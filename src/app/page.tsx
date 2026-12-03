@@ -69,19 +69,19 @@ export default function Home() {
       <Sidebar active={active} onChange={setActive} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       
       <main className="flex-1 flex flex-col h-screen overflow-hidden w-full min-w-0">
-        <header className="h-16 flex items-center justify-between px-4 md:px-8 border-b relative z-30" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
+        <header className="app-topbar h-16 flex items-center justify-between px-4 md:px-8 border-b relative z-30" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
           <div className="flex items-center gap-3">
-            <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 -ml-2 rounded-md hover:bg-zinc-800" style={{ color: "var(--text-muted)" }}><Menu size={20} /></button>
+            <button onClick={() => setSidebarOpen(true)} aria-label="Apri navigazione" className="md:hidden p-2 -ml-2 rounded-xl hover:bg-white/5 focus-visible:outline-offset-2" style={{ color: "var(--text-muted)" }}><Menu size={20} /></button>
             <div className="min-w-0"><div className="text-[10px] uppercase tracking-[.2em] font-semibold mb-0.5" style={{ color: "var(--text-muted)" }}>Personal workspace</div><h1 className="text-[17px] md:text-lg font-semibold tracking-tight truncate max-w-[170px] md:max-w-none">{TITLES[active]}</h1></div>
           </div>
           
           <div className="flex items-center gap-2 md:gap-4">
             <div className="relative hidden md:block">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm border" style={{ background: "var(--card)", borderColor: "var(--border)", color: "var(--text-muted)" }}>
+              <div className="search-field flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm border" style={{ background: "var(--card)", borderColor: "var(--border)", color: "var(--text-muted)" }}>
                 <Search size={16} /><input ref={searchInputRef} value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca idee, progetti, note..." className="bg-transparent outline-none w-48 text-sm" style={{ color: "var(--text)" }} />
               </div>
               {results && (
-                <div className="absolute top-12 right-0 w-80 rounded-lg border shadow-xl p-2 max-h-96 overflow-auto" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+                <div role="listbox" aria-label="Risultati della ricerca" className="search-results absolute top-12 right-0 w-80 p-2 max-h-96 overflow-auto" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
                   {results.nodes?.map((n: any) => (<div key={n.id} onClick={() => {setActive('graph'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><Network size={14} className="text-indigo-400"/> {n.label}</div>))}
                   {results.projects?.map((p: any) => (<div key={p.id} onClick={() => {setActive('work'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><Rocket size={14} className="text-orange-400"/> {p.name}</div>))}
                   {results.notes?.map((n: any) => (<div key={n.id} onClick={() => {setActive('knowledge'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><FileText size={14} className="text-emerald-400"/> {n.title}</div>))}
@@ -94,8 +94,8 @@ export default function Home() {
           </div>
         </header>
         {mobileSearchOpen && <div className="md:hidden absolute top-16 left-0 right-0 z-40 p-3 border-b shadow-xl" style={{ background: "var(--card)", borderColor: "var(--border)" }}><div className="flex items-center gap-2 px-3 py-2.5 rounded-xl border" style={{ borderColor: "var(--border)", background: "var(--surface-soft)" }}><Search size={16}/><input ref={searchInputRef} autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca idee, progetti, note…" aria-label="Cerca nel tuo spazio" className="flex-1 bg-transparent outline-none text-sm min-w-0" style={{ color: "var(--text)" }}/><button onClick={() => {setSearch("");setResults(null);setMobileSearchOpen(false);}} className="text-xs">Chiudi</button></div>{search.length >= 2 && <div className="pt-2 max-h-64 overflow-auto">{results?.nodes?.map((n: any) => <button key={n.id} onClick={() => {setActive("graph");setSearch("");setMobileSearchOpen(false);}} className="block w-full text-left p-2 text-sm">{n.label}</button>)}{results?.projects?.map((p: any) => <button key={p.id} onClick={() => {setActive("work");setSearch("");setMobileSearchOpen(false);}} className="block w-full text-left p-2 text-sm">{p.name}</button>)}{results?.notes?.map((n: any) => <button key={n.id} onClick={() => {setActive("knowledge");setSearch("");setMobileSearchOpen(false);}} className="block w-full text-left p-2 text-sm">{n.title}</button>)}{results && !(results.nodes?.length || results.projects?.length || results.notes?.length) && <p className="p-3 text-xs">Nessun risultato.</p>}</div>}</div>}
-        <div className="flex-1 overflow-auto p-4 md:p-8">
-          <div className="max-w-7xl mx-auto min-h-full animate-enter">
+        <div className="app-content flex-1 overflow-auto">
+          <div className="app-content-inner min-h-full animate-enter">
             {active === "overview" && <Overview onNavigate={setActive} />}
             {active === "graph" && <GraphView />}
             {active === "creation" && <CreationHub />}
