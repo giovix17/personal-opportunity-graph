@@ -4,20 +4,21 @@ import dynamic from "next/dynamic";
 import { Sidebar } from "@/components/Sidebar";
 import { QuickAdd } from "@/components/QuickAdd";
 import { Overview } from "@/components/Overview";
-import { Capture } from "@/components/Capture";
-import { Incubator } from "@/components/Incubator";
+import { CreationHub } from "@/components/CreationHub";
+import { WorkHub } from "@/components/WorkHub";
+import { GrowthHub } from "@/components/GrowthHub";
 import { Opportunities } from "@/components/Opportunities";
-import { Projects } from "@/components/Projects";
-import { Skills } from "@/components/Skills";
+
+
 import { Knowledge } from "@/components/Knowledge";
 import { Chat } from "@/components/Chat";
-import { Learning } from "@/components/Learning";
+
 import { Market } from "@/components/Market";
 import { Insights } from "@/components/Insights";
 import { Settings } from "@/components/Settings";
 import { FocusTimer } from "@/components/FocusTimer";
-import { Planner } from "@/components/Planner";
-import { Roadmap } from "@/components/Roadmap";
+
+
 import { Thesis } from "@/components/Thesis";
 import { Toaster } from "sonner";
 import { Search, Plus, FileText, Rocket, Network, Menu, Sparkles, X } from "lucide-react";
@@ -25,8 +26,8 @@ import { Search, Plus, FileText, Rocket, Network, Menu, Sparkles, X } from "luci
 const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.GraphView), { ssr: false });
 
 const TITLES: Record<string, string> = {
-  overview: "Dashboard", graph: "Mappa Mentale", capture: "Aggiungi Pensieri", planner: "Agenda AI", incubator: "Brainstorming",
-  opportunities: "Opportunità", projects: "I tuoi Progetti", skills: "Le tue Competenze", knowledge: "Note e Documenti", learning: "Percorsi di Apprendimento", roadmap: "Roadmap Visuale", thesis: "Tesi & Ricerca",
+  overview: "Panoramica", graph: "Mappa personale", creation: "Cattura e idee", work: "Progetti e pianificazione", growth: "Competenze e crescita",
+  opportunities: "Opportunità", knowledge: "Note e documenti", thesis: "Tesi e ricerca",
   market: "Analisi di Mercato", insights: "I tuoi Progressi", settings: "Impostazioni", chat: "Assistente AI",
 };
 
@@ -80,15 +81,15 @@ export default function Home() {
           <div className="max-w-7xl mx-auto min-h-full animate-enter">
             {active === "overview" && <Overview />}
             {active === "graph" && <GraphView />}
-            {active === "capture" && <Capture />}
-            {active === "planner" && <Planner />}
-            {active === "incubator" && <Incubator />}
+            {active === "creation" && <CreationHub />}
+            {active === "work" && <WorkHub />}
+            
             {active === "opportunities" && <Opportunities />}
-            {active === "projects" && <Projects />}
-            {active === "skills" && <Skills />}
+            
+            
             {active === "knowledge" && <Knowledge />}
-            {active === "learning" && <Learning />}
-            {active === "roadmap" && <Roadmap />}
+            
+            
             {active === "thesis" && <Thesis />}
             {active === "market" && <Market />}
             {active === "insights" && <Insights />}
