@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Plus, FileText, Search, Sparkles, Tag, Archive, BrainCircuit } from "lucide-react";
+import { Plus, FileText, Search, Sparkles, Tag, Archive, BrainCircuit, BookOpen } from "lucide-react";
+import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "sonner";
 
 export function Knowledge() {
@@ -70,7 +71,9 @@ export function Knowledge() {
   const displayNotes = hasSearched ? searchResults : notes;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-enter">
+    <div className="workspace-page animate-enter">
+      <SectionHeader eyebrow="Memoria e ricerca" title="Note e conoscenza" description="Raccogli ciò che vuoi ricordare, ritrova informazioni per argomento e distingui le tue note dalle fonti importate." icon={<BookOpen size={20}/>}/>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
       <div className="md:col-span-1 p-6 rounded-xl border flex flex-col gap-4 glass-panel" style={{ borderColor: "var(--border)" }}>
         <h3 className="font-semibold flex items-center gap-2"><Plus size={18} /> Nuova Nota</h3>
         <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Titolo..." className="px-3 py-2 rounded-md text-sm border outline-none" style={{ background: "var(--bg)", borderColor: "var(--border)" }} />
@@ -106,6 +109,7 @@ export function Knowledge() {
         ))}
         {!hasSearched && hasMore && <button onClick={loadMore} disabled={loadingMore} className="w-full rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-50" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>{loadingMore ? "Caricamento…" : `Carica altri elementi · ${Math.max(0,total-notes.length)} rimanenti`}</button>}
         {displayNotes.length === 0 && <div className="text-sm text-center py-10" style={{ color: "var(--text-muted)" }}>{hasSearched ? "Nessuna nota corrisponde alla ricerca." : "Ancora nessuna nota. Cattura un'idea o un'informazione da ritrovare in futuro."}</div>}
+      </div>
       </div>
     </div>
   );
