@@ -20,7 +20,7 @@ import { Planner } from "@/components/Planner";
 import { Roadmap } from "@/components/Roadmap";
 import { Thesis } from "@/components/Thesis";
 import { Toaster } from "sonner";
-import { Search, Bell, Plus, FileText, Rocket, Network, Menu } from "lucide-react";
+import { Search, Plus, FileText, Rocket, Network, Menu, Sparkles, X } from "lucide-react";
 
 const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.GraphView), { ssr: false });
 
@@ -55,7 +55,7 @@ export default function Home() {
         <header className="h-16 flex items-center justify-between px-4 md:px-8 border-b relative z-30" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
           <div className="flex items-center gap-3">
             <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 -ml-2 rounded-md hover:bg-zinc-800" style={{ color: "var(--text-muted)" }}><Menu size={20} /></button>
-            <h1 className="text-lg font-semibold truncate max-w-[150px] md:max-w-none">{TITLES[active]}</h1>
+            <div className="min-w-0"><div className="text-[10px] uppercase tracking-[.2em] font-semibold mb-0.5" style={{ color: "var(--text-muted)" }}>Personal workspace</div><h1 className="text-[17px] md:text-lg font-semibold tracking-tight truncate max-w-[170px] md:max-w-none">{TITLES[active]}</h1></div>
           </div>
           
           <div className="flex items-center gap-2 md:gap-4">
@@ -72,7 +72,7 @@ export default function Home() {
               )}
             </div>
             
-            <button onClick={() => setQuickAddOpen(true)} className="flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium text-white shadow-sm" style={{ background: "var(--accent)" }}><Plus size={16} /> <span className="hidden md:inline">Aggiungi</span></button>
+            <button onClick={() => setQuickAddOpen(true)} className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-lg shadow-indigo-500/15 hover:-translate-y-0.5" style={{ background: "linear-gradient(135deg,var(--accent),#6366f1)" }}><Plus size={16} /> <span className="hidden md:inline">Nuova idea</span></button>
           </div>
         </header>
         
