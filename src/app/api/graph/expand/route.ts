@@ -21,9 +21,10 @@ export async function POST(req: Request) {
     if (!input.success) return NextResponse.json({ error: "Nodo di partenza non valido." }, { status: 400 });
     const source = await db.graphNode.findUnique({ where: { id: input.data.nodeId } });
     if (!source) return NextResponse.json({ error: "Nodo non trovato." }, { status: 404 });
+    if (source.confidence === "REJECTED") return NextResponse.json({ error: "Questo elemento è stato escluso dalla memoria attiva." }, { status: 409 });
 
     const related = await db.graphEdge.findMany({
-      where: { OR: [{ sourceId: source.id }, { targetId: source.id }] },
+      where: { OR: [{ sourceId: source.id }, { targetId: source.id }], source: { confidence: { not: "REJECTED" } }, target: { confidence: { not: "REJECTED" } } },
       include: { source: true, target: true },
       take: 12,
     });
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
     const parsed = resultSchema.safeParse(JSON.parse(completion.choices?.[0]?.message?.content || "{}"));
     if (!parsed.success) throw new Error("Formato della risposta AI non valido.");
 
-    const existing = await db.graphNode.findMany({ select: { label: true } });
+    const existing = await db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, select: { label: true } });
     const labels = new Set(existing.map(n => n.label.toLowerCase()));
     const suggestions = parsed.data.nodes.filter(n => !labels.has(n.label.toLowerCase()));
     const created = await db.$transaction(async tx => {
