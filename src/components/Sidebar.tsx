@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard, Network, Lightbulb, MessageSquare, Sun, Moon, Layers,
   GraduationCap, BookOpen, TrendingUp, Sparkles, Settings, X,
-  PenTool, ChevronDown, Compass, FolderKanban,
+  PenTool, ChevronDown, Compass, FolderKanban, Utensils,
 } from "lucide-react";
 
 const GROUPS = [
@@ -13,6 +13,9 @@ const GROUPS = [
   ]},
   { id: "work", label: "Organizza e realizza", icon: FolderKanban, items: [
     { id: "work", label: "Progetti e pianificazione", icon: FolderKanban },
+  ]},
+  { id: "wellbeing", label: "Benessere", icon: Utensils, items: [
+    { id: "nutrition", label: "Alimentazione", icon: Utensils },
   ]},
   { id: "growth", label: "Cresci e approfondisci", icon: GraduationCap, items: [
     { id: "growth", label: "Competenze e apprendimento", icon: GraduationCap },

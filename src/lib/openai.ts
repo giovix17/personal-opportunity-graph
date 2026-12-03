@@ -100,12 +100,14 @@ function statusOf(error: unknown) {
 }
 
 function cooldownMs(error: unknown) {
+  const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  if (message.includes("free-models-per-day") || message.includes("free model requests per day")) return 24 * 60 * 60 * 1000;
   switch (statusOf(error)) {
     case "401":
     case "403": return 60 * 60 * 1000;
     case "402": return 60 * 60 * 1000;
     case "404": return 24 * 60 * 60 * 1000;
-    case "429": return 3 * 60 * 1000;
+    case "429": return 15 * 60 * 1000;
     case "503":
     case "529": return 45 * 1000;
     default: return 0;

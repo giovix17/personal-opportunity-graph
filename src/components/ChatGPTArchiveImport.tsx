@@ -102,16 +102,34 @@ export function ChatGPTArchiveImport() {
     setStatus("Elaborazione automatica della memoria in corso…");
     try {
       for (let round = 0; round < 40 && !stopAutomatic.current; round++) {
+        let indexingBlocked = false;
         for (let i = 0; i < 5 && !stopAutomatic.current; i++) {
           const indexResponse = await fetch("/api/import/chatgpt/index", { method: "POST" });
           const indexResult = await indexResponse.json();
-          if (!indexResponse.ok || indexResult.done || !indexResult.processed) break;
+          if (!indexResponse.ok) {
+            indexingBlocked = true;
+            setStatus(indexResult.error || "Indicizzazione sospesa: provider di embedding non disponibile. I dati sono conservati.");
+            break;
+          }
+          if (indexResult.done) break;
+          if (!indexResult.processed || ((indexResult.indexed || 0) === 0 && (indexResult.pending || 0) > 0)) {
+            indexingBlocked = true;
+            setStatus("Indicizzazione senza avanzamento: gli elementi in sospeso sono conservati. Riprenderà quando il provider sarà disponibile.");
+            break;
+          }
         }
+        if (indexingBlocked) break;
         let processedThisRound = 0;
         for (let i = 0; i < 10 && !stopAutomatic.current; i++) {
           const response = await fetch("/api/import/chatgpt/analyze", { method: "POST" });
           const result = await response.json();
-          if (!response.ok) throw new Error(result.error || "Estrazione automatica non riuscita.");
+          if (!response.ok) {
+            const message = result.error || "Estrazione automatica non riuscita.";
+            if (response.status === 429 || /free-models-per-day|quota gratuita|rate limit/i.test(message)) {
+              throw new Error("Quota gratuita AI esaurita. Ho fermato l'elaborazione per evitare altri tentativi inutili. Le informazioni già salvate sono al sicuro; riprendi quando sarà disponibile un altro provider o si rinnoverà la quota.");
+            }
+            throw new Error(message);
+          }
           processedThisRound += result.processed || 0;
           setStatus("Memoria in elaborazione: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nuovi elementi nell'ultimo lotto.");
           if (result.done || !result.processed) break;

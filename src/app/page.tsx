@@ -17,6 +17,7 @@ import { Market } from "@/components/Market";
 import { Insights } from "@/components/Insights";
 import { Settings } from "@/components/Settings";
 import { FocusTimer } from "@/components/FocusTimer";
+import { Nutrition } from "@/components/Nutrition";
 
 
 import { Thesis } from "@/components/Thesis";
@@ -27,7 +28,7 @@ const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.Gra
 
 const TITLES: Record<string, string> = {
   overview: "Panoramica", graph: "Mappa personale", creation: "Cattura e idee", work: "Progetti e pianificazione", growth: "Competenze e crescita",
-  opportunities: "Opportunità", knowledge: "Note e documenti", thesis: "Tesi e ricerca",
+  opportunities: "Opportunità", nutrition: "Alimentazione", knowledge: "Note e documenti", thesis: "Tesi e ricerca",
   market: "Analisi di Mercato", insights: "I tuoi Progressi", settings: "Impostazioni", chat: "Assistente AI",
 };
 
@@ -103,6 +104,7 @@ export default function Home() {
             {active === "growth" && <GrowthHub />}
             
             {active === "opportunities" && <Opportunities />}
+            {active === "nutrition" && <Nutrition />}
             
             
             {active === "knowledge" && <Knowledge />}
