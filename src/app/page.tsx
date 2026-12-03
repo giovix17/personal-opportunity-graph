@@ -21,7 +21,7 @@ import { FocusTimer } from "@/components/FocusTimer";
 
 import { Thesis } from "@/components/Thesis";
 import { Toaster } from "sonner";
-import { Search, Plus, FileText, Rocket, Network, Menu, Sparkles, X } from "lucide-react";
+import { Search, Plus, FileText, Rocket, Network, Menu } from "lucide-react";
 
 const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.GraphView), { ssr: false });
 
@@ -67,7 +67,7 @@ export default function Home() {
               {results && (
                 <div className="absolute top-12 right-0 w-80 rounded-lg border shadow-xl p-2 max-h-96 overflow-auto" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
                   {results.nodes?.map((n: any) => (<div key={n.id} onClick={() => {setActive('graph'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><Network size={14} className="text-indigo-400"/> {n.label}</div>))}
-                  {results.projects?.map((p: any) => (<div key={p.id} onClick={() => {setActive('projects'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><Rocket size={14} className="text-orange-400"/> {p.name}</div>))}
+                  {results.projects?.map((p: any) => (<div key={p.id} onClick={() => {setActive('work'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><Rocket size={14} className="text-orange-400"/> {p.name}</div>))}
                   {results.notes?.map((n: any) => (<div key={n.id} onClick={() => {setActive('knowledge'); setSearch('');}} className="flex items-center gap-2 p-2 hover:bg-black/10 rounded cursor-pointer text-sm"><FileText size={14} className="text-emerald-400"/> {n.title}</div>))}
                 </div>
               )}
@@ -83,6 +83,7 @@ export default function Home() {
             {active === "graph" && <GraphView />}
             {active === "creation" && <CreationHub />}
             {active === "work" && <WorkHub />}
+            {active === "growth" && <GrowthHub />}
             
             {active === "opportunities" && <Opportunities />}
             
