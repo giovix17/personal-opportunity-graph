@@ -14,11 +14,11 @@ export async function GET() {
       db.task.findMany({ where: { completed: false }, take: 200, select: { id: true, title: true, projectId: true } }),
     ]);
 
-    const counts = nodes.reduce<Record<string, number>>((acc, node) => {
+    const activeNodes = nodes.filter(node => node.confidence !== "REJECTED");
+    const counts = activeNodes.reduce<Record<string, number>>((acc, node) => {
       acc[node.type] = (acc[node.type] || 0) + 1;
       return acc;
     }, {});
-    const activeNodes = nodes.filter(node => node.confidence !== "REJECTED");
     const declared = activeNodes.filter(node => ["DECLARED", "VERIFIED", "MANUAL"].includes(node.confidence));
     const inferred = activeNodes.filter(node => !["DECLARED", "VERIFIED", "MANUAL"].includes(node.confidence));
     const skillGaps = skills
@@ -38,7 +38,7 @@ export async function GET() {
       profile: {
         completeness: Math.min(100, Math.round((activeNodes.length / 20) * 55 + (skills.length / 8) * 20 + (notes.length / 10) * 15 + (projects.length / 3) * 10)),
         counts,
-        totals: { nodes: nodes: activeNodes.length, declared: declared.length, inferred: inferred.length, connections: edges.length, skills: skills.length, activeProjects: projects.length, openOpportunities: opportunities.length, notes: notes.length, ideas: ideas.length, openTasks: tasks.length },
+        totals: { nodes: activeNodes.length, declared: declared.length, inferred: inferred.length, connections: edges.length, skills: skills.length, activeProjects: projects.length, openOpportunities: opportunities.length, notes: notes.length, ideas: ideas.length, openTasks: tasks.length },
         topInterests,
         skillGaps,
         activeProjects: projects.slice(0, 4).map(project => ({ id: project.id, name: project.name, status: project.status })),
