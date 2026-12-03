@@ -39,7 +39,8 @@ export function Projects() {
     
     try {
       const response = await fetch("/api/projects", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: draggableId, status: newStatus }) });
-      if (!response.ok) throw new Error();
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Non è stato possibile aggiornare il progetto.");
       toast.success("Stato progetto aggiornato.");
     } catch {
       setItems(prev => prev.map(p => p.id === draggableId ? { ...p, status: result.source.droppableId } : p));
