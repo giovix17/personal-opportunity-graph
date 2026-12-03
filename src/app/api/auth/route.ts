@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createAuthToken } from "@/lib/auth";
 
 export async function POST(req: Request) {
   const secret = process.env.APP_SECRET;
@@ -14,8 +15,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Password errata" }, { status: 401 });
     }
 
+    const token = await createAuthToken(secret);
     const response = NextResponse.json({ success: true });
-    response.cookies.set("pog_auth", secret, {
+    response.cookies.set("pog_auth", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
