@@ -292,3 +292,30 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .section-description { max-width:100%; }
   .workspace-tabs-rich .workspace-tab { font-size:11px; }
 }
+
+
+/* Final responsive polish for graph, thesis editor and assistant workspaces */
+.thesis-layout { display:grid; grid-template-columns:minmax(220px,260px) minmax(0,1fr) minmax(250px,290px); align-items:stretch; gap:16px; min-height:650px; }
+.thesis-layout > * { min-width:0; min-height:0; }
+.thesis-layout textarea { min-height:560px; resize:vertical; background:var(--card); color:var(--text); font-family:Georgia,"Times New Roman",serif; font-size:15px; line-height:1.85; }
+.thesis-layout .glass-panel { border-radius:18px; }
+.chat-workspace { min-height:calc(100dvh - 230px); max-width:1100px; width:100%; margin-inline:auto; }
+.chat-workspace > :nth-child(2) { min-height:56vh; }
+.graph-canvas { background:var(--card); }
+.graph-canvas .react-flow__controls button { background:var(--card); color:var(--text); border-color:var(--border); fill:var(--text); }
+.graph-canvas .react-flow__minimap { background:var(--surface-soft); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+@media(max-width:1100px) {
+  .thesis-layout { grid-template-columns:minmax(190px,230px) minmax(0,1fr); }
+  .thesis-layout > :last-child { grid-column:1/-1; }
+  .thesis-layout textarea { min-height:420px; }
+}
+@media(max-width:680px) {
+  .thesis-layout { display:flex; flex-direction:column; min-height:0; }
+  .thesis-layout > :first-child { width:100%; max-height:260px; }
+  .thesis-layout > :last-child { width:100%; }
+  .thesis-layout textarea { min-height:360px; padding:16px; }
+  .chat-workspace { min-height:calc(100dvh - 190px); }
+  .chat-workspace > :first-child { flex-wrap:wrap; }
+  .chat-workspace > :first-child select { flex:1; min-width:150px; }
+  .graph-canvas { min-height:460px!important; height:62vh!important; }
+}
