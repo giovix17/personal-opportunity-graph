@@ -48,7 +48,11 @@ export async function POST() {
       SELECT COUNT(*)::bigint AS count FROM "Note"
       WHERE tags LIKE '%#chatgpt-archive%' AND embedding IS NULL
     `;
-    return NextResponse.json({ processed: rows.length, indexed, failed, pending: Number(pending[0]?.count || 0), done: Number(pending[0]?.count || 0) === 0 });
+    const pendingCount = Number(pending[0]?.count || 0);
+    if (pendingCount > 0 && indexed === 0) {
+      return NextResponse.json({ error: failed > 0 ? "Nessun elemento indicizzato: il provider di embedding non è disponibile o ha raggiunto il limite gratuito. I dati sono conservati; riprova più tardi." : "Restano elementi da indicizzare ma il lotto non ne ha elaborati.", processed: rows.length, indexed, failed, pending: pendingCount, done: false }, { status: 503 });
+    }
+    return NextResponse.json({ processed: rows.length, indexed, failed, pending: pendingCount, done: pendingCount === 0 });
   } catch (error) {
     console.error("ChatGPT archive indexing failed:", error);
     return NextResponse.json({ error: "Indicizzazione non riuscita. Puoi riprovare senza duplicare i dati." }, { status: 500 });

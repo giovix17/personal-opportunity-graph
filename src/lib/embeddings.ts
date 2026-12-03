@@ -4,7 +4,9 @@ const openAIClient = process.env.OPENAI_API_KEY && process.env.ALLOW_PAID_AI_FAL
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
 const geminiKey = process.env.GEMINI_API_KEY;
+const openRouterKey = process.env.OPENROUTER_API_KEY;
 const EMBEDDING_DIMENSIONS = 1536;
+const OPENROUTER_FREE_EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b:free";
 
 export async function getEmbedding(input: string): Promise<number[]> {
   const text = input.trim().slice(0, 12000);
@@ -31,6 +33,27 @@ export async function getEmbedding(input: string): Promise<number[]> {
       throw new Error("Dimensione embedding Gemini non valida.");
     } catch (error) {
       console.error("Gemini embeddings unavailable; trying OpenAI fallback.", error);
+      if (!openAIClient) throw error;
+    }
+  }
+
+  // OpenRouter free multilingual embeddings; truncate the supported 2048-dim output
+  // to the existing vector(1536) schema, consistently for documents and queries.
+  if (openRouterKey) {
+    try {
+      const response = await fetch("https://openrouter.ai/api/v1/embeddings", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${openRouterKey}`, "Content-Type": "application/json", "HTTP-Referer": process.env.APP_URL || "https://personal-opportunity-graph.vercel.app", "X-Title": "Personal Opportunity Graph" },
+        body: JSON.stringify({ model: OPENROUTER_FREE_EMBEDDING_MODEL, input: text, encoding_format: "float" }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) throw new Error(`OpenRouter embeddings unavailable (HTTP ${response.status}).`);
+      const result = await response.json();
+      const values = result.data?.[0]?.embedding;
+      if (!Array.isArray(values) || values.length < EMBEDDING_DIMENSIONS || values.some((value: unknown) => typeof value !== "number" || !Number.isFinite(value))) throw new Error("OpenRouter returned an invalid embedding.");
+      return values.slice(0, EMBEDDING_DIMENSIONS);
+    } catch (error) {
+      console.error("OpenRouter free embeddings unavailable.", error);
       if (!openAIClient) throw error;
     }
   }

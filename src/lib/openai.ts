@@ -141,7 +141,11 @@ async function createCompletion(params: ChatParams): Promise<any> {
       const cooldownUntil = providerCooldowns.get(key) || 0;
       if (cooldownUntil > Date.now()) continue;
       try {
-        return await provider.client.chat.completions.create({ ...params, model } as ChatParams);
+        const response = await provider.client.chat.completions.create({ ...params, model } as ChatParams);
+        const content = (response as any)?.choices?.[0]?.message?.content;
+        const nonEmpty = typeof content === "string" ? content.trim().length > 0 : Array.isArray(content) && content.some((part: any) => typeof part?.text === "string" && part.text.trim().length > 0);
+        if (!nonEmpty) throw new Error(`Provider ${provider.name} returned an empty completion.`);
+        return response;
       } catch (error) {
         lastError = error;
         const cooldown = cooldownMs(error);

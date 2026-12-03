@@ -142,8 +142,9 @@ export function ChatGPTArchiveImport() {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Indicizzazione non riuscita.");
         totalIndexed += result.indexed || 0;
-        setIndexStats(current => ({ total: current.total || result.indexed + result.pending, indexed: (current.indexed || 0) + (result.indexed || 0), pending: result.pending || 0 }));
-        if (result.done || !result.processed) break;
+        setIndexStats(current => ({ total: current.total || (result.indexed || 0) + (result.pending || 0), indexed: (current.indexed || 0) + (result.indexed || 0), pending: result.pending ?? current.pending }));
+        if (result.done) break;
+        if (!result.processed || ((result.indexed || 0) === 0 && (result.pending || 0) > 0)) throw new Error(result.error || "Indicizzazione senza avanzamento: i dati sono conservati, riprova più tardi.");
       }
       await refreshIndexStats();
       toast.success(totalIndexed ? `Indicizzate ${totalIndexed} conversazioni/parti.` : "L'indice semantico è già aggiornato.");
