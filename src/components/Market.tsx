@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Target, TrendingUp, AlertTriangle, Crosshair } from "lucide-react";
+import { Target, TrendingUp, AlertTriangle, Crosshair, BarChart3 } from "lucide-react";
+import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "sonner";
 
 export function Market() {
@@ -18,7 +19,9 @@ export function Market() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="workspace-page animate-enter">
+      <SectionHeader eyebrow="Ricerca e validazione" title="Analisi di mercato" description="Esamina un'idea dal punto di vista del cliente, del contesto competitivo e dei principali rischi." icon={<BarChart3 size={20}/>}/>
+      <div className="flex flex-col gap-5">
       <div className="p-6 rounded-xl border shadow-sm" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
         <h2 className="font-bold mb-4 flex items-center gap-2"><Target className="text-indigo-500"/> Analisi di Mercato</h2>
         <div className="flex gap-2">
@@ -51,6 +54,7 @@ export function Market() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
