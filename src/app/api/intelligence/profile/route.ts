@@ -26,7 +26,7 @@ export async function GET() {
       .map(skill => ({ id: skill.id, name: skill.name, category: skill.category, currentLevel: skill.currentLevel, targetLevel: skill.targetLevel, gap: skill.targetLevel - skill.currentLevel }))
       .sort((a, b) => b.gap - a.gap)
       .slice(0, 5);
-    const topInterests = activeNodes.filter(node => ["INTEREST", "CURIOSITY", "KNOWLEDGE"].includes(node.type)).slice(0, 8)
+    const topInterests = activeNodes.filter(node => ["INTEREST", "CURIOSITY", "KNOWLEDGE"].includes(node.type) && ["DECLARED", "VERIFIED", "MANUAL"].includes(node.confidence)).slice(0, 8)
       .map(node => ({ id: node.id, type: node.type, label: node.label, confidence: node.confidence, source: node.source }));
     const recentActivity = [
       ...notes.slice(0, 5).map(note => ({ type: "note", title: note.title, createdAt: note.createdAt })),
