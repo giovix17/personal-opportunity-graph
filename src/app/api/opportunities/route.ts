@@ -29,7 +29,30 @@ const responseSchema = z.object({
 export async function GET() {
   try {
     const items = await db.opportunity.findMany({ orderBy: [{ weightedScore: "desc" }, { updatedAt: "desc" }] });
-    return NextResponse.json({ items });
+    const linkedIds = [...new Set(items.flatMap(item => {
+      try {
+        const ids = JSON.parse(item.linkedNodeIds || "[]");
+        return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+      } catch {
+        return [];
+      }
+    }))];
+    const trustedNodes = linkedIds.length ? await db.graphNode.findMany({
+      where: { id: { in: linkedIds }, confidence: { in: ["DECLARED", "VERIFIED", "MANUAL"] } },
+      select: { id: true, label: true, type: true, confidence: true },
+    }) : [];
+    const nodesById = new Map(trustedNodes.map(node => [node.id, node]));
+    const enrichedItems = items.map(item => {
+      let ids: string[] = [];
+      try {
+        const parsed = JSON.parse(item.linkedNodeIds || "[]");
+        ids = Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+      } catch {
+        ids = [];
+      }
+      return { ...item, linkedSignals: ids.map(id => nodesById.get(id)).filter(Boolean) };
+    });
+    return NextResponse.json({ items: enrichedItems });
   } catch (error) {
     console.error("Opportunities load failed:", error);
     return NextResponse.json({ error: "Opportunità temporaneamente non disponibili.", items: [] }, { status: 500 });
