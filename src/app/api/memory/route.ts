@@ -7,13 +7,17 @@ const decisionSchema = z.object({
   decision: z.enum(["confirm", "reject"]),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const offsetValue = Number(searchParams.get("offset") || 0);
+    const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(1000, Math.floor(offsetValue))) : 0;
     const [items, total] = await Promise.all([
       db.graphNode.findMany({
         where: { confidence: "HYPOTHESIS" },
         orderBy: { updatedAt: "desc" },
-        take: 40,
+        skip: offset,
+        take: 6,
         select: { id: true, type: true, label: true, description: true, source: true, confidence: true, createdAt: true, updatedAt: true },
       }),
       db.graphNode.count({ where: { confidence: "HYPOTHESIS" } }),
