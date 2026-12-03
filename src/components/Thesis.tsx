@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BookOpen, Plus, Sparkles, Wand2, Search, AlertCircle, Save, Trash2 } from "lucide-react";
+import { BookOpen, Plus, Sparkles, Wand2, Search, AlertCircle, Save, Trash2, GraduationCap } from "lucide-react";
+import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "sonner";
 
 export function Thesis() {
@@ -9,20 +10,34 @@ export function Thesis() {
   const [aiResult, setAiResult] = useState("");
   const [busyAI, setBusyAI] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const load = () => fetch("/api/thesis").then(r => r.json()).then(d => setSections(d.items || []));
   useEffect(() => { load(); }, []);
 
   const addSection = async () => {
-    if (!newTitle) return;
-    await fetch("/api/thesis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: newTitle, order: sections.length }) });
-    setNewTitle(""); load();
+    if (!newTitle.trim() || adding) return;
+    setAdding(true);
+    try {
+      const response = await fetch("/api/thesis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: newTitle.trim(), order: sections.length }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Creazione non riuscita");
+      setNewTitle(""); await load(); toast.success("Sezione aggiunta.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante la creazione."); }
+    finally { setAdding(false); }
   };
 
   const saveContent = async () => {
-    if (!activeSection) return;
-    await fetch("/api/thesis", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: activeSection.id, content: activeSection.content }) });
-    toast.success("Testo salvato!"); load();
+    if (!activeSection || saving) return;
+    setSaving(true);
+    try {
+      const response = await fetch("/api/thesis", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: activeSection.id, content: activeSection.content }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Salvataggio non riuscito");
+      toast.success("Testo salvato."); await load();
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante il salvataggio."); }
+    finally { setSaving(false); }
   };
 
   const deleteSection = async (id: string, e: any) => {
@@ -36,21 +51,26 @@ export function Thesis() {
   const runAI = async (action: string) => {
     if (!activeSection) return toast.error("Seleziona un paragrafo prima.");
     setBusyAI(true); setAiResult("");
-    const r = await fetch("/api/thesis/assist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: activeSection.content, action, context: activeSection.title }) });
-    const d = await r.json();
-    if (d.error) toast.error(d.error); else setAiResult(d.result);
-    setBusyAI(false);
+    try {
+      const r = await fetch("/api/thesis/assist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: activeSection.content, action, context: activeSection.title }) });
+      const d = await r.json();
+      if (!r.ok || d.error) throw new Error(d.error || "Analisi non riuscita.");
+      setAiResult(d.result);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nell’assistenza AI."); }
+    finally { setBusyAI(false); }
   };
 
   return (
-    <div className="thesis-layout animate-enter">
+    <div className="workspace-page animate-enter">
+      <SectionHeader eyebrow="Ricerca e scrittura" title="Tesi e ricerca" description="Organizza i capitoli, lavora sul testo e usa l’assistente come supporto critico. Le proposte AI restano bozze da verificare, non fonti accademiche." icon={<GraduationCap size={20}/>}/>
+      <div className="thesis-layout">
       
       {/* SIDEBAR CAPITOLI */}
       <div className="w-72 flex flex-col gap-3 glass-panel rounded-xl border p-4" style={{ borderColor: "var(--border)" }}>
         <h2 className="font-bold flex items-center gap-2"><BookOpen size={18} className="text-indigo-500"/> Struttura Tesi</h2>
         <div className="flex gap-2">
           <input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Es. 1.1 SD-Logic" className="flex-1 px-3 py-1.5 rounded-lg border outline-none text-xs" style={{ background: "var(--bg)", borderColor: "var(--border)" }} />
-          <button onClick={addSection} className="p-1.5 rounded-lg text-white" style={{ background: "var(--accent)" }}><Plus size={16}/></button>
+          <button onClick={addSection} disabled={adding || !newTitle.trim()} aria-label="Aggiungi sezione" className="p-2 rounded-lg text-white disabled:opacity-50" style={{ background: "var(--accent)" }}><Plus size={16}/></button>
         </div>
         <div className="flex-1 overflow-auto space-y-1 mt-2">
           {sections.map(s => (
@@ -68,7 +88,7 @@ export function Thesis() {
           <>
             <div className="flex justify-between items-center px-2">
               <h2 className="text-lg font-bold">{activeSection.title}</h2>
-              <button onClick={saveContent} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white shadow-sm" style={{ background: "var(--accent)" }}><Save size={16}/> Salva Testo</button>
+              <button onClick={saveContent} disabled={saving} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white shadow-sm disabled:opacity-50" style={{ background: "var(--accent)" }}><Save size={16}/> {saving ? "Salvataggio…" : "Salva testo"}</button>
             </div>
             <textarea 
               value={activeSection.content} 
@@ -100,6 +120,7 @@ export function Thesis() {
         </div>
       </div>
 
+      </div>
     </div>
   );
 }

@@ -15,15 +15,15 @@ const GROUPS = [
     { id: "work", label: "Progetti e pianificazione", icon: FolderKanban },
   ]},
   { id: "wellbeing", label: "Benessere", icon: Utensils, items: [
-    { id: "nutrition", label: "Alimentazione", icon: Utensils },
+    { id: "nutrition", label: "Diario alimentare", icon: Utensils },
   ]},
   { id: "growth", label: "Sviluppo e apprendimento", icon: GraduationCap, items: [
-    { id: "growth", label: "Competenze e apprendimento", icon: GraduationCap },
+    { id: "growth", label: "Competenze e percorsi", icon: GraduationCap },
     { id: "thesis", label: "Tesi e ricerca", icon: PenTool },
   ]},
   { id: "explore", label: "Analisi e conoscenza", icon: Compass, items: [
     { id: "graph", label: "Mappa personale", icon: Network },
-    { id: "knowledge", label: "Note e documenti", icon: BookOpen },
+    { id: "knowledge", label: "Conoscenza e note", icon: BookOpen },
     { id: "market", label: "Analisi di mercato", icon: TrendingUp },
     { id: "insights", label: "Progressi e insight", icon: Sparkles },
     { id: "chat", label: "Assistente AI", icon: MessageSquare },
@@ -67,7 +67,7 @@ export function Sidebar({ active, onChange, isOpen, onClose }: {
               </div>
               <div className="min-w-0">
                 <div className="text-[13px] font-bold tracking-tight truncate">Personal Intelligence</div>
-                <div className="text-[10px] uppercase tracking-[.18em] mt-0.5" style={{ color: "var(--text-muted)" }}>Personal intelligence</div>
+                <div className="text-[10px] uppercase tracking-[.18em] mt-0.5" style={{ color: "var(--text-muted)" }}>Il tuo spazio di lavoro</div>
               </div>
             </div>
             <button onClick={onClose} aria-label="Chiudi menu" className="md:hidden p-2 rounded-lg hover:bg-white/5" style={{ color: "var(--text-muted)" }}><X size={18}/></button>
