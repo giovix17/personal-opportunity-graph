@@ -43,7 +43,7 @@ export function ProfileReadiness() {
         <div className="flex items-baseline gap-1"><strong className="text-3xl tracking-tight tabular-nums">{data.score}</strong><span className="text-xs" style={{ color: "var(--text-muted)" }}>/100</span></div>
       </div>
       <div className="mt-4 h-2 overflow-hidden rounded-full" style={{ background: "var(--surface-soft)" }}><div className="h-full rounded-full transition-all" style={{ width: data.score + "%", background: "linear-gradient(90deg, var(--accent), #22d3ee)" }}/></div>
-      <div className="mt-2 flex items-center justify-between text-[10px]" style={{ color: "var(--text-muted)" }}><span>{data.level}</span><span>Calcolato sui dati confermati, senza chiamate AI</span></div>
+      <div className="mt-2 flex items-center justify-between text-[10px]" style={{ color: "var(--text-muted)" }}><span>{data.level}</span><span>Dati aggiornati · nessuna chiamata AI</span></div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {data.dimensions.map(item => <div key={item.id} className="rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--surface-soft)" }}>
           <div className="flex items-center justify-between gap-2"><span className="text-[11px] font-semibold">{item.label}</span>{item.value >= 80 ? <CheckCircle2 size={13} className="shrink-0 text-emerald-500"/> : <CircleDashed size={13} className="shrink-0" style={{ color: "var(--text-muted)" }}/>}</div>
