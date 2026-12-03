@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { Bot, User, Trash2, Mic, MicOff, Volume2, Square } from "lucide-react";
+import { Bot, User, Trash2, Mic, MicOff, Volume2, Square, MessageSquare } from "lucide-react";
+import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "sonner";
 
 type Msg = { id?: string; role: "user" | "assistant"; content: string };
@@ -108,7 +109,9 @@ export function Chat() {
   };
 
   return (
-    <div className="chat-workspace flex flex-col gap-4 animate-enter">
+    <div className="workspace-page animate-enter">
+      <SectionHeader eyebrow="Supporto intelligente" title="Assistente AI" description="Un interlocutore per ragionare, organizzare il lavoro e sviluppare idee. Verifica sempre le informazioni e le fonti prima di usarle in decisioni importanti." icon={<MessageSquare size={20}/>}/>
+      <div className="chat-workspace flex flex-col gap-4">
       <div className="flex items-center gap-3 p-3 rounded-xl border glass-panel" style={{ borderColor: "var(--border)" }}>
         <span className="text-sm font-medium">Modalità:</span>
         <select value={mode} onChange={e => setMode(e.target.value)} className="px-3 py-1.5 rounded-lg text-sm border outline-none" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>
@@ -158,6 +161,7 @@ export function Chat() {
         </button>
         <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === "Enter" && !e.shiftKey && !busy && send()} maxLength={6000} placeholder="Scrivi o detta un messaggio…" aria-label="Messaggio" className="min-w-0 flex-1 px-4 py-3 rounded-xl text-sm border outline-none" style={{ background: "var(--card)", borderColor: "var(--border)" }} />
         <button onClick={send} disabled={busy || !input.trim()} className="px-5 py-3 rounded-xl text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>{busy ? "…" : "Invia"}</button>
+      </div>
       </div>
     </div>
   );
