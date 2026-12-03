@@ -89,7 +89,7 @@ export function Projects() {
   return (
     <div className="h-full animate-enter">
       <DragDropContext onDragEnd={onDragEnd}>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 h-full items-start">
+        <div className="project-board-grid grid grid-cols-1 md:grid-cols-4 gap-4 h-full items-start">
           {COLUMNS.map(col => {
             const Icon = col.icon;
             const colProjects = items.filter(p => p.status === col.id || (col.id === "IDEA" && !COLUMNS.find(c => c.id === p.status)));
