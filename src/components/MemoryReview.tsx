@@ -22,20 +22,37 @@ const typeLabels: Record<string, string> = {
 export function MemoryReview() {
   const [items, setItems] = useState<MemoryItem[]>([]);
   const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch("/api/memory", { cache: "no-store" });
+      const response = await fetch("/api/memory?offset=0", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Memoria non disponibile.");
       setItems(data.items || []);
       setTotal(data.total || 0);
+      setHasMore(Boolean(data.hasMore));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Errore nel caricamento della memoria.");
     } finally { setLoading(false); }
   }, []);
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const response = await fetch(`/api/memory?offset=${items.length}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Altre informazioni non disponibili.");
+      setItems(current => [...current, ...(data.items || [])]);
+      setHasMore(Boolean(data.hasMore));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore nel caricamento della memoria.");
+    } finally { setLoadingMore(false); }
+  };
 
   useEffect(() => { void load(); }, [load]);
 
@@ -80,7 +97,7 @@ export function MemoryReview() {
         <div className="mt-4 flex items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}><Clock3 size={14}/> Caricamento delle informazioni da verificare…</div>
       ) : items.length ? (
         <div className="mt-4 space-y-3">
-          {items.slice(0, 6).map(item => {
+          {items.map(item => {
             const sourceLabel = item.source?.startsWith("chatgpt-archive:") ? "Archivio ChatGPT" : item.source?.startsWith("ai:") ? "Suggerimento AI" : "Origine non specificata";
             const evidence = item.description?.split("\n").find(line => line.toLowerCase().includes("evidenza user:"));
             return (
@@ -98,7 +115,7 @@ export function MemoryReview() {
               </article>
             );
           })}
-          {total > 6 && <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>Mostrate le prime 6 informazioni su {total}. Le altre restano in attesa di revisione.</p>}
+          {hasMore && <button onClick={loadMore} disabled={loadingMore} className="w-full rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-50" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>{loadingMore ? "Caricamento…" : `Mostra altre informazioni · ${Math.max(0, total - items.length)} rimanenti`}</button>}
         </div>
       ) : (
         <div className="mt-4 flex items-center gap-2 rounded-xl p-3 text-xs" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>
