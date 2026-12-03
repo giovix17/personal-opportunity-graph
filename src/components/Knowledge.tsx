@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Plus, FileText, Search, Sparkles, Tag } from "lucide-react";
+import { Plus, FileText, Search, Sparkles, Tag, Archive, BrainCircuit } from "lucide-react";
 import { toast } from "sonner";
 
 export function Knowledge() {
@@ -8,21 +8,35 @@ export function Knowledge() {
   const [title, setTitle] = useState(""); const [content, setContent] = useState("");
   const [searchQuery, setSearchQuery] = useState(""); const [searchResults, setSearchResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [scope, setScope] = useState<"personal" | "archive" | "insights">("personal");
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [searchMode, setSearchMode] = useState<"semantic" | "keyword" | null>(null);
 
-  const load = async () => {
+  const load = async (nextScope = scope) => {
     try {
-      const response = await fetch("/api/notes", { cache: "no-store" });
+      const response = await fetch(`/api/notes?scope=${nextScope}&offset=0`, { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Note non disponibili.");
       setNotes(data.items || []);
+      setTotal(data.total || 0);
+      setHasMore(Boolean(data.hasMore));
       setSearchResults([]);
       setHasSearched(false);
       setSearchMode(null);
     } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nel caricamento delle note."); }
   };
   useEffect(() => { load(); }, []);
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try { const response = await fetch(`/api/notes?scope=${scope}&offset=${notes.length}`, { cache: "no-store" }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Altri contenuti non disponibili."); setNotes(current => [...current, ...(data.items || [])]); setHasMore(Boolean(data.hasMore)); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Errore nel caricamento."); } finally { setLoadingMore(false); }
+  };
+  const changeScope = (next: "personal" | "archive" | "insights") => { setScope(next); setSearchQuery(""); setHasSearched(false); setSearchResults([]); void load(next); };
 
   const save = async () => {
     if (!title.trim() || !content.trim()) return toast.error("Titolo e contenuto obbligatori.");
@@ -42,7 +56,7 @@ export function Knowledge() {
     if (!searchQuery.trim()) return load();
     setLoading(true);
     try {
-      const r = await fetch("/api/notes/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: searchQuery }) });
+      const r = await fetch("/api/notes/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: searchQuery, scope }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Ricerca non riuscita.");
       setSearchResults(d.results || []);
@@ -64,6 +78,12 @@ export function Knowledge() {
       </div>
       
       <div className="md:col-span-2 flex flex-col gap-4">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Categorie della conoscenza">
+          <button role="tab" aria-selected={scope === "personal"} onClick={() => changeScope("personal")} className="px-3 py-2 rounded-lg text-xs font-semibold border" style={{ borderColor: scope === "personal" ? "var(--accent)" : "var(--border)", color: scope === "personal" ? "var(--accent)" : "var(--text-muted)" }}><FileText size={14} className="inline mr-1.5"/>Note personali</button>
+          <button role="tab" aria-selected={scope === "archive"} onClick={() => changeScope("archive")} className="px-3 py-2 rounded-lg text-xs font-semibold border" style={{ borderColor: scope === "archive" ? "var(--accent)" : "var(--border)", color: scope === "archive" ? "var(--accent)" : "var(--text-muted)" }}><Archive size={14} className="inline mr-1.5"/>Archivio ChatGPT</button>
+          <button role="tab" aria-selected={scope === "insights"} onClick={() => changeScope("insights")} className="px-3 py-2 rounded-lg text-xs font-semibold border" style={{ borderColor: scope === "insights" ? "var(--accent)" : "var(--border)", color: scope === "insights" ? "var(--accent)" : "var(--text-muted)" }}><BrainCircuit size={14} className="inline mr-1.5"/>Estrazioni AI</button>
+        </div>
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{scope === "personal" ? "Note create e curate da te, separate dalle conversazioni importate." : scope === "archive" ? "Trascrizioni originali consultabili e ricercabili, senza confonderle con il tuo profilo personale." : "Sintesi generate dall’AI: interpretazioni derivate, da considerare con cautela."} · {total} elementi</p>
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-3 text-zinc-500" />
@@ -83,6 +103,7 @@ export function Knowledge() {
             {n.score && <div className="mt-2 text-xs font-mono text-emerald-500">Rilevanza Semantica: {(n.score * 100).toFixed(1)}%</div>}
           </div>
         ))}
+        {!hasSearched && hasMore && <button onClick={loadMore} disabled={loadingMore} className="w-full rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-50" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>{loadingMore ? "Caricamento…" : `Carica altri elementi · ${Math.max(0,total-notes.length)} rimanenti`}</button>}
         {displayNotes.length === 0 && <div className="text-sm text-center py-10" style={{ color: "var(--text-muted)" }}>{hasSearched ? "Nessuna nota corrisponde alla ricerca." : "Ancora nessuna nota. Cattura un'idea o un'informazione da ritrovare in futuro."}</div>}
       </div>
     </div>
