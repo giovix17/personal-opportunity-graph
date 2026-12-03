@@ -146,3 +146,48 @@ button:disabled { cursor:not-allowed; }
 .search-result:hover,.search-result:focus-visible { background:var(--surface-soft); }
 @media(max-width:640px) { .workspace-tabs { display:grid; width:100%; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); } .workspace-tab { min-width:0; padding-inline:9px; font-size:12px; } .workspace-tab span { overflow:hidden; text-overflow:ellipsis; } .app-topbar { padding-inline:13px !important; } .search-results { max-height:min(60vh,420px); overflow-y:auto; } }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+
+
+/* Phase 1 — finish responsive polish across every workspace */
+.glass-panel {
+  background: color-mix(in srgb,var(--card) 94%,transparent);
+  border-color: var(--border);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+input:not([type="checkbox"]):not([type="radio"]),textarea,select {
+  color:var(--text);
+  border-color:var(--border);
+  border-radius:var(--radius-control,13px);
+}
+input::placeholder,textarea::placeholder { color:var(--text-muted); opacity:.72; }
+input:focus-visible,textarea:focus-visible,select:focus-visible {
+  border-color:color-mix(in srgb,var(--accent) 58%,var(--border));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent);
+}
+button { transition:filter 150ms ease,transform 150ms ease,border-color 150ms ease,background 150ms ease; }
+button:not(:disabled):active { transform:translateY(1px); }
+button:disabled { opacity:.58; }
+.thesis-layout { display:grid; grid-template-columns:minmax(210px,260px) minmax(0,1fr) minmax(250px,290px); gap:16px; min-height:560px; }
+.thesis-layout > * { min-width:0; }
+.project-board { overflow-x:auto; overscroll-behavior-x:contain; padding-bottom:8px; }
+.project-board-grid { min-width:760px; }
+.chat-workspace { min-height:420px; height:calc(100dvh - 190px); }
+@media(max-width:1100px) {
+  .thesis-layout { grid-template-columns:minmax(190px,230px) minmax(0,1fr); }
+  .thesis-layout > :last-child { grid-column:1 / -1; }
+}
+@media(max-width:700px) {
+  .thesis-layout { display:flex; flex-direction:column; min-height:0; }
+  .thesis-layout > :first-child { width:100%; max-height:220px; }
+  .thesis-layout > :last-child { width:100%; }
+  .thesis-layout textarea { min-height:48vh; }
+  .chat-workspace { height:calc(100dvh - 178px); min-height:360px; }
+}
+@media(max-width:520px) {
+  .glass-panel { border-radius:17px; }
+  .project-board-grid { min-width:700px; }
+  .app-content { padding-inline:12px; }
+  .chat-workspace { height:calc(100dvh - 165px); }
+}
