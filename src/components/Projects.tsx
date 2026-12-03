@@ -15,7 +15,7 @@ export function Projects() {
   const [items, setItems] = useState<any[]>([]);
   const [activeProject, setActiveProject] = useState<any>(null);
   const [tasks, setTasks] = useState<any[]>([]);
-  const [newTask, setNewTask] = useState("");
+  const [newTask, setNewTask] = useState("");\n  const [planBusy, setPlanBusy] = useState(false);
   const [smartContext, setSmartContext] = useState<any>({ nodes: [], notes: [] });
 
   const load = async () => {
@@ -64,7 +64,7 @@ export function Projects() {
     }
   };
 
-  const addTask = async () => {
+  const generateExecutionPlan = async () => {\n    if (!activeProject || planBusy) return;\n    setPlanBusy(true);\n    try {\n      const response = await fetch("/api/projects/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeProject.id }) });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Piano non disponibile.");\n      let previous: any = {};\n      try { previous = JSON.parse(activeProject.blueprint || "{}"); } catch {}\n      setActiveProject({ ...activeProject, blueprint: JSON.stringify({ ...previous, ...data.plan }) });\n      setTasks(data.tasks || []);\n      toast.success(`Piano operativo creato: ${data.tasksAdded || 0} nuove attività.`);\n    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nella generazione del piano."); }\n    finally { setPlanBusy(false); }\n  };\n\n  const addTask = async () => {
     if (!newTask.trim() || !activeProject) return;
     try {
       const response = await fetch("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeProject.id, title: newTask }) });
@@ -142,6 +142,16 @@ export function Projects() {
                 })()}
               </div>
             )}
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4" style={{ borderColor: "var(--border)", background: "var(--surface-soft)" }}>
+              <div><div className="text-sm font-semibold">Piano operativo intelligente</div><p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Milestone, piano settimanale, rischi e prima azione concreta.</p></div>
+              <button onClick={generateExecutionPlan} disabled={planBusy} className="rounded-lg px-4 py-2 text-xs font-semibold text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>{planBusy ? "Elaborazione…" : "Genera / aggiorna piano"}</button>
+            </div>
+            {(() => { try { const plan = JSON.parse(activeProject.blueprint || "{}"); return plan.weeklyPlan?.length ? <div className="mb-5 rounded-xl border p-4" style={{ borderColor: "var(--border)" }}>
+              <div className="flex items-center justify-between gap-3 mb-3"><h3 className="text-sm font-semibold">Roadmap di esecuzione</h3><span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{plan.weeklyPlan.length} fasi temporali</span></div>
+              <div className="grid gap-2 md:grid-cols-2">{plan.weeklyPlan.map((week: any, index: number) => <div key={index} className="rounded-lg p-3" style={{ background: "var(--surface-soft)" }}><div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>Settimana {week.week}</div><div className="mt-1 text-xs font-semibold">{week.focus}</div><ul className="mt-2 list-disc pl-4 text-xs space-y-1" style={{ color: "var(--text-muted)" }}>{week.deliverables?.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></div>)}</div>
+              {plan.firstAction && <div className="mt-3 rounded-lg border p-3 text-xs" style={{ borderColor: "var(--border)" }}><strong>Inizia da qui:</strong> {plan.firstAction}</div>}
+              {!!plan.definitionOfDone?.length && <div className="mt-3"><div className="text-xs font-semibold mb-1">Criteri di completamento</div><ul className="list-disc pl-4 text-xs space-y-1" style={{ color: "var(--text-muted)" }}>{plan.definitionOfDone.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></div>}
+            </div> : null; } catch { return null; } })()}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <h3 className="font-semibold text-sm mb-3">Task del Progetto</h3>
