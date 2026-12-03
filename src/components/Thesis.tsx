@@ -43,7 +43,7 @@ export function Thesis() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] gap-4 animate-enter">
+    <div className="thesis-layout animate-enter">
       
       {/* SIDEBAR CAPITOLI */}
       <div className="w-72 flex flex-col gap-3 glass-panel rounded-xl border p-4" style={{ borderColor: "var(--border)" }}>
