@@ -191,3 +191,15 @@ button:disabled { opacity:.58; }
   .app-content { padding-inline:12px; }
   .chat-workspace { height:calc(100dvh - 165px); }
 }
+
+/* Phase 2 — trusted personal memory review */
+.memory-review-card { padding:20px; border:1px solid var(--border); border-radius:22px; background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 5%,var(--card)),var(--card) 58%); }
+.memory-review-icon { display:flex; width:40px; height:40px; flex:0 0 40px; align-items:center; justify-content:center; border-radius:14px; color:var(--accent); background:color-mix(in srgb,var(--accent) 13%,transparent); }
+.memory-review-count { display:inline-flex; min-width:22px; height:22px; align-items:center; justify-content:center; padding:0 6px; border-radius:999px; background:color-mix(in srgb,var(--accent) 13%,transparent); color:var(--accent); font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; }
+.memory-review-refresh { display:flex; width:34px; height:34px; align-items:center; justify-content:center; flex:0 0 34px; border:1px solid var(--border); border-radius:11px; color:var(--text-muted); }
+.memory-review-item { padding:14px; border:1px solid var(--border); border-radius:15px; background:color-mix(in srgb,var(--bg) 62%,transparent); }
+.memory-review-type { padding:3px 8px; border-radius:999px; background:var(--surface-soft); color:var(--text-muted); font-size:10px; font-weight:650; }
+.memory-review-confirm,.memory-review-reject { display:inline-flex; min-height:34px; align-items:center; justify-content:center; gap:6px; padding:0 11px; border:1px solid var(--border); border-radius:10px; font-size:11px; font-weight:650; transition:background 150ms,opacity 150ms; }
+.memory-review-confirm { color:#10b981; background:color-mix(in srgb,#10b981 8%,transparent); border-color:color-mix(in srgb,#10b981 24%,var(--border)); }
+.memory-review-reject { color:var(--text-muted); }
+.memory-review-confirm:disabled,.memory-review-reject:disabled { opacity:.45; }
