@@ -1,141 +1,131 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Apple, CalendarDays, Check, Clock3, Plus, Target, Trash2, Utensils } from "lucide-react";
+import { Apple, CalendarDays, Search, Target, Trash2, Utensils, Droplets, ChefHat, ArrowLeftRight, Save, X, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
-type Entry = { id: string; date: string; meal: string; food: string; grams: number; kcal: number; protein: number; carbs: number; fat: number; createdAt: string };
 type Macro = { kcal: number; protein: number; carbs: number; fat: number };
+type Food = { id: string; name: string; brand?: string; quantity?: string; per100: Macro; source: string };
+type Entry = { id: string; date: string; meal: string; food: string; grams: number; kcal: number; protein: number; carbs: number; fat: number; createdAt: string };
+type Ingredient = Food & { grams: number };
+type Recipe = { id: string; name: string; ingredients: Ingredient[]; totals: Macro; instructions: string };
 const ACTIVE: Macro = { kcal: 2250, protein: 173, carbs: 258, fat: 57 };
-const REST: Macro = { kcal: 2100, protein: 173, carbs: 220, fat: 57 };
-const MEALS = [
-  { id: "pranzo", label: "Pranzo", share: 30 },
-  { id: "merenda", label: "Merenda / pre-workout", share: 18 },
-  { id: "cena", label: "Cena", share: 30 },
-  { id: "pre-nanna", label: "Pre-nanna", share: 22 },
-];
-const EMPTY = { meal: "pranzo", food: "", grams: "100", kcal: "", protein: "", carbs: "", fat: "" };
-const localDate = () => {
-  const d = new Date();
-  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
-};
-const round = (v: number) => Math.round(v * 10) / 10;
-const fmt = (v: number) => Math.round(v).toLocaleString("it-IT");
+const MEALS = [{id:"pranzo",label:"Pranzo"},{id:"merenda",label:"Merenda / pre-workout"},{id:"cena",label:"Cena"},{id:"pre-nanna",label:"Pre-nanna"}];
+const localDate = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
+const round = (v:number) => Math.round(v*10)/10;
+const fmt = (v:number) => Math.round(v).toLocaleString("it-IT");
+const scaleFood = (food:Food, grams:number):Macro => ({kcal:food.per100.kcal*grams/100,protein:food.per100.protein*grams/100,carbs:food.per100.carbs*grams/100,fat:food.per100.fat*grams/100});
+const addMacros = (a:Macro,b:Macro):Macro => ({kcal:a.kcal+b.kcal,protein:a.protein+b.protein,carbs:a.carbs+b.carbs,fat:a.fat+b.fat});
+const ZERO:Macro = {kcal:0,protein:0,carbs:0,fat:0};
 
 export function Nutrition() {
-  const [date, setDate] = useState(localDate);
-  const [activeDay, setActiveDay] = useState(true);
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(EMPTY);
-  const target = activeDay ? ACTIVE : REST;
-  const consumed = useMemo(() => entries.reduce((s, e) => ({
-    kcal:s.kcal+e.kcal, protein:s.protein+e.protein, carbs:s.carbs+e.carbs, fat:s.fat+e.fat,
-  }), {kcal:0,protein:0,carbs:0,fat:0}), [entries]);
-  const left = { kcal:target.kcal-consumed.kcal, protein:target.protein-consumed.protein, carbs:target.carbs-consumed.carbs, fat:target.fat-consumed.fat };
-  const pendingMeals = MEALS.filter(m => !entries.some(e => e.meal === m.id));
-  const divisor = pendingMeals.length || 1;
-  const perMeal = { kcal:Math.max(0,left.kcal)/divisor, protein:Math.max(0,left.protein)/divisor, carbs:Math.max(0,left.carbs)/divisor, fat:Math.max(0,left.fat)/divisor };
+  const [date,setDate]=useState(localDate);
+  const [activeDay,setActiveDay]=useState(true);
+  const [entries,setEntries]=useState<Entry[]>([]);
+  const [recipes,setRecipes]=useState<Recipe[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [saving,setSaving]=useState(false);
+  const [tab,setTab]=useState<"diary"|"recipes">("diary");
+  const [query,setQuery]=useState("");
+  const [foods,setFoods]=useState<Food[]>([]);
+  const [searching,setSearching]=useState(false);
+  const [searchError,setSearchError]=useState("");
+  const [selectedFood,setSelectedFood]=useState<Food|null>(null);
+  const [grams,setGrams]=useState("100");
+  const [meal,setMeal]=useState("pranzo");
+  const [manual,setManual]=useState(false);
+  const [manualFood,setManualFood]=useState({name:"",grams:"100",kcal:"",protein:"",carbs:"",fat:""});
+  const [recipeName,setRecipeName]=useState("");
+  const [recipeQuery,setRecipeQuery]=useState("");
+  const [recipeFoods,setRecipeFoods]=useState<Food[]>([]);
+  const [recipeSearching,setRecipeSearching]=useState(false);
+  const [recipeIngredients,setRecipeIngredients]=useState<Ingredient[]>([]);
+  const [recipeInstructions,setRecipeInstructions]=useState("");
+  const [water,setWater]=useState(0);
+  const [waterGoal,setWaterGoal]=useState(8);
+  const [targets,setTargets]=useState<Macro>(ACTIVE);
+  const [editingTargets,setEditingTargets]=useState(false);
 
-  const load = useCallback(async () => {
+  const target=activeDay?targets:{...targets,kcal:Math.max(1500,targets.kcal-150),protein:targets.protein,carbs:Math.max(0,targets.carbs-38),fat:targets.fat};
+  const consumed=useMemo(()=>entries.reduce((s,e)=>addMacros(s,{kcal:e.kcal,protein:e.protein,carbs:e.carbs,fat:e.fat}),ZERO),[entries]);
+  const left={kcal:target.kcal-consumed.kcal,protein:target.protein-consumed.protein,carbs:target.carbs-consumed.carbs,fat:target.fat-consumed.fat};
+  const pendingMeals=MEALS.filter(m=>!entries.some(e=>e.meal===m.id));
+  const suggestedBudget={kcal:Math.max(0,left.kcal)/(pendingMeals.length||1),protein:Math.max(0,left.protein)/(pendingMeals.length||1),carbs:Math.max(0,left.carbs)/(pendingMeals.length||1),fat:Math.max(0,left.fat)/(pendingMeals.length||1)};
+  const recipeTotals=useMemo(()=>recipeIngredients.reduce((s,i)=>addMacros(s,scaleFood(i,i.grams)),ZERO),[recipeIngredients]);
+
+  const load=useCallback(async()=>{
     setLoading(true);
-    try {
-      const r = await fetch("/api/nutrition?date="+date, {cache:"no-store"});
-      const b = await r.json();
-      if (!r.ok) throw new Error(b.error || "Diario non disponibile.");
-      setEntries(b.entries || []);
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Errore caricamento diario."); }
-    finally { setLoading(false); }
-  }, [date]);
-  useEffect(() => { void load(); }, [load]);
-
-  const add = async (event: React.FormEvent) => {
-    event.preventDefault(); setSaving(true);
-    try {
-      const r = await fetch("/api/nutrition", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-        date, meal:form.meal, food:form.food, grams:Number(form.grams), kcal:Number(form.kcal),
-        protein:Number(form.protein), carbs:Number(form.carbs), fat:Number(form.fat),
-      })});
-      const b = await r.json();
-      if (!r.ok) throw new Error(b.error || "Salvataggio non riuscito.");
-      setEntries(v => [...v,b.entry]); setForm(EMPTY); setShowForm(false);
-      toast.success("Pasto registrato: il resto della giornata è stato ricalibrato.");
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Errore salvataggio."); }
-    finally { setSaving(false); }
+    try{const r=await fetch("/api/nutrition?date="+date,{cache:"no-store"});const b=await r.json();if(!r.ok)throw new Error(b.error||"Diario non disponibile.");setEntries(b.entries||[]);setRecipes(b.recipes||[]);}
+    catch(e){toast.error(e instanceof Error?e.message:"Errore caricamento diario.");}
+    finally{setLoading(false);}
+  },[date]);
+  useEffect(()=>{void load();},[load]);
+  useEffect(()=>{
+    try{const saved=localStorage.getItem("pog-nutrition-targets");if(saved)setTargets({...ACTIVE,...JSON.parse(saved)});
+      const w=localStorage.getItem("pog-nutrition-water-"+date);setWater(w?Number(w):0);
+      const wg=localStorage.getItem("pog-nutrition-water-goal");if(wg)setWaterGoal(Number(wg));
+    }catch{}
+  },[date]);
+  const searchFoods=async(q:string,forRecipe=false)=>{
+    if(q.trim().length<2){if(forRecipe)setRecipeFoods([]);else setFoods([]);return;}
+    if(forRecipe)setRecipeSearching(true);else setSearching(true);setSearchError("");
+    try{const r=await fetch("/api/nutrition/foods?q="+encodeURIComponent(q.trim()));const b=await r.json();if(!r.ok)throw new Error(b.error||"Ricerca non disponibile.");if(forRecipe)setRecipeFoods(b.foods||[]);else setFoods(b.foods||[]);}
+    catch(e){const msg=e instanceof Error?e.message:"Ricerca non riuscita.";setSearchError(msg);toast.error(msg);}
+    finally{if(forRecipe)setRecipeSearching(false);else setSearching(false);}
   };
-  const remove = async (id: string) => {
-    try {
-      const r = await fetch("/api/nutrition", {method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
-      const b = await r.json(); if (!r.ok) throw new Error(b.error || "Eliminazione non riuscita.");
-      setEntries(v => v.filter(e => e.id !== id)); toast.success("Voce rimossa e macro ricalcolati.");
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Errore."); }
+  const selectFood=(food:Food)=>{setSelectedFood(food);setGrams("100");setManual(false);setFoods([]);setQuery(food.name);};
+  const saveEntry=async(name:string,g:number,m:Macro)=>{
+    setSaving(true);
+    try{const r=await fetch("/api/nutrition",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({date,meal,food:name,grams:g,...m})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Salvataggio non riuscito.");
+      setEntries(v=>[...v,b.entry]);setSelectedFood(null);setQuery("");setFoods([]);setManualFood({name:"",grams:"100",kcal:"",protein:"",carbs:"",fat:""});toast.success("Registrato: il budget di cena e pre-nanna è stato ricalcolato.");
+    }catch(e){toast.error(e instanceof Error?e.message:"Errore salvataggio.");}finally{setSaving(false);}
   };
-  const cards = [
-    {key:"kcal",label:"Calorie",unit:"kcal",color:"#818cf8"},
-    {key:"protein",label:"Proteine",unit:"g",color:"#34d399"},
-    {key:"carbs",label:"Carboidrati",unit:"g",color:"#fbbf24"},
-    {key:"fat",label:"Grassi",unit:"g",color:"#fb7185"},
-  ] as const;
+  const addFood=async()=>{if(!selectedFood)return;const g=Number(grams);if(!Number.isFinite(g)||g<=0){toast.error("Inserisci una grammatura valida.");return;}await saveEntry(selectedFood.name,g,scaleFood(selectedFood,g));};
+  const saveManual=async()=>{const g=Number(manualFood.grams),m={kcal:Number(manualFood.kcal),protein:Number(manualFood.protein),carbs:Number(manualFood.carbs),fat:Number(manualFood.fat)};if(!manualFood.name.trim()||!manualFood.grams||g<=0||![manualFood.kcal,manualFood.protein,manualFood.carbs,manualFood.fat].every(v=>v.trim()!=="")||!Object.values(m).every(Number.isFinite)){toast.error("Completa tutti i valori nutrizionali.");return;}await saveEntry(manualFood.name,g,m);setManual(false);};
+  const remove=async(id:string)=>{try{const r=await fetch("/api/nutrition",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Eliminazione non riuscita.");setEntries(v=>v.filter(e=>e.id!==id));toast.success("Voce rimossa: macro ricalcolati.");}catch(e){toast.error(e instanceof Error?e.message:"Errore.");}};
+  const addRecipeIngredient=(food:Food)=>{setRecipeIngredients(v=>[...v,{...food,grams:100}]);setRecipeFoods([]);setRecipeQuery("");};
+  const saveRecipe=async()=>{if(!recipeName.trim()||!recipeIngredients.length){toast.error("Inserisci nome e almeno un ingrediente.");return;}setSaving(true);try{const r=await fetch("/api/nutrition",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"recipe",name:recipeName,ingredients:recipeIngredients,totals:recipeTotals,instructions:recipeInstructions})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Ricetta non salvata.");setRecipes(v=>[b.recipe,...v]);setRecipeName("");setRecipeIngredients([]);setRecipeInstructions("");toast.success("Ricetta salvata nella tua raccolta.");}catch(e){toast.error(e instanceof Error?e.message:"Errore.");}finally{setSaving(false);}};
+  const addRecipeToDiary=async(recipe:Recipe)=>{await saveEntry(recipe.name,recipe.ingredients.reduce((s,i)=>s+i.grams,0),recipe.totals);};
+  const deleteRecipe=async(id:string)=>{try{const r=await fetch("/api/nutrition",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,kind:"recipe"})});if(!r.ok)throw new Error("Non è stato possibile eliminare la ricetta.");setRecipes(v=>v.filter(x=>x.id!==id));}catch(e){toast.error(e instanceof Error?e.message:"Errore.");}};
+  const setWaterCount=(n:number)=>{const v=Math.max(0,Math.min(30,n));setWater(v);localStorage.setItem("pog-nutrition-water-"+date,String(v));};
+  const saveTargets=()=>{localStorage.setItem("pog-nutrition-targets",JSON.stringify(targets));setEditingTargets(false);toast.success("Obiettivi nutrizionali aggiornati.");};
+  const cards=[{key:"kcal",label:"Calorie",unit:"kcal",color:"#818cf8"},{key:"protein",label:"Proteine",unit:"g",color:"#34d399"},{key:"carbs",label:"Carboidrati",unit:"g",color:"#fbbf24"},{key:"fat",label:"Grassi",unit:"g",color:"#fb7185"}] as const;
+  const macroLine=(m:Macro)=><span>{fmt(m.kcal)} kcal · P {round(m.protein)} g · C {round(m.carbs)} g · G {round(m.fat)} g</span>;
+  const foodResults=(items:Food[],onPick:(f:Food)=>void)=><div className="mt-2 max-h-64 space-y-1 overflow-y-auto rounded-xl border p-2" style={{borderColor:"var(--border)",background:"var(--card)"}}>{items.map(f=><button type="button" key={f.id} onClick={()=>onPick(f)} className="flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left hover:bg-black/5 dark:hover:bg-white/5"><span className="min-w-0"><span className="block truncate text-sm font-medium">{f.name}</span><span className="block text-[10px]" style={{color:"var(--text-muted)"}}>{f.brand||f.source} · per 100 g</span></span><span className="shrink-0 text-right text-xs tabular-nums">{fmt(f.per100.kcal)} kcal<br/><span style={{color:"var(--text-muted)"}}>P {round(f.per100.protein)} · C {round(f.per100.carbs)} · G {round(f.per100.fat)}</span></span></button>)}</div>;
 
-  return <div className="mx-auto max-w-6xl space-y-6 animate-enter">
+  return <div className="mx-auto max-w-6xl space-y-5 animate-enter">
     <section className="relative overflow-hidden rounded-[28px] border p-5 md:p-7" style={{background:"var(--card)",borderColor:"var(--border)"}}>
       <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full opacity-15 blur-3xl" style={{background:"#34d399"}}/>
-      <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-        <div><div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-emerald-500"><Apple size={14}/> Nutrition workspace</div>
-          <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">La tua giornata, in equilibrio.</h2>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed" style={{color:"var(--text-muted)"}}>Registra ciò che mangi: calorie e macro rimanenti si aggiornano subito. Se a pranzo mangi qualcosa di diverso, il sistema ricalcola il budget dei pasti successivi.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm" style={{borderColor:"var(--border)"}}><CalendarDays size={15}/><input aria-label="Giorno" type="date" value={date} onChange={e=>setDate(e.target.value)} className="bg-transparent outline-none"/></label>
-          <button onClick={()=>setActiveDay(true)} className="rounded-xl px-3 py-2 text-xs font-semibold" style={{background:activeDay?"var(--accent)":"var(--surface-soft)",color:activeDay?"white":"var(--text)"}}>Attivo</button>
-          <button onClick={()=>setActiveDay(false)} className="rounded-xl px-3 py-2 text-xs font-semibold" style={{background:!activeDay?"var(--accent)":"var(--surface-soft)",color:!activeDay?"white":"var(--text)"}}>Riposo</button>
-        </div>
+      <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between"><div><div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-emerald-500"><Apple size={14}/> Nutrition workspace</div><h2 className="text-2xl font-semibold tracking-tight md:text-3xl">La tua giornata, in equilibrio.</h2><p className="mt-2 max-w-xl text-sm leading-relaxed" style={{color:"var(--text-muted)"}}>Database alimentare, diario e ricette: registra un alimento in pochi secondi e il piano residuo si adatta a quello che hai davvero mangiato.</p></div>
+        <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm" style={{borderColor:"var(--border)"}}><CalendarDays size={15}/><input aria-label="Giorno" type="date" value={date} onChange={e=>setDate(e.target.value)} className="bg-transparent outline-none"/></label><button onClick={()=>setActiveDay(true)} className="rounded-xl px-3 py-2 text-xs font-semibold" style={{background:activeDay?"var(--accent)":"var(--surface-soft)",color:activeDay?"white":"var(--text)"}}>Attivo</button><button onClick={()=>setActiveDay(false)} className="rounded-xl px-3 py-2 text-xs font-semibold" style={{background:!activeDay?"var(--accent)":"var(--surface-soft)",color:!activeDay?"white":"var(--text)"}}>Riposo</button></div>
       </div>
     </section>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex gap-2 rounded-xl p-1" style={{background:"var(--surface-soft)"}}><button onClick={()=>setTab("diary")} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{background:tab==="diary"?"var(--card)":"transparent",boxShadow:tab==="diary"?"var(--shadow-soft)":"none"}}>Diario e piano</button><button onClick={()=>setTab("recipes")} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{background:tab==="recipes"?"var(--card)":"transparent",boxShadow:tab==="recipes"?"var(--shadow-soft)":"none"}}>Ricette e sostituzioni</button></div><button onClick={()=>setEditingTargets(v=>!v)} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium" style={{borderColor:"var(--border)"}}><Target size={14}/> Personalizza target</button></div>
+    {editingTargets&&<section className="rounded-2xl border p-4" style={{background:"var(--card)",borderColor:"var(--border)"}}><h3 className="font-semibold">Obiettivi giorno attivo</h3><div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">{(["kcal","protein","carbs","fat"] as const).map(k=><label key={k} className="text-xs capitalize">{({kcal:"Calorie (kcal)",protein:"Proteine (g)",carbs:"Carboidrati (g)",fat:"Grassi (g)"} as any)[k]}<input type="number" min="0" value={targets[k]} onChange={e=>setTargets(v=>({...v,[k]:Number(e.target.value)}))} className="mt-1 w-full rounded-lg border p-2" style={{background:"var(--surface-soft)",borderColor:"var(--border)"}}/></label>)}</div><div className="mt-3 flex gap-2"><button onClick={saveTargets} className="rounded-lg px-4 py-2 text-xs font-semibold text-white" style={{background:"var(--accent)"}}>Salva target</button><button onClick={()=>{setTargets(ACTIVE);localStorage.setItem("pog-nutrition-targets",JSON.stringify(ACTIVE));setEditingTargets(false);}} className="rounded-lg border px-4 py-2 text-xs" style={{borderColor:"var(--border)"}}>Ripristina</button></div></section>}
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cards.map(card=>{const used=consumed[card.key],goal=target[card.key],rest=goal-used,pct=Math.min(100,Math.max(0,used/Math.max(1,goal)*100));return <article key={card.key} className="rounded-2xl border p-4" style={{background:"var(--card)",borderColor:"var(--border)"}}><div className="flex items-center justify-between"><span className="text-xs font-semibold" style={{color:"var(--text-muted)"}}>{card.label}</span><span className="h-2 w-2 rounded-full" style={{background:card.color}}/></div><div className="mt-3 flex items-baseline gap-1"><strong className="text-2xl tabular-nums">{fmt(used)}</strong><span className="text-xs" style={{color:"var(--text-muted)"}}>/ {fmt(goal)} {card.unit}</span></div><div className="mt-3 h-2 overflow-hidden rounded-full" style={{background:"var(--surface-soft)"}}><div className="h-full rounded-full transition-all" style={{width:pct+"%",background:card.color}}/></div><p className="mt-2 text-xs" style={{color:rest>=0?"var(--text-muted)":"#fb7185"}}>{rest>=0?fmt(rest)+" "+card.unit+" rimanenti":fmt(Math.abs(rest))+" "+card.unit+" oltre il target"}</p></article>})}</section>
 
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {cards.map(card => {
-        const used=consumed[card.key], goal=target[card.key], rest=goal-used, pct=Math.min(100,Math.max(0,used/goal*100));
-        return <article key={card.key} className="rounded-2xl border p-4" style={{background:"var(--card)",borderColor:"var(--border)"}}>
-          <div className="flex items-center justify-between"><span className="text-xs font-semibold" style={{color:"var(--text-muted)"}}>{card.label}</span><span className="h-2 w-2 rounded-full" style={{background:card.color}}/></div>
-          <div className="mt-3 flex items-baseline gap-1"><strong className="text-2xl tabular-nums">{fmt(used)}</strong><span className="text-xs" style={{color:"var(--text-muted)"}}>/ {fmt(goal)} {card.unit}</span></div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full" style={{background:"var(--surface-soft)"}}><div className="h-full rounded-full transition-all" style={{width:pct+"%",background:card.color}}/></div>
-          <p className="mt-2 text-xs" style={{color:rest>=0?"var(--text-muted)":"#fb7185"}}>{rest>=0?fmt(rest)+" "+card.unit+" rimanenti":fmt(Math.abs(rest))+" "+card.unit+" oltre il target"}</p>
-        </article>;
-      })}
-    </section>
-
-    <section className="grid gap-4 lg:grid-cols-2">
-      <article className="rounded-2xl border p-5" style={{background:"var(--card)",borderColor:"var(--border)"}}>
-        <div className="flex items-center gap-2"><Target size={17} className="text-emerald-500"/><h3 className="font-semibold">Budget del prossimo pasto</h3></div>
-        <p className="mt-1 text-xs" style={{color:"var(--text-muted)"}}>Il residuo viene redistribuito tra i pasti non ancora registrati.</p>
-        {pendingMeals.length ? <div className="mt-4 grid grid-cols-2 gap-3">{[
-          ["Energia",fmt(perMeal.kcal)+" kcal"],["Proteine",fmt(perMeal.protein)+" g"],["Carboidrati",fmt(perMeal.carbs)+" g"],["Grassi",fmt(perMeal.fat)+" g"]
-        ].map(([label,value])=><div key={label} className="rounded-xl p-3" style={{background:"var(--surface-soft)"}}><p className="text-[10px]" style={{color:"var(--text-muted)"}}>{label}</p><p className="mt-1 text-lg font-semibold tabular-nums">{value}</p></div>)}</div> : <p className="mt-4 text-sm" style={{color:"var(--text-muted)"}}>Hai registrato tutti i pasti previsti. Puoi comunque aggiungere o correggere alimenti.</p>}
-        <div className="mt-4 rounded-xl border p-3 text-xs leading-relaxed" style={{borderColor:"var(--border)"}}><strong className="text-emerald-500">Scelte pratiche:</strong> proteine magre (pollo, tacchino, pesce, skyr), carboidrati (gnocchi, riso, patate, pane, avena), verdure; regola olio e frutta secca in base ai grassi rimasti.</div>
+    {tab==="diary"?<>
+      <section className="grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
+        <article className="rounded-2xl border p-5" style={{background:"var(--card)",borderColor:"var(--border)"}}><div className="flex items-center gap-2"><Target size={17} className="text-emerald-500"/><h3 className="font-semibold">Ricalibrazione dei pasti successivi</h3></div><p className="mt-1 text-xs" style={{color:"var(--text-muted)"}}>Il residuo si aggiorna automaticamente dopo ogni alimento registrato o rimosso.</p><div className="mt-4 grid grid-cols-2 gap-3">{[["Energia",fmt(left.kcal)+" kcal"],["Proteine",round(left.protein)+" g"],["Carboidrati",round(left.carbs)+" g"],["Grassi",round(left.fat)+" g"]].map(([l,v])=><div key={l} className="rounded-xl p-3" style={{background:"var(--surface-soft)"}}><p className="text-[10px]" style={{color:"var(--text-muted)"}}>{l} ancora disponibili</p><p className="mt-1 text-lg font-semibold tabular-nums">{v}</p></div>)}</div><div className="mt-4 rounded-xl border p-3" style={{borderColor:"var(--border)"}}><p className="text-xs font-semibold">Budget medio per ciascun pasto ancora da registrare</p><p className="mt-1 text-sm tabular-nums">{macroLine(suggestedBudget)}</p><p className="mt-1 text-[10px]" style={{color:"var(--text-muted)"}}>Distribuzione indicativa, non un vincolo: se hai già pranzato, il residuo guiderà soprattutto cena e pre-nanna.</p></div></article>
+        <article className="rounded-2xl border p-5" style={{background:"var(--card)",borderColor:"var(--border)"}}><div className="flex items-center gap-2"><Droplets size={18} className="text-sky-500"/><h3 className="font-semibold">Idratazione</h3></div><p className="mt-1 text-xs" style={{color:"var(--text-muted)"}}>Promemoria personale: un bicchiere = 250 ml.</p><div className="mt-4 flex items-end gap-2"><strong className="text-3xl tabular-nums">{(water*.25).toFixed(2).replace(".",",")}</strong><span className="pb-1 text-xs" style={{color:"var(--text-muted)"}}>/ {(waterGoal*.25).toFixed(2).replace(".",",")} litri</span></div><div className="mt-3 h-2 overflow-hidden rounded-full" style={{background:"var(--surface-soft)"}}><div className="h-full rounded-full bg-sky-500" style={{width:Math.min(100,water/Math.max(1,waterGoal)*100)+"%"}}/></div><div className="mt-4 flex items-center gap-2"><button onClick={()=>setWaterCount(water-1)} className="rounded-lg border px-3 py-2 text-sm" style={{borderColor:"var(--border)"}}>−</button><button onClick={()=>setWaterCount(water+1)} className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white">+ Bicchiere</button><label className="ml-auto text-[10px]" style={{color:"var(--text-muted)"}}>Target <input type="number" min="1" max="20" value={waterGoal} onChange={e=>{const n=Math.max(1,Math.min(20,Number(e.target.value)));setWaterGoal(n);localStorage.setItem("pog-nutrition-water-goal",String(n));}} className="ml-1 w-12 rounded border p-1 text-center" style={{background:"var(--surface-soft)",borderColor:"var(--border)"}}/></label></div></article>
+      </section>
+      <section className="rounded-2xl border p-5" style={{background:"var(--card)",borderColor:"var(--border)"}}><div className="flex items-center gap-2"><Search size={18} className="text-emerald-500"/><h3 className="font-semibold">Database alimentare</h3><span className="ml-auto text-[10px]" style={{color:"var(--text-muted)"}}>Open Food Facts · valori per 100 g</span></div><div className="mt-3 grid gap-2 md:grid-cols-[1fr_180px]"><div className="relative"><input value={query} onChange={e=>{setQuery(e.target.value);setSelectedFood(null);void searchFoods(e.target.value);}} placeholder="Cerca pollo, gnocchi, yogurt greco, pane…" className="w-full rounded-xl border p-3 text-sm" style={{background:"var(--surface-soft)",borderColor:"var(--border)"}}/><button onClick={()=>void searchFoods(query)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2" aria-label="Cerca"><Search size={16}/></button></div><select value={meal} onChange={e=>setMeal(e.target.value)} className="rounded-xl border p-3 text-sm" style={{background:"var(--surface-soft)",borderColor:"var(--border)"}}>{[...MEALS,{id:"colazione",label:"Colazione"},{id:"altro",label:"Altro"}].map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></div>
+        {searching&&<p className="mt-2 text-xs" style={{color:"var(--text-muted)"}}>Cerco nel database…</p>}{searchError&&<p className="mt-2 text-xs text-amber-600">{searchError}</p>}{foods.length>0&&foodResults(foods,selectFood)}
+        {selectedFood&&<div className="mt-4 rounded-xl border p-4" style={{borderColor:"var(--accent)",background:"var(--surface-soft)"}}><div className="flex items-start justify-between gap-2"><div><p className="font-semibold">{selectedFood.name}</p><p className="text-[10px]" style={{color:"var(--text-muted)"}}>Per 100 g: {macroLine(selectedFood.per100)}</p></div><button onClick={()=>setSelectedFood(null)} aria-label="Deseleziona alimento"><X size={16}/></button></div><div className="mt-3 flex flex-wrap items-end gap-3"><label className="text-xs">Grammatura<input type="number" min="1" value={grams} onChange={e=>setGrams(e.target.value)} className="mt-1 block w-28 rounded-lg border p-2" style={{background:"var(--card)",borderColor:"var(--border)"}}/></label><div className="text-xs" style={{color:"var(--text-muted)"}}>Totale per {grams||0} g: {macroLine(scaleFood(selectedFood,Number(grams)||0))}</div><button disabled={saving} onClick={()=>void addFood()} className="ml-auto rounded-lg px-4 py-2 text-xs font-semibold text-white disabled:opacity-50" style={{background:"var(--accent)"}}>{saving?"Salvataggio…":"Aggiungi al diario"}</button></div></div>}
+        <div className="mt-3"><button onClick={()=>setManual(v=>!v)} className="text-xs font-medium underline" style={{color:"var(--text-muted)"}}>Inserisci manualmente / alimento non trovato</button></div>
+        {manual&&<div className="mt-3 grid gap-2 rounded-xl p-3 sm:grid-cols-2 xl:grid-cols-3" style={{background:"var(--surface-soft)"}}><input placeholder="Nome alimento" value={manualFood.name} onChange={e=>setManualFood(v=>({...v,name:e.target.value}))} className="rounded-lg border p-2 text-sm" style={{background:"var(--card)",borderColor:"var(--border)"}}/><input placeholder="Grammi" type="number" value={manualFood.grams} onChange={e=>setManualFood(v=>({...v,grams:e.target.value}))} className="rounded-lg border p-2 text-sm" style={{background:"var(--card)",borderColor:"var(--border)"}}/>{(["kcal","protein","carbs","fat"] as const).map(k=><input key={k} placeholder={{kcal:"Kcal totali",protein:"Proteine g",carbs:"Carboidrati g",fat:"Grassi g"}[k]} type="number" step=".1" value={manualFood[k]} onChange={e=>setManualFood(v=>({...v,[k]:e.target.value}))} className="rounded-lg border p-2 text-sm" style={{background:"var(--card)",borderColor:"var(--border)"}}/>)}<button onClick={()=>void saveManual()} disabled={saving} className="rounded-lg px-3 py-2 text-xs font-semibold text-white" style={{background:"var(--accent)"}}>Registra valori</button></div>}
+        <p className="mt-3 text-[10px]" style={{color:"var(--text-muted)"}}>I dati Open Food Facts sono inseriti dagli utenti e possono essere incompleti o errati. Controlla sempre etichetta e alimento effettivo; scegli la voce corrispondente al prodotto e allo stato crudo/cotto.</p>
+      </section>
+      <section className="rounded-2xl border p-5" style={{background:"var(--card)",borderColor:"var(--border)"}}><div className="flex items-center justify-between"><div className="flex items-center gap-2"><Utensils size={18} className="text-emerald-500"/><h3 className="font-semibold">Diario della giornata</h3></div><button onClick={()=>void load()} className="rounded-lg p-2" aria-label="Aggiorna"><RefreshCw size={15}/></button></div>{loading?<p className="py-6 text-center text-sm">Caricamento…</p>:entries.length===0?<p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm" style={{borderColor:"var(--border)",color:"var(--text-muted)"}}>Ancora nessun alimento registrato. Cerca un alimento qui sopra per iniziare.</p>:<div className="mt-4 space-y-2">{entries.map(e=><div key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-3" style={{background:"var(--surface-soft)"}}><div><p className="text-sm font-semibold">{e.food} <span className="text-xs font-normal capitalize" style={{color:"var(--text-muted)"}}>· {e.meal} · {e.grams} g</span></p><p className="mt-1 text-xs tabular-nums" style={{color:"var(--text-muted)"}}>{fmt(e.kcal)} kcal · P {round(e.protein)} g · C {round(e.carbs)} g · G {round(e.fat)} g</p></div><button onClick={()=>void remove(e.id)} aria-label={"Elimina "+e.food} className="rounded-lg p-2 text-red-400"><Trash2 size={15}/></button></div>)}</div>}</section>
+    </>:<>
+      <section className="grid gap-4 lg:grid-cols-[1fr_.8fr]"><article className="rounded-2xl border p-5" style={{background:"var(--card)",borderColor:"var(--border)"}}><div className="flex items-center gap-2"><ChefHat size={18} className="text-emerald-500"/><h3 className="font-semibold">Costruisci una ricetta</h3></div><p className="mt-1 text-xs" style={{color:"var(--text-muted)"}}>Aggiungi ingredienti dal database, inserisci i grammi a crudo e salva i macro calcolati.</p><input value={recipeName} onChange={e=>setRecipeName(e.target.value)} placeholder="Nome ricetta, es. pollo, patate e zucca" className="mt-4 w-full rounded-xl border p-3 text-sm" style={{background:"var(--surface-soft)",borderColor:"var(--border)"}}/><div className="relative mt-3"><input value={recipeQuery} onChange={e=>{setRecipeQuery(e.target.value);void searchFoods(e.target.value,true);}} placeholder="Cerca ingrediente…" className="w-full rounded-xl border p-3 text-sm" style={{background:"var(--surface-soft)",borderColor:"var(--border)"}}/>{recipeSearching&&<span className="absolute right-3 top-3 text-xs">Ricerca…</span>}</div>{recipeFoods.length>0&&foodResults(recipeFoods,addRecipeIngredient)}
+        <div className="mt-4 space-y-2">{recipeIngredients.map((i,idx)=><div key={idx} className="flex flex-wrap items-center gap-2 rounded-xl p-3" style={{background:"var(--surface-soft)"}}><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{i.name}</p><p className="text-[10px]" style={{color:"var(--text-muted)"}}>Per 100 g · {fmt(i.per100.kcal)} kcal</p></div><input aria-label={"Grammi "+i.name} type="number" min="1" value={i.grams} onChange={e=>setRecipeIngredients(v=>v.map((x,j)=>j===idx?{...x,grams:Number(e.target.value)}:x))} className="w-20 rounded-lg border p-2 text-sm" style={{background:"var(--card)",borderColor:"var(--border)"}}/><span className="text-xs">g</span><button onClick={()=>setRecipeIngredients(v=>v.filter((_,j)=>j!==idx))} aria-label="Rimuovi ingrediente"><X size={15}/></button></div>)}</div>
+        <textarea value={recipeInstructions} onChange={e=>setRecipeInstructions(e.target.value)} rows={3} placeholder="Procedimento rapido: friggitrice ad aria, padella, tempi e temperature…" className="mt-3 w-full rounded-xl border p-3 text-sm" style={{background:"var(--surface-soft)",borderColor:"var(--border)"}}/>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs" style={{color:"var(--text-muted)"}}>Totale ricetta (ingredienti inseriti)</p><p className="text-sm font-semibold tabular-nums">{macroLine(recipeTotals)}</p></div><button disabled={saving||!recipeIngredients.length} onClick={()=>void saveRecipe()} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:opacity-50" style={{background:"var(--accent)"}}><Save size={14}/>{saving?"Salvataggio…":"Salva ricetta"}</button></div>
       </article>
-      <article className="rounded-2xl border p-5" style={{background:"var(--card)",borderColor:"var(--border)"}}>
-        <div className="flex items-center gap-2"><Clock3 size={17} className="text-indigo-400"/><h3 className="font-semibold">Piano dei pasti</h3><Activity size={17} className="ml-auto" style={{color:"var(--text-muted)"}}/></div>
-        <div className="mt-4 space-y-2">{MEALS.map(meal=>{const logged=entries.some(e=>e.meal===meal.id);return <div key={meal.id} className="flex items-center justify-between rounded-xl p-3" style={{background:"var(--surface-soft)"}}><div><p className="text-sm font-medium">{meal.label}</p><p className="text-[10px]" style={{color:"var(--text-muted)"}}>{logged ? "Registrato" : "Da pianificare"} · quota indicativa {meal.share}%</p></div>{logged?<Check size={16} className="text-emerald-500"/>:<span className="text-xs" style={{color:"var(--text-muted)"}}>In attesa</span>}</div>})}</div>
-      </article>
-    </section>
-
-    <section className="rounded-2xl border p-5" style={{background:"var(--card)",borderColor:"var(--border)"}}>
-      <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><Utensils size={18} className="text-emerald-500"/><h3 className="font-semibold">Diario alimentare</h3></div><button onClick={()=>setShowForm(v=>!v)} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-white" style={{background:"var(--accent)"}}><Plus size={15}/> Aggiungi alimento</button></div>
-      <p className="mt-1 text-xs" style={{color:"var(--text-muted)"}}>Inserisci i valori nutrizionali del pasto realmente consumato.</p>
-      {showForm && <form onSubmit={add} className="mt-5 grid gap-3 rounded-xl p-4 md:grid-cols-2 xl:grid-cols-4" style={{background:"var(--surface-soft)"}}>
-        <label className="text-xs font-medium">Pasto<select value={form.meal} onChange={e=>setForm(v=>({...v,meal:e.target.value}))} className="mt-1 w-full rounded-lg border p-2 text-sm" style={{background:"var(--card)",borderColor:"var(--border)"}}>{["pranzo","merenda","cena","pre-nanna","colazione","altro"].map(v=><option key={v}>{v}</option>)}</select></label>
-        <label className="text-xs font-medium">Alimento / piatto<input required value={form.food} onChange={e=>setForm(v=>({...v,food:e.target.value}))} placeholder="Es. pollo e gnocchi" className="mt-1 w-full rounded-lg border p-2 text-sm" style={{background:"var(--card)",borderColor:"var(--border)"}}/></label>
-        <label className="text-xs font-medium">Grammatura (g)<input required type="number" min="1" value={form.grams} onChange={e=>setForm(v=>({...v,grams:e.target.value}))} className="mt-1 w-full rounded-lg border p-2 text-sm" style={{background:"var(--card)",borderColor:"var(--border)"}}/></label>
-        {(["kcal","protein","carbs","fat"] as const).map(key=><label key={key} className="text-xs font-medium">{({kcal:"Kcal",protein:"Proteine (g)",carbs:"Carboidrati (g)",fat:"Grassi (g)"} as any)[key]}<input required type="number" min="0" step="0.1" value={form[key]} onChange={e=>setForm(v=>({...v,[key]:e.target.value}))} className="mt-1 w-full rounded-lg border p-2 text-sm" style={{background:"var(--card)",borderColor:"var(--border)"}}/></label>)}
-        <div className="flex items-end gap-2 xl:col-span-4"><button disabled={saving} className="rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" style={{background:"var(--accent)"}}>{saving?"Salvataggio…":"Registra pasto"}</button><button type="button" onClick={()=>setShowForm(false)} className="rounded-lg border px-4 py-2 text-sm" style={{borderColor:"var(--border)"}}>Annulla</button></div>
-      </form>}
-      <div className="mt-4 space-y-2">
-        {loading?<p className="py-6 text-center text-sm" style={{color:"var(--text-muted)"}}>Caricamento diario…</p>:entries.length===0?<div className="rounded-xl border border-dashed p-7 text-center" style={{borderColor:"var(--border)"}}><Apple size={24} className="mx-auto text-emerald-500"/><p className="mt-2 text-sm font-medium">Nessun pasto registrato oggi</p><p className="mt-1 text-xs" style={{color:"var(--text-muted)"}}>Aggiungi ciò che hai mangiato: il budget si aggiornerà.</p></div>:entries.map(e=><div key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-3" style={{background:"var(--surface-soft)"}}><div><p className="text-sm font-semibold">{e.food} <span className="text-xs font-normal capitalize" style={{color:"var(--text-muted)"}}>· {e.meal} · {e.grams} g</span></p><p className="mt-1 text-xs tabular-nums" style={{color:"var(--text-muted)"}}>{fmt(e.kcal)} kcal · P {round(e.protein)} g · C {round(e.carbs)} g · G {round(e.fat)} g</p></div><button onClick={()=>remove(e.id)} aria-label={"Elimina "+e.food} className="rounded-lg p-2 text-red-400"><Trash2 size={15}/></button></div>)}
-      </div>
-    </section>
-    <p className="text-[11px] leading-relaxed" style={{color:"var(--text-muted)"}}>I target sono impostazioni iniziali basate sul piano che hai condiviso, non prescrizioni mediche. I valori dei cibi vanno inseriti da etichetta o banca dati; per alimenti pesati a crudo, usa valori riferiti al peso a crudo. Il target a riposo riduce moderatamente i carboidrati ed è modificabile in seguito.</p>
+      <article className="rounded-2xl border p-5" style={{background:"var(--card)",borderColor:"var(--border)"}}><div className="flex items-center gap-2"><ArrowLeftRight size={18} className="text-indigo-400"/><h3 className="font-semibold">Sostituzioni intelligenti</h3></div><p className="mt-1 text-xs" style={{color:"var(--text-muted)"}}>Cerca un'alternativa per categoria e confronta i macro per 100 g. Inseriscila nel diario con la quantità che preferisci.</p><div className="mt-4 grid grid-cols-2 gap-2">{["petto di pollo","merluzzo","tonno al naturale","skyr","riso","patate","pane integrale","uova"].map(q=><button key={q} onClick={()=>{setTab("diary");setQuery(q);void searchFoods(q);}} className="rounded-xl border p-3 text-left text-xs font-medium hover:border-indigo-400" style={{borderColor:"var(--border)",background:"var(--surface-soft)"}}>{q}</button>)}</div><div className="mt-4 rounded-xl p-3 text-xs leading-relaxed" style={{background:"var(--surface-soft)",color:"var(--text-muted)"}}>Per una sostituzione davvero equivalente non basta confrontare i grammi: confronta soprattutto il macro che vuoi sostituire (es. proteine) e poi controlla calorie, carboidrati e grassi. L'app mostra i valori del database e non inventa equivalenze automatiche.</div></article></section>
+      <section className="rounded-2xl border p-5" style={{background:"var(--card)",borderColor:"var(--border)"}}><div className="flex items-center gap-2"><Apple size={18} className="text-emerald-500"/><h3 className="font-semibold">La tua raccolta di ricette</h3></div>{recipes.length===0?<p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm" style={{borderColor:"var(--border)",color:"var(--text-muted)"}}>Non hai ancora salvato ricette. Creane una qui sopra: rimarrà disponibile anche nei prossimi giorni.</p>:<div className="mt-4 grid gap-3 md:grid-cols-2">{recipes.map(r=><article key={r.id} className="rounded-xl border p-4" style={{borderColor:"var(--border)"}}><div className="flex items-start justify-between gap-2"><div><h4 className="font-semibold">{r.name}</h4><p className="mt-1 text-xs tabular-nums" style={{color:"var(--text-muted)"}}>{macroLine(r.totals)}</p></div><button onClick={()=>void deleteRecipe(r.id)} aria-label="Elimina ricetta" className="text-red-400"><Trash2 size={15}/></button></div><p className="mt-3 text-xs" style={{color:"var(--text-muted)"}}>{r.ingredients.map(i=>i.grams+" g "+i.name).join(" · ")}</p>{r.instructions&&<p className="mt-2 text-xs leading-relaxed">{r.instructions}</p>}<button onClick={()=>void addRecipeToDiary(r)} className="mt-3 rounded-lg px-3 py-2 text-xs font-semibold text-white" style={{background:"var(--accent)"}}>Aggiungi al diario</button></article>)}</div>}</section>
+    </>}
+    <p className="text-[10px] leading-relaxed" style={{color:"var(--text-muted)"}}>Target iniziali: 2.250 kcal nei giorni attivi, proteine 173 g, carboidrati 258 g, grassi 57 g; giorno di riposo con riduzione moderata di calorie e carboidrati. Sono valori di partenza da verificare e personalizzare, non prescrizioni mediche. Open Food Facts può contenere dati incompleti o imprecisi: verifica sempre etichetta, marca e stato crudo/cotto. L'app calcola i macro sui dati inseriti, non misura direttamente ciò che mangi.</p>
   </div>;
 }
