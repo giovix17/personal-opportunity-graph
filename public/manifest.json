@@ -1,21 +1,21 @@
 {
-  "name": "Personal Opportunity Graph",
-  "short_name": "POG",
-  "description": "AI-powered Personal Intelligence Platform",
+  "id": "/",
+  "name": "Personal Intelligence",
+  "short_name": "Intelligence",
+  "description": "Il tuo spazio personale per collegare conoscenze, idee, competenze e progetti.",
+  "lang": "it",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#09090b",
   "theme_color": "#6366f1",
   "icons": [
     {
-      "src": "https://api.dicebear.com/7.x/shapes/svg?seed=POG&backgroundColor=6366f1",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "https://api.dicebear.com/7.x/shapes/svg?seed=POG&backgroundColor=6366f1",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
