@@ -18,7 +18,7 @@ export async function GET() {
     const randomItem = pool[Math.floor(Math.random() * pool.length)];
     
     const completion = await withRetry(() => openai.chat.completions.create({
-      model: "gemini-3.5-flash-lite",
+      model: "automatic",
       messages: [{ role: "system", content: `L'utente aveva annotato questo tempo fa: "${randomItem}". Fagli una domanda stimolante e breve per capire se l'idea è ancora valida o se può essere sviluppata oggi. Sii incoraggiante e conciso.` }],
     }));
     
