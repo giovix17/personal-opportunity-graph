@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
+import { PERSONAL_NOTE_WHERE } from "@/lib/note-filters";
 
 type Candidate = {
   kind: "task" | "opportunity" | "project" | "skill" | "empty";
@@ -35,7 +36,7 @@ export async function GET() {
       db.project.findMany({ where: { status: { not: "COMPLETED" } }, orderBy: { updatedAt: "desc" }, take: 20 }),
       db.opportunity.findMany({ where: { status: "NEW" }, orderBy: [{ weightedScore: "desc" }, { updatedAt: "desc" }], take: 8 }),
       db.skill.findMany({ where: { currentLevel: { lt: 5 } }, orderBy: { currentLevel: "asc" }, take: 8 }),
-      db.note.findMany({ orderBy: { createdAt: "desc" }, take: 5 }),
+      db.note.findMany({ where: PERSONAL_NOTE_WHERE, orderBy: { createdAt: "desc" }, take: 5 }),
       db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, orderBy: { updatedAt: "desc" }, take: 12 }),
     ]);
 
