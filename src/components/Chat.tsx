@@ -108,7 +108,7 @@ export function Chat() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)] min-h-[420px] gap-4 animate-enter">
+    <div className="chat-workspace flex flex-col gap-4 animate-enter">
       <div className="flex items-center gap-3 p-3 rounded-xl border glass-panel" style={{ borderColor: "var(--border)" }}>
         <span className="text-sm font-medium">Modalità:</span>
         <select value={mode} onChange={e => setMode(e.target.value)} className="px-3 py-1.5 rounded-lg text-sm border outline-none" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>
