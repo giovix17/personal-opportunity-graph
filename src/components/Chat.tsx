@@ -116,7 +116,7 @@ export function Chat() {
           <option value="socratic">Mentore socratico</option>
           <option value="analyst">Analista personale</option>
           <option value="strategist">Strategia di prodotto</option>
-          <option value="advisor">Consulente competenze</option>
+          <option value="advisor">Consulente competenze</option>\n          <option value="curator">Curatore della conoscenza</option>\n          <option value="researcher">Ricercatore di mercato</option>\n          <option value="project_manager">Project manager</option>\n          <option value="learning_coach">Learning coach</option>
         </select>
         <button onClick={clear} aria-label="Cancella cronologia" title="Cancella cronologia" className="ml-auto p-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"><Trash2 size={18} /></button>
       </div>
