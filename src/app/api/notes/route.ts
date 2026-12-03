@@ -10,10 +10,16 @@ const noteSchema = z.object({
   content: z.string().trim().min(1).max(20000),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const notes = await db.note.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
-    return NextResponse.json({ items: notes });
+    const { searchParams } = new URL(request.url);
+    const scope = searchParams.get("scope") || "all";
+    const offsetValue = Number(searchParams.get("offset") || 0);
+    const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(10000, Math.floor(offsetValue))) : 0;
+    const take = 30;
+    const where = scope === "archive" ? { tags: { contains: "#chatgpt-archive" } } : scope === "insights" ? { tags: { contains: "#chatgpt-insight" } } : scope === "personal" ? { AND: [{ tags: { not: { contains: "#chatgpt-archive" } } }, { tags: { not: { contains: "#chatgpt-insight" } } }] } : {};
+    const [items, total] = await Promise.all([db.note.findMany({ where, orderBy: { createdAt: "desc" }, skip: offset, take }), db.note.count({ where })]);
+    return NextResponse.json({ items, total, hasMore: offset + items.length < total, scope });
   } catch (error) {
     console.error("Notes load failed:", error);
     return NextResponse.json({ error: "Note temporaneamente non disponibili.", items: [] }, { status: 500 });
