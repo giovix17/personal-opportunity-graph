@@ -9,7 +9,7 @@ export async function GET() {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
     // Trova un nodo vecchio o un'idea dimenticata
-    const oldNodes = await db.graphNode.findMany({ where: { createdAt: { lt: thirtyDaysAgo } }, take: 10 });
+    const oldNodes = await db.graphNode.findMany({ where: { createdAt: { lt: thirtyDaysAgo }, confidence: { not: "REJECTED" } }, take: 10 });
     const oldIdeas = await db.idea.findMany({ where: { createdAt: { lt: thirtyDaysAgo } }, take: 10 });
     
     const pool = [...oldNodes.map(n => n.label), ...oldIdeas.map(i => i.content)];
