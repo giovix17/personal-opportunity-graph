@@ -16,7 +16,8 @@ export function WorkHub() {
   const [active, setActive] = useState<"projects" | "planner" | "roadmap">("projects");
   return <div className="workspace-page animate-enter">
     <SectionHeader eyebrow="Esecuzione" title="Progetti e pianificazione" description="Trasforma gli obiettivi in lavoro concreto: organizza iniziative, attività e prossimi traguardi." icon={<ListChecks size={20}/>}/>
-    <div className="workspace-section">
+      <section className="hub-spotlight hub-work"><div><span className="hub-spotlight-kicker">EXECUTION OS <i/> STRATEGY TO ACTION</span><h2>Le intenzioni diventano <span>risultati misurabili.</span></h2><p>Un unico spazio per decidere cosa conta, organizzare il lavoro e trasformare i tuoi obiettivi in progressi visibili.</p></div><div className="hub-spotlight-mark"><FolderKanban size={28}/><span>01</span></div></section>
+    <div className="workspace-section hub-workspace-section">
       <div className="workspace-tabs workspace-tabs-rich" role="tablist" aria-label="Aree di lavoro">
         {tabs.map(tab => { const Icon = tab.icon; const selected = active === tab.id; return <button key={tab.id} role="tab" aria-selected={selected} onClick={() => setActive(tab.id)} className="workspace-tab"><Icon size={17}/><span className="workspace-tab-copy"><span>{tab.label}</span><small>{tab.hint}</small></span></button>; })}
       </div>
