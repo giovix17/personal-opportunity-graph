@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
 import { getEmbedding } from "@/lib/embeddings";
+import { PERSONAL_NOTE_WHERE } from "@/lib/note-filters";
 
 const chatSchema = z.object({
   content: z.string().trim().min(1).max(6000),
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
       db.project.findMany({ take: 10, orderBy: { updatedAt: "desc" } }),
       db.skill.findMany({ take: 20, orderBy: [{ currentLevel: "asc" }, { name: "asc" }] }),
       db.opportunity.findMany({ where: { status: "NEW" }, take: 10, orderBy: { weightedScore: "desc" } }),
-      db.note.findMany({ take: 12, orderBy: { createdAt: "desc" } }),
+      db.note.findMany({ where: PERSONAL_NOTE_WHERE, take: 12, orderBy: { createdAt: "desc" } }),
       db.task.findMany({ where: { completed: false }, take: 20, orderBy: { createdAt: "asc" } }),
       db.message.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
     ]);
