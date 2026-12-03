@@ -12,7 +12,7 @@ export async function GET() {
     const prompt = `Sei un agente di Opportunity Radar. Basandoti su questi elementi del profilo dell'utente:\n${nodeList}\n\nIdentifica 1 trend di mercato o opportunità emergente che si sposa bene con queste competenze/interessi. Rispondi in JSON: {"title": "Titolo breve", "description": "Spiegazione di 2 frasi", "action": "Primo passo concreto"}`;
 
     const completion = await withRetry(() => openai.chat.completions.create({
-      model: "gemini-3.5-flash-lite",
+      model: "automatic",
       response_format: { type: "json_object" },
       messages: [{ role: "system", content: prompt }],
     }));
