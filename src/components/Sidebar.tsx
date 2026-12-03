@@ -7,6 +7,33 @@ import {
 } from "lucide-react";
 
 const GROUPS = [
+  { id: "create", label: "Crea e sviluppa", icon: Layers, items: [
+    { id: "creation", label: "Cattura e idee", icon: Sparkles },
+    { id: "opportunities", label: "Opportunità", icon: Lightbulb },
+  ]},
+  { id: "work", label: "Organizza e realizza", icon: FolderKanban, items: [
+    { id: "work", label: "Progetti e pianificazione", icon: FolderKanban },
+  ]},
+  { id: "growth", label: "Cresci e approfondisci", icon: GraduationCap, items: [
+    { id: "growth", label: "Competenze e apprendimento", icon: GraduationCap },
+    { id: "thesis", label: "Tesi e ricerca", icon: PenTool },
+  ]},
+  { id: "explore", label: "Esplora e consulta", icon: Compass, items: [
+    { id: "graph", label: "Mappa personale", icon: Network },
+    { id: "knowledge", label: "Note e documenti", icon: BookOpen },
+    { id: "market", label: "Analisi di mercato", icon: TrendingUp },
+    { id: "insights", label: "Progressi e insight", icon: Sparkles },
+    { id: "chat", label: "Assistente AI", icon: MessageSquare },
+  ]},
+];se client";
+import { useEffect, useMemo, useState } from "react";
+import {
+  LayoutDashboard, Network, Zap, Lightbulb, Rocket, MessageSquare, Sun, Moon,
+  GraduationCap, BookOpen, Route, TrendingUp, Sparkles, Settings, Brain, X,
+  Calendar, CalendarDays, PenTool, ChevronDown, Compass, FolderKanban, Library,
+} from "lucide-react";
+
+const GROUPS = [
   { id: "create", label: "Crea e sviluppa idee", icon: Sparkles, items: [
     { id: "capture", label: "Cattura un pensiero", icon: Zap },
     { id: "incubator", label: "Brainstorming", icon: Brain },
