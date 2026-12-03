@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { NextAction } from "@/components/NextAction";
 import { IntelligencePanel } from "@/components/IntelligencePanel";
 import { WeeklyReview } from "@/components/WeeklyReview";
+import { MemoryReview } from "@/components/MemoryReview";
 
 const COLORS: Record<string, string> = { INTEREST: "#818cf8", SKILL: "#34d399", KNOWLEDGE: "#60a5fa", PROBLEM: "#fb7185", PROJECT: "#fbbf24", OPPORTUNITY: "#c084fc", GOAL: "#f472b6", CURIOSITY: "#22d3ee" };
 const TYPE_LABELS: Record<string, string> = { INTEREST: "Interessi", SKILL: "Competenze", KNOWLEDGE: "Conoscenze", PROBLEM: "Problemi", PROJECT: "Progetti", OPPORTUNITY: "Opportunità", GOAL: "Obiettivi", CURIOSITY: "Curiosità" };
@@ -81,6 +82,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
       <NextAction onNavigate={onNavigate}/>
       <IntelligencePanel/>
       <WeeklyReview/>
+      <MemoryReview/>
 
       <section className="overview-intro relative overflow-hidden rounded-[26px] border p-5 md:p-7" style={{ borderColor: "var(--border)" }}>
         <div className="absolute -right-20 -top-28 h-72 w-72 rounded-full blur-3xl opacity-20" style={{ background: "var(--accent)" }}/>
