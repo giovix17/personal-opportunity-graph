@@ -101,6 +101,25 @@ export function Opportunities() {
                   <h3 className="font-bold text-lg">{o.name}</h3>
                 </div>
                 <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>{o.description}</p>
+                {Array.isArray(o.linkedSignals) && o.linkedSignals.length > 0 ? (
+                  <div className="mb-4 rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--surface-soft)" }}>
+                    <div className="flex items-center gap-2 mb-2 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                      <ShieldAlert size={13} /> Segnali del tuo profilo alla base
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {o.linkedSignals.map((signal: { id: string; label: string; type: string }) => (
+                        <span key={signal.id} className="rounded-full border px-2.5 py-1 text-[11px]" style={{ borderColor: "var(--border)", color: "var(--text)" }}>
+                          {signal.label}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-[10px]" style={{ color: "var(--text-muted)" }}>Collegamenti basati su elementi dichiarati o confermati, non su ipotesi non revisionate.</p>
+                  </div>
+                ) : (
+                  <div className="mb-4 rounded-xl border border-dashed p-3 text-[11px]" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
+                    Nessun segnale personale collegato in modo verificabile a questa proposta. Considerala un'ipotesi da approfondire.
+                  </div>
+                )}
                 {o.target && <p className="text-xs mb-2"><strong>Target:</strong> {o.target}</p>}
                 {o.solution && <p className="text-xs mb-3"><strong>Soluzione:</strong> {o.solution}</p>}
                 {o.mvpTimeWeeks && <p className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>MVP stimato: {o.mvpTimeWeeks} settimane · Difficoltà: {o.difficulty}/5</p>}
