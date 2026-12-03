@@ -5,7 +5,7 @@ import { withRetry } from "@/lib/retry";
 
 export async function GET() {
   try {
-    const recentNodes = await db.graphNode.findMany({ take: 10, orderBy: { updatedAt: "desc" } });
+    const recentNodes = await db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, take: 10, orderBy: { updatedAt: "desc" } });
     if (recentNodes.length < 3) return NextResponse.json({ radar: null });
 
     const nodeList = recentNodes.map(n => `- [${n.type}] ${n.label}`).join("\n");
