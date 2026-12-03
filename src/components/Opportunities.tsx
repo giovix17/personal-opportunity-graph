@@ -7,7 +7,9 @@ export function Opportunities() {
   const [items, setItems] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
   const [swotData, setSwotData] = useState<any>(null);
-  const [loadingSwot, setLoadingSwot] = useState(false);\n  const [validationData, setValidationData] = useState<any>(null);\n  const [validatingId, setValidatingId] = useState<string | null>(null);
+  const [loadingSwot, setLoadingSwot] = useState(false);
+  const [validationData, setValidationData] = useState<any>(null);
+  const [validatingId, setValidatingId] = useState<string | null>(null);
 
   const load = async () => {
     try {
@@ -42,7 +44,18 @@ export function Opportunities() {
     } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante la conversione."); }
   };
 
-  const validateOpportunity = async (opportunityId: string) => {\n    setValidatingId(opportunityId); setValidationData(null);\n    try {\n      const response = await fetch("/api/opportunities/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ opportunityId }) });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Validazione non riuscita.");\n      setValidationData(data.validation);\n    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante la validazione."); }\n    finally { setValidatingId(null); }\n  };\n\n  const analyzeSWOT = async (idea: string) => {
+  const validateOpportunity = async (opportunityId: string) => {
+    setValidatingId(opportunityId); setValidationData(null);
+    try {
+      const response = await fetch("/api/opportunities/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ opportunityId }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Validazione non riuscita.");
+      setValidationData(data.validation);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante la validazione."); }
+    finally { setValidatingId(null); }
+  };
+
+  const analyzeSWOT = async (idea: string) => {
     setLoadingSwot(true); setSwotData(null);
     try {
       const r = await fetch("/api/opportunities/swot", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ idea }) });
