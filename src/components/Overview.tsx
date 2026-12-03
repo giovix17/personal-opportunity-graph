@@ -115,6 +115,8 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         })}
       </section>
 
+      <ProfileReadiness />
+
       <div className="command-section-label"><div><span className="command-section-index">02</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
       <section className="command-intelligence-grid">
         <article className="command-briefing">
