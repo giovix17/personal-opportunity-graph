@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { PERSONAL_NOTE_WHERE } from "@/lib/note-filters";
 
 export async function GET() {
   try {
@@ -9,7 +10,7 @@ export async function GET() {
       db.skill.findMany({ orderBy: { currentLevel: "asc" }, take: 100 }),
       db.project.findMany({ where: { status: { not: "COMPLETED" } }, orderBy: { updatedAt: "desc" }, take: 50 }),
       db.opportunity.findMany({ where: { status: "NEW" }, orderBy: { weightedScore: "desc" }, take: 50 }),
-      db.note.findMany({ orderBy: { createdAt: "desc" }, take: 100, select: { id: true, title: true, tags: true, createdAt: true } }),
+      db.note.findMany({ where: PERSONAL_NOTE_WHERE, orderBy: { createdAt: "desc" }, take: 100, select: { id: true, title: true, tags: true, createdAt: true } }),
       db.idea.findMany({ orderBy: { createdAt: "desc" }, take: 100, select: { id: true, content: true, createdAt: true } }),
       db.task.findMany({ where: { completed: false }, take: 200, select: { id: true, title: true, projectId: true } }),
     ]);
