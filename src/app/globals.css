@@ -319,3 +319,30 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .chat-workspace > :first-child select { flex:1; min-width:150px; }
   .graph-canvas { min-height:460px!important; height:62vh!important; }
 }
+
+
+/* Core hubs — distinct visual identities, shared design language */
+.hub-spotlight { position:relative; isolation:isolate; display:flex; min-height:205px; align-items:center; justify-content:space-between; overflow:hidden; padding:clamp(23px,3vw,34px); border:1px solid rgba(148,163,184,.18); border-radius:23px; color:#f8fafc; background:#10172a; box-shadow:0 16px 42px rgba(8,12,30,.12); }
+.hub-spotlight:before { content:""; position:absolute; inset:0; z-index:-1; opacity:.15; background-image:linear-gradient(rgba(196,181,253,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(196,181,253,.18) 1px,transparent 1px); background-size:32px 32px; mask-image:linear-gradient(90deg,black,transparent 88%); }
+.hub-work { background:radial-gradient(ellipse at 82% 50%,rgba(99,102,241,.3),transparent 36%),linear-gradient(115deg,#0b1020,#171a35 60%,#111827); }
+.hub-growth { background:radial-gradient(ellipse at 82% 50%,rgba(16,185,129,.22),transparent 36%),linear-gradient(115deg,#0b1720,#112b2b 60%,#111827); }
+.hub-creation { background:radial-gradient(ellipse at 82% 50%,rgba(6,182,212,.23),transparent 36%),linear-gradient(115deg,#0b1420,#10283a 60%,#111827); }
+.hub-spotlight > div:first-child { position:relative; z-index:2; max-width:650px; }
+.hub-spotlight-kicker { display:inline-flex; align-items:center; gap:9px; color:#a5b4fc; font-size:8px; font-weight:800; letter-spacing:.17em; }
+.hub-growth .hub-spotlight-kicker { color:#6ee7b7; }.hub-creation .hub-spotlight-kicker { color:#67e8f9; }
+.hub-spotlight-kicker i { width:5px; height:5px; border-radius:50%; background:currentColor; box-shadow:0 0 10px currentColor; }
+.hub-spotlight h2 { margin-top:15px; font-size:clamp(24px,2.7vw,35px); font-weight:760; line-height:1.08; letter-spacing:-.055em; }
+.hub-spotlight h2 span { color:transparent; background:linear-gradient(90deg,#a5b4fc,#67e8f9); -webkit-background-clip:text; background-clip:text; }
+.hub-growth h2 span { background-image:linear-gradient(90deg,#6ee7b7,#a7f3d0); }.hub-creation h2 span { background-image:linear-gradient(90deg,#67e8f9,#a5f3fc); }
+.hub-spotlight p { max-width:570px; margin-top:11px; color:#aab5ce; font-size:11px; line-height:1.8; }
+.hub-spotlight-mark { position:relative; display:flex; width:112px; height:112px; flex:0 0 112px; align-items:center; justify-content:center; margin:0 4% 0 20px; border:1px solid rgba(165,180,252,.24); border-radius:34px; color:#c7d2fe; background:linear-gradient(145deg,rgba(99,102,241,.24),rgba(15,23,42,.35)); box-shadow:0 0 50px rgba(99,102,241,.12),inset 0 1px rgba(255,255,255,.1); transform:rotate(-7deg); }
+.hub-growth .hub-spotlight-mark { color:#a7f3d0; border-color:rgba(110,231,183,.22); background:linear-gradient(145deg,rgba(16,185,129,.2),rgba(15,23,42,.35)); }
+.hub-creation .hub-spotlight-mark { color:#a5f3fc; border-color:rgba(103,232,249,.22); background:linear-gradient(145deg,rgba(6,182,212,.2),rgba(15,23,42,.35)); }
+.hub-spotlight-mark span { position:absolute; right:12px; bottom:9px; color:rgba(226,232,240,.42); font-size:8px; font-weight:800; letter-spacing:.1em; }
+.hub-workspace-section { margin-top:0; }
+.hub-workspace-section .workspace-tabs-rich { padding:7px; border:1px solid var(--border); border-radius:17px; background:var(--card); box-shadow:var(--shadow-card); }
+.hub-workspace-section .workspace-tab { min-height:58px; border-radius:12px; transition:background .18s,color .18s,transform .18s; }
+.hub-workspace-section .workspace-tab[aria-selected="true"] { border:1px solid color-mix(in srgb,var(--accent) 23%,var(--border)); background:color-mix(in srgb,var(--accent) 9%,var(--card)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 6%,transparent); }
+.hub-workspace-section .workspace-tab:hover { transform:translateY(-1px); }
+.hub-workspace-section .workspace-panel { padding-top:18px; }
+@media(max-width:650px) { .hub-spotlight { min-height:190px; padding:22px; }.hub-spotlight-mark { position:absolute; right:-20px; top:22px; width:100px; height:100px; margin:0; opacity:.25; }.hub-spotlight > div:first-child { max-width:100%; }.hub-spotlight h2 { max-width:440px; font-size:27px; }.hub-spotlight p { max-width:440px; font-size:10px; }.hub-workspace-section .workspace-tabs-rich { padding:5px; }.hub-workspace-section .workspace-tab { min-height:52px; } }
