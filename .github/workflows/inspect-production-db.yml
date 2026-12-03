@@ -45,10 +45,38 @@ jobs:
           WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
             AND table_type = 'BASE TABLE'
           ORDER BY table_schema, table_name;
-          SELECT table_schema, table_name, column_name, data_type, udt_name, is_nullable
+          SELECT table_schema, table_name, column_name, data_type, udt_name,
+                 is_nullable, column_default, character_maximum_length
           FROM information_schema.columns
           WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
           ORDER BY table_schema, table_name, ordinal_position;
+          SELECT schemaname AS table_schema, tablename AS table_name,
+                 indexname AS index_name, indexdef AS index_definition
+          FROM pg_indexes
+          WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+          ORDER BY schemaname, tablename, indexname;
+          SELECT n.nspname AS table_schema,
+                 c.relname AS table_name,
+                 con.conname AS constraint_name,
+                 CASE con.contype
+                   WHEN 'p' THEN 'PRIMARY KEY'
+                   WHEN 'u' THEN 'UNIQUE'
+                   WHEN 'f' THEN 'FOREIGN KEY'
+                   WHEN 'c' THEN 'CHECK'
+                   WHEN 'x' THEN 'EXCLUSION'
+                   ELSE con.contype::text
+                 END AS constraint_type,
+                 pg_get_constraintdef(con.oid, true) AS constraint_definition
+          FROM pg_constraint con
+          JOIN pg_class c ON c.oid = con.conrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+          ORDER BY n.nspname, c.relname, con.conname;
+          SELECT table_schema, table_name, column_name,
+                 constraint_name, ordinal_position
+          FROM information_schema.key_column_usage
+          WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
+          ORDER BY table_schema, table_name, constraint_name, ordinal_position;
           SELECT to_regclass('public._prisma_migrations') AS prisma_migrations_table;
           SELECT to_regclass('public._prisma_migrations') IS NOT NULL AS has_prisma_migrations
           \gset
