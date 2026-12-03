@@ -27,6 +27,13 @@ function parseModelJson(raw: string) {
   }
 }
 
+function isJsonModeUnsupported(error: unknown) {
+  if (typeof error !== "object" || error === null || !("status" in error)) return false;
+  const status = (error as { status?: unknown }).status;
+  const message = error instanceof Error ? error.message : String(error);
+  return status === 400 && /response[_ ]format|json[_ ]object|structured output|json mode|does not support.*json|not support.*json/i.test(message);
+}
+
 export async function POST(req: Request) {
   try {
     let body: unknown;
@@ -62,7 +69,11 @@ export async function POST(req: Request) {
       }));
       raw = completion.choices?.[0]?.message?.content || "";
     } catch (firstError) {
-      console.error("Idea analysis JSON-mode attempt failed; retrying without JSON mode:", firstError);
+      // Only retry without structured output when the provider explicitly rejects
+      // JSON mode. Rate limits, outages and auth errors must not trigger duplicate
+      // full provider-chain calls or consume additional free quota.
+      if (!isJsonModeUnsupported(firstError)) throw firstError;
+      console.warn("Idea analysis provider does not support JSON mode; retrying once without response_format.");
       const completion = await withRetry(() => openai.chat.completions.create({
         model: "automatic",
         messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
