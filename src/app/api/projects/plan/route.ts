@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     const [tasks, skills, relatedNodes] = await Promise.all([
       db.task.findMany({ where: { projectId: project.id }, orderBy: { createdAt: "asc" } }),
       db.skill.findMany({ orderBy: { currentLevel: "asc" }, take: 10 }),
-      db.graphNode.findMany({ where: { OR: [{ label: { contains: project.name, mode: "insensitive" } }, { description: { contains: project.name, mode: "insensitive" } }] }, take: 8 }),
+      db.graphNode.findMany({ where: { confidence: { not: "REJECTED" }, OR: [{ label: { contains: project.name, mode: "insensitive" } }, { description: { contains: project.name, mode: "insensitive" } }] }, take: 8 }),
     ]);
     const context = {
       project: { name: project.name, description: project.description, currentStatus: project.status, existingBlueprint: project.blueprint },
