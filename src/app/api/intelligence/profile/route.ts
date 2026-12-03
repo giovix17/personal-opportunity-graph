@@ -5,7 +5,7 @@ export async function GET() {
   try {
     const [nodes, edges, skills, projects, opportunities, notes, ideas, tasks] = await Promise.all([
       db.graphNode.findMany({ orderBy: { updatedAt: "desc" }, take: 250 }),
-      db.graphEdge.findMany({ take: 500 }),
+      db.graphEdge.findMany({ where: { source: { confidence: { not: "REJECTED" } }, target: { confidence: { not: "REJECTED" } } }, take: 500 }),
       db.skill.findMany({ orderBy: { currentLevel: "asc" }, take: 100 }),
       db.project.findMany({ where: { status: { not: "COMPLETED" } }, orderBy: { updatedAt: "desc" }, take: 50 }),
       db.opportunity.findMany({ where: { status: "NEW" }, orderBy: { weightedScore: "desc" }, take: 50 }),
