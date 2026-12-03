@@ -53,9 +53,9 @@ export function Sidebar({ active, onChange, isOpen, onClose }: {
   return (
     <>
       {isOpen && <button aria-label="Chiudi menu" className="fixed inset-0 bg-black/55 backdrop-blur-sm z-40 md:hidden" onClick={onClose} />}
-      <aside className={`fixed md:static inset-y-0 left-0 z-50 w-[276px] flex flex-col transition-transform duration-300 ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
+      <aside aria-label="Navigazione principale" className={`fixed md:static inset-y-0 left-0 z-50 w-[276px] flex flex-col transition-transform duration-300 ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
         style={{ background: "var(--sidebar)", borderRight: "1px solid var(--border)" }}>
-        <div className="p-4 flex flex-col h-full overflow-y-auto">
+        <div className="p-4 flex flex-col h-full overflow-y-auto overscroll-contain">
           <div className="mb-7 px-2 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-lg shadow-indigo-500/20"
