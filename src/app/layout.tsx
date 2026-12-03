@@ -4,11 +4,11 @@ import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"] });
 
-export const viewport = { themeColor: "#09090b", width: "device-width", initialScale: 1, maximumScale: 1 };
+export const viewport = { themeColor: "#09090b", width: "device-width", initialScale: 1 };
 
 export const metadata: Metadata = {
-  title: "Personal Opportunity Graph",
-  description: "AI-powered Personal Intelligence Platform",
+  title: { default: "Personal Opportunity Graph", template: "%s · Opportunity Graph" },
+  description: "Il tuo spazio personale per collegare conoscenze, idee, competenze e progetti.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
