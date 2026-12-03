@@ -5,9 +5,9 @@ import { withRetry } from "@/lib/retry";
 
 export async function POST() {
   try {
-    const nodes = await db.graphNode.findMany();
+    const nodes = await db.graphNode.findMany({ where: { confidence: { not: "REJECTED" }, type: { in: ["INTEREST", "SKILL", "GOAL", "PROJECT", "OPPORTUNITY", "PROBLEM", "CURIOSITY"] } } });
     const projects = await db.project.findMany();
-    const notes = await db.note.findMany({ take: 20 });
+    const notes = await db.note.findMany({ where: { AND: [{ tags: { not: { contains: "#chatgpt-archive" } } }, { tags: { not: { contains: "#chatgpt-insight" } } }] }, take: 20 });
     const opportunities = await db.opportunity.findMany();
 
     const context = `DATI UTENTE:
@@ -26,7 +26,7 @@ Rispondi ESCLUSIVAMENTE con un JSON valido con questa struttura:
 Sii incoraggiante ma concreto.`;
 
     const completion = await withRetry(() => openai.chat.completions.create({
-      model: "gemini-3.5-flash-lite",
+      model: "automatic",
       response_format: { type: "json_object" },
       messages: [{ role: "system", content: prompt }, { role: "user", content: context }],
     }));
