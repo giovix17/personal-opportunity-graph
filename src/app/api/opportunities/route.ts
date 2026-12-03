@@ -41,7 +41,7 @@ export async function POST() {
     const nodes = await db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, take: 40, orderBy: { updatedAt: "desc" } });
     if (nodes.length < 2) return NextResponse.json({ error: "Aggiungi almeno due elementi al grafo per generare opportunità pertinenti." }, { status: 400 });
     const [edges, existing] = await Promise.all([
-      db.graphEdge.findMany({ include: { source: true, target: true }, take: 60 }),
+      db.graphEdge.findMany({ where: { source: { confidence: { not: "REJECTED" } }, target: { confidence: { not: "REJECTED" } } }, include: { source: true, target: true }, take: 60 }),
       db.opportunity.findMany({ select: { name: true, description: true }, take: 50 }),
     ]);
     const context = `PROFILO:\n${nodes.map(n => `[${n.id}] ${n.type}: ${n.label} — ${n.description || "descrizione assente"}`).join("\n")}
