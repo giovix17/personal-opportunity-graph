@@ -17,11 +17,11 @@ const GROUPS = [
   { id: "wellbeing", label: "Benessere", icon: Utensils, items: [
     { id: "nutrition", label: "Alimentazione", icon: Utensils },
   ]},
-  { id: "growth", label: "Cresci e approfondisci", icon: GraduationCap, items: [
+  { id: "growth", label: "Sviluppo e apprendimento", icon: GraduationCap, items: [
     { id: "growth", label: "Competenze e apprendimento", icon: GraduationCap },
     { id: "thesis", label: "Tesi e ricerca", icon: PenTool },
   ]},
-  { id: "explore", label: "Esplora e consulta", icon: Compass, items: [
+  { id: "explore", label: "Analisi e conoscenza", icon: Compass, items: [
     { id: "graph", label: "Mappa personale", icon: Network },
     { id: "knowledge", label: "Note e documenti", icon: BookOpen },
     { id: "market", label: "Analisi di mercato", icon: TrendingUp },
@@ -66,14 +66,14 @@ export function Sidebar({ active, onChange, isOpen, onClose }: {
                 <Network size={20} strokeWidth={2.2}/>
               </div>
               <div className="min-w-0">
-                <div className="text-[13px] font-bold tracking-tight truncate">Opportunity Graph</div>
+                <div className="text-[13px] font-bold tracking-tight truncate">Personal Intelligence</div>
                 <div className="text-[10px] uppercase tracking-[.18em] mt-0.5" style={{ color: "var(--text-muted)" }}>Personal intelligence</div>
               </div>
             </div>
             <button onClick={onClose} aria-label="Chiudi menu" className="md:hidden p-2 rounded-lg hover:bg-white/5" style={{ color: "var(--text-muted)" }}><X size={18}/></button>
           </div>
 
-          <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[.18em]" style={{ color: "var(--text-muted)" }}>Il tuo spazio</div>
+          <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[.18em]" style={{ color: "var(--text-muted)" }}>Navigazione</div>
           <button onClick={() => navigate("overview")} aria-current={active === "overview" ? "page" : undefined}
             className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold transition-all mb-3"
             style={{ background: active === "overview" ? "color-mix(in srgb, var(--accent) 13%, var(--card))" : "transparent", color: active === "overview" ? "var(--accent)" : "var(--text-muted)", border: active === "overview" ? "1px solid color-mix(in srgb, var(--accent) 25%, transparent)" : "1px solid transparent" }}>
