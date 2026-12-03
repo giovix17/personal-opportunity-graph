@@ -26,13 +26,14 @@
   --accent-hover: #a5b4fc;
   --sidebar: #0c0c0f;
   --surface-soft: #202027;
-  --shadow-soft: 0 12px 36px rgba(0, 0, 0, 0.24);
+  --shadow-soft: 0 16px 42px rgba(0, 0, 0, 0.25);
 }
 * { box-sizing: border-box; }
 html { min-height: 100%; }
 body {
   min-height: 100vh;
   background-color: var(--bg);
+  background-image: radial-gradient(ellipse at 10% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 38rem);
   color: var(--text);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -50,12 +51,17 @@ button { -webkit-tap-highlight-color: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 .glass-panel {
-  background: color-mix(in srgb, var(--card) 88%, transparent);
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  border-radius: 1rem;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-soft);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
+.glass-panel:hover { border-color: color-mix(in srgb, var(--accent) 28%, var(--border)); }
+input, textarea, select { accent-color: var(--accent); }
+::placeholder { color: var(--text-muted); opacity: .72; }
 .animate-enter { animation: enter 0.28s ease-out both; }
 @keyframes enter {
   from { opacity: 0; transform: translateY(6px); }
