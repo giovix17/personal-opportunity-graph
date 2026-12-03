@@ -9,13 +9,19 @@ export function Learning() {
   const [busy, setBusy] = useState(false);
 
   const generate = async () => {
-    if (!goal) return toast.error("Inserisci un obiettivo di apprendimento.");
+    if (!goal.trim() || busy) return toast.error("Inserisci un obiettivo di apprendimento.");
     setBusy(true);
-    const r = await fetch("/api/learning", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ goal, currentLevel: "intermedio" }) });
-    const d = await r.json();
-    if (d.error) toast.error(d.error);
-    else setPath(d.path);
-    setBusy(false);
+    try {
+      const r = await fetch("/api/learning", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ goal: goal.trim() }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Percorso non disponibile.");
+      setPath(Array.isArray(d.path) ? d.path : []);
+      toast.success("Percorso di apprendimento creato.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Errore durante la generazione del percorso.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
