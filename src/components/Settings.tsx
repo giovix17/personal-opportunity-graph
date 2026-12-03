@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { ChatGPTArchiveImport } from "@/components/ChatGPTArchiveImport";
-import { Download, Settings as SettingsIcon, ShieldCheck, Sparkles, Activity, Loader2, CheckCircle2, XCircle } from "lucide-react";
+import { Download, Settings as SettingsIcon, ShieldCheck, Sparkles, Activity, Loader2, CheckCircle2, XCircle, SlidersHorizontal } from "lucide-react";
+import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "sonner";
 
 type Diagnostic = {
@@ -57,7 +58,9 @@ export function Settings() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col gap-6">
+    <div className="workspace-page animate-enter">
+      <SectionHeader eyebrow="Preferenze e controllo" title="Impostazioni" description="Gestisci l’assistenza AI, verifica la disponibilità dei provider e conserva una copia dei tuoi dati." icon={<SlidersHorizontal size={20}/>}/>
+      <div className="max-w-3xl mx-auto w-full flex flex-col gap-6">
       <ChatGPTArchiveImport />
       <section className="p-6 rounded-xl border shadow-sm" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
         <h2 className="font-bold text-lg mb-3 flex items-center gap-2">
@@ -113,6 +116,7 @@ export function Settings() {
           <Download size={16} /> Esporta tutti i dati
         </button>
       </section>
+      </div>
     </div>
   );
 }
