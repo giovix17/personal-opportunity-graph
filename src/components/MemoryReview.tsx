@@ -86,7 +86,7 @@ export function MemoryReview() {
               <span className="memory-review-count">{total}</span>
             </div>
             <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
-              Le informazioni dedotte dall'AI restano ipotesi finché non le confermi. La tua revisione migliora il contesto usato dal sistema.
+              Qui dovrebbero comparire solo ipotesi sul tuo profilo personale: interessi, capacità, obiettivi e progetti. Appunti, lezioni e nozioni universitarie non sono tratti personali e vengono esclusi.
             </p>
           </div>
         </div>
@@ -109,8 +109,8 @@ export function MemoryReview() {
                 <p className="mt-2 text-sm font-medium leading-relaxed">{item.label}</p>
                 {evidence && <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>{evidence}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button disabled={busyId === item.id} onClick={() => decide(item, "confirm")} className="memory-review-confirm"><Check size={13}/> Conferma</button>
-                  <button disabled={busyId === item.id} onClick={() => decide(item, "reject")} className="memory-review-reject"><X size={13}/> Non è corretto</button>
+                  <button disabled={busyId === item.id} onClick={() => decide(item, "confirm")} className="memory-review-confirm"><Check size={13}/> Conferma come informazione personale</button>
+                  <button disabled={busyId === item.id} onClick={() => decide(item, "reject")} className="memory-review-reject"><X size={13}/> Escludi dal profilo</button>
                 </div>
               </article>
             );
@@ -119,7 +119,7 @@ export function MemoryReview() {
         </div>
       ) : (
         <div className="mt-4 flex items-center gap-2 rounded-xl p-3 text-xs" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>
-          <BadgeCheck size={15} className="text-emerald-500"/> Nessuna ipotesi in attesa. La memoria attiva non contiene suggerimenti da confermare.
+          <BadgeCheck size={15} className="text-emerald-500"/> Nessuna ipotesi personale da verificare. I contenuti didattici dell’archivio non vengono trattati come caratteristiche, passioni o competenze.
         </div>
       )}
       <div className="mt-4 flex items-center gap-2 text-[10px]" style={{ color: "var(--text-muted)" }}><ShieldAlert size={13}/> Confermare rende l'informazione esplicita; rifiutarla la esclude dalle ipotesi attive. Le fonti originali non vengono cancellate.</div>
