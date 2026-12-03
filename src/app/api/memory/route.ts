@@ -20,7 +20,7 @@ export async function GET(request: Request) {
         take: 6,
         select: { id: true, type: true, label: true, description: true, source: true, confidence: true, createdAt: true, updatedAt: true },
       }),
-      db.graphNode.count({ where: { confidence: "HYPOTHESIS", NOT: { AND: [{ source: { startsWith: "chatgpt-archive:" } }, { type: "KNOWLEDGE" }] } }),
+      db.graphNode.count({ where: { confidence: "HYPOTHESIS", NOT: { AND: [{ source: { startsWith: "chatgpt-archive:" } }, { type: "KNOWLEDGE" }] } } }),
     ]);
     return NextResponse.json({ items, total, hasMore: total > items.length });
   } catch (error) {
