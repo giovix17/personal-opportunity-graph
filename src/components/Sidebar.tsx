@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, Network, Zap, Lightbulb, Rocket, MessageSquare, Sun, Moon,
-  GraduationCap, BookOpen, Route, TrendingUp, Sparkles, Settings, Brain, X,
-  Calendar, CalendarDays, PenTool, ChevronDown, Compass, FolderKanban, Library,
+  LayoutDashboard, Network, Lightbulb, MessageSquare, Sun, Moon, Layers,
+  GraduationCap, BookOpen, TrendingUp, Sparkles, Settings, X,
+  PenTool, ChevronDown, Compass, FolderKanban,
 } from "lucide-react";
 
 const GROUPS = [
@@ -25,38 +25,9 @@ const GROUPS = [
     { id: "insights", label: "Progressi e insight", icon: Sparkles },
     { id: "chat", label: "Assistente AI", icon: MessageSquare },
   ]},
-];se client";
-import { useEffect, useMemo, useState } from "react";
-import {
-  LayoutDashboard, Network, Zap, Lightbulb, Rocket, MessageSquare, Sun, Moon,
-  GraduationCap, BookOpen, Route, TrendingUp, Sparkles, Settings, Brain, X,
-  Calendar, CalendarDays, PenTool, ChevronDown, Compass, FolderKanban, Library,
-} from "lucide-react";
-
-const GROUPS = [
-  { id: "create", label: "Crea e sviluppa idee", icon: Sparkles, items: [
-    { id: "capture", label: "Cattura un pensiero", icon: Zap },
-    { id: "incubator", label: "Brainstorming", icon: Brain },
-    { id: "opportunities", label: "Opportunità", icon: Lightbulb },
-  ]},
-  { id: "work", label: "Organizza il lavoro", icon: FolderKanban, items: [
-    { id: "projects", label: "Progetti", icon: Rocket },
-    { id: "planner", label: "Agenda", icon: Calendar },
-    { id: "roadmap", label: "Roadmap", icon: CalendarDays },
-  ]},
-  { id: "growth", label: "Competenze e crescita", icon: GraduationCap, items: [
-    { id: "skills", label: "Competenze", icon: GraduationCap },
-    { id: "learning", label: "Apprendimento", icon: Route },
-    { id: "thesis", label: "Tesi e ricerca", icon: PenTool },
-  ]},
-  { id: "explore", label: "Esplora e consulta", icon: Compass, items: [
-    { id: "graph", label: "Mappa personale", icon: Network },
-    { id: "knowledge", label: "Note e documenti", icon: BookOpen },
-    { id: "market", label: "Analisi di mercato", icon: TrendingUp },
-    { id: "insights", label: "Progressi e insight", icon: Sparkles },
-    { id: "chat", label: "Assistente AI", icon: MessageSquare },
-  ]},
 ];
+
+
 
 export function Sidebar({ active, onChange, isOpen, onClose }: {
   active: string; onChange: (id: string) => void; isOpen: boolean; onClose: () => void;
