@@ -18,7 +18,7 @@ export function Capture() {
       const r = await fetch("/api/scrape", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url.trim() }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Estrazione non riuscita.");
-      setText(prev => [prev, d.text].filter(Boolean).join("\\n\\n"));
+      setText(prev => [prev, d.text].filter(Boolean).join("\n\n"));
       toast.success("Testo estratto e aggiunto al contenuto.");
       setUrl("");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante l'estrazione."); }
@@ -65,7 +65,7 @@ export function Capture() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Importazione non riuscita.");
       setResult({ ...result, confirmed: true });
-      setText(""); setImage(null);
+      setText(""); setImage(null); setUrl("");
       toast.success(`${data.count} elementi importati nel grafo.`);
     } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante l'importazione."); }
     finally { setBusy(false); }
