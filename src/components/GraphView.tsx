@@ -31,6 +31,15 @@ export function GraphView() {
   const [label, setLabel] = useState(""); const [type, setType] = useState("INTEREST");
   const [busy, setBusy] = useState(false); const [filter, setFilter] = useState<string>("ALL");
   const [selectedNode, setSelectedNode] = useState<any>(null);
+  const [darkMode, setDarkMode] = useState(true);
+
+  useEffect(() => {
+    const updateTheme = () => setDarkMode(document.documentElement.classList.contains("dark"));
+    updateTheme();
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
 
   const load = async () => {
     try {
@@ -142,13 +151,13 @@ export function GraphView() {
     <div className="workspace-page animate-enter">
       <SectionHeader eyebrow="Profilo e relazioni" title="Mappa personale" description="Visualizza interessi, competenze, conoscenze, obiettivi e opportunità, poi collega i concetti per far emergere nuove direzioni." icon={<Network size={20}/>} actions={<span className="rounded-full border px-3 py-1.5 text-xs" style={{borderColor:"var(--border)",color:"var(--text-muted)"}}>{allNodes.length} elementi · {allEdges.length} connessioni</span>}/>
       <div className="flex gap-2 flex-wrap items-center rounded-2xl border p-3 shadow-sm z-10" style={{background:"var(--card)",borderColor:"var(--border)"}}>
-        <select value={type} onChange={(e) => setType(e.target.value)} className="px-3 py-2 rounded text-sm border" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>{Object.keys(COLORS).map(k => <option key={k} value={k}>{k}</option>)}</select>
+        <select value={type} onChange={(e) => setType(e.target.value)} className="px-3 py-2 rounded text-sm border" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>{Object.entries({INTEREST:"Interesse",SKILL:"Competenza",KNOWLEDGE:"Conoscenza",PROBLEM:"Problema",PROJECT:"Progetto",OPPORTUNITY:"Opportunità",GOAL:"Obiettivo",CURIOSITY:"Curiosità"}).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select>
         <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Nuovo nodo..." onKeyDown={(e) => e.key === "Enter" && addNode()} className="px-3 py-2 rounded text-sm border flex-1 min-w-[200px]" style={{ background: "var(--bg)", borderColor: "var(--border)" }} />
         <button onClick={addNode} disabled={busy} className="px-4 py-2 rounded text-sm font-medium text-white" style={{ background: "var(--accent)" }}>Aggiungi</button>
         <div className="flex items-center gap-2 ml-4">
           <Filter size={16} style={{ color: "var(--text-muted)" }}/>
           <select value={filter} onChange={(e) => setFilter(e.target.value)} className="px-3 py-2 rounded text-sm border" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>
-            <option value="ALL">Tutti</option>{Object.keys(COLORS).map(k => <option key={k} value={k}>Solo {k}</option>)}
+            <option value="ALL">Tutte le categorie</option>{Object.entries({INTEREST:"Interessi",SKILL:"Competenze",KNOWLEDGE:"Conoscenze",PROBLEM:"Problemi",PROJECT:"Progetti",OPPORTUNITY:"Opportunità",GOAL:"Obiettivi",CURIOSITY:"Curiosità"}).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
         <button onClick={approveSuggestions} disabled={busy || !allEdges.some(edge => !edge.approved && edge.confidence === "AI_SUGGESTED")} className="px-3 py-2 rounded text-sm font-medium border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>Approva suggerimenti ({allEdges.filter(edge => !edge.approved && edge.confidence === "AI_SUGGESTED").length})</button>
@@ -156,7 +165,7 @@ export function GraphView() {
       </div>
 
       <div className="graph-canvas rounded-2xl overflow-hidden border shadow-sm relative" style={{ borderColor: "var(--border)", minHeight: 560, height: "min(68vh, 820px)" }}>
-        <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onNodeDragStop={onNodeDragStop} onNodeClick={(_, n) => setSelectedNode(n)} fitView colorMode={typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light"}>
+        <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onNodeDragStop={onNodeDragStop} onNodeClick={(_, n) => setSelectedNode(n)} fitView colorMode={darkMode ? "dark" : "light"}>
           <Background gap={16} /><Controls /><MiniMap />
         </ReactFlow>
 
