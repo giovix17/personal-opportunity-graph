@@ -36,7 +36,7 @@ export async function GET() {
       db.opportunity.findMany({ where: { status: "NEW" }, orderBy: [{ weightedScore: "desc" }, { updatedAt: "desc" }], take: 8 }),
       db.skill.findMany({ where: { currentLevel: { lt: 5 } }, orderBy: { currentLevel: "asc" }, take: 8 }),
       db.note.findMany({ orderBy: { createdAt: "desc" }, take: 5 }),
-      db.graphNode.findMany({ orderBy: { updatedAt: "desc" }, take: 12 }),
+      db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, orderBy: { updatedAt: "desc" }, take: 12 }),
     ]);
 
     const projectById = new Map(projects.map(project => [project.id, project]));
