@@ -32,8 +32,7 @@ export async function getEmbedding(input: string): Promise<number[]> {
       if (Array.isArray(values) && values.length === EMBEDDING_DIMENSIONS) return values;
       throw new Error("Dimensione embedding Gemini non valida.");
     } catch (error) {
-      console.error("Gemini embeddings unavailable; trying OpenAI fallback.", error);
-      if (!openAIClient) throw error;
+      console.error("Gemini embeddings unavailable; trying the next configured provider.", error);
     }
   }
 
@@ -54,7 +53,6 @@ export async function getEmbedding(input: string): Promise<number[]> {
       return values.slice(0, EMBEDDING_DIMENSIONS);
     } catch (error) {
       console.error("OpenRouter free embeddings unavailable.", error);
-      if (!openAIClient) throw error;
     }
   }
 
