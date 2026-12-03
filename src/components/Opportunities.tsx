@@ -67,13 +67,25 @@ export function Opportunities() {
     finally { setLoadingSwot(false); }
   };
 
+  const averageScore = items.length ? items.reduce((sum, item) => sum + (Number(item.weightedScore) || 0), 0) / items.length : 0;
+  const convertedCount = items.filter(item => item.status === "CONVERTED_TO_PROJECT").length;
+
   return (
-    <div className="workspace-page animate-enter">
+    <div className="workspace-page animate-enter opportunity-studio">
       <SectionHeader eyebrow="Ideazione e valutazione" title="Opportunità" description="Individua possibilità coerenti con il tuo profilo, valuta le ipotesi e trasforma quelle promettenti in progetti." icon={<Lightbulb size={20}/>} actions={<button onClick={generate} disabled={busy} className="topbar-create">{busy ? <Sparkles className="animate-spin" size={16}/> : <Sparkles size={16}/>}<span>{busy ? "Analisi in corso…" : "Genera opportunità"}</span></button>}/>
+      <section className="opportunity-studio-intro">
+        <div className="opportunity-studio-copy"><span className="opportunity-studio-kicker"><Sparkles size={13}/> OPPORTUNITY INTELLIGENCE</span><h2>Le idee migliori meritano <span>un piano concreto.</span></h2><p>Esplora possibilità costruite sui tuoi segnali personali, confronta il loro potenziale e valida le ipotesi prima di investire tempo.</p></div>
+        <div className="opportunity-studio-orbit" aria-hidden="true"><div/><div/><div/><Sparkles size={25}/></div>
+      </section>
+      <div className="opportunity-studio-stats">
+        <div><span>OPPORTUNITÀ SALVATE</span><strong>{items.length}</strong><small>Idee nel tuo portafoglio</small></div>
+        <div><span>PUNTEGGIO MEDIO</span><strong>{items.length ? averageScore.toFixed(1) : "—"}<i>/5</i></strong><small>Valutazione ponderata</small></div>
+        <div><span>PASSATE ALL'AZIONE</span><strong>{convertedCount}</strong><small>Trasformate in progetti</small></div>
+      </div>
       <div className="flex flex-col gap-5">
 
       {items.length === 0 && !busy && (
-        <div className="p-8 text-center rounded-xl border border-dashed text-sm glass-panel" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>Nessuna opportunità generata. Clicca il pulsante in alto per far analizzare il tuo profilo all'AI.</div>
+        <div className="opportunity-studio-empty"><div className="opportunity-studio-empty-icon"><Lightbulb size={24}/></div><h3>Il prossimo progetto potrebbe nascere qui.</h3><p>Analizza il tuo profilo per trovare opportunità che uniscono interessi, competenze e problemi concreti. Ogni proposta sarà valutabile prima di trasformarla in un progetto.</p><button onClick={generate} disabled={busy}><Sparkles size={15}/> Genera le prime opportunità <ArrowRight size={15}/></button></div>
       )}
 
       <div className="grid grid-cols-1 gap-5">
@@ -83,7 +95,7 @@ export function Opportunities() {
           try { scores = JSON.parse(o.scores || "{}"); } catch {}
           try { mvp = JSON.parse(o.mvpFeatures || "[]"); } catch {}
           return (
-            <div key={o.id} className="p-6 rounded-xl border glass-panel shadow-sm flex flex-col md:flex-row gap-6" style={{ borderColor: "var(--border)" }}>
+            <div key={o.id} className="opportunity-studio-card p-6 rounded-xl border glass-panel shadow-sm flex flex-col md:flex-row gap-6" style={{ borderColor: "var(--border)" }}>
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-bold text-lg">{o.name}</h3>
@@ -116,9 +128,9 @@ export function Opportunities() {
               </div>
 
               <div className="md:w-48 flex flex-col justify-between border-t md:border-t-0 md:border-l pt-4 md:pt-0 md:pl-6" style={{ borderColor: "var(--border)" }}>
-                <div className="text-center md:text-right mb-4">
+                <div className="opportunity-studio-score text-center md:text-right mb-4">
                   <div className="text-xs font-semibold mb-1" style={{ color: "var(--text-muted)" }}>PUNTEGGIO TOTALE</div>
-                  <div className="text-4xl font-bold" style={{ color: "var(--accent)" }}>{o.weightedScore?.toFixed(1)}</div>
+                  <div className="text-4xl font-bold" style={{ color: "var(--accent)" }}>{o.weightedScore?.toFixed(1)}<span>/5</span></div><div className="opportunity-studio-score-track"><i style={{ width: `${Math.max(0, Math.min(100, (Number(o.weightedScore) || 0) / 5 * 100))}%` }}/></div>
                 </div>
                 {o.status !== "CONVERTED_TO_PROJECT" ? (
                   <button onClick={() => convert(o.id)} className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border transition-colors hover:bg-indigo-500 hover:text-white" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>
