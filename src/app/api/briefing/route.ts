@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
+import { PERSONAL_NOTE_WHERE } from "@/lib/note-filters";
 
 export async function POST() {
   try {
@@ -10,7 +11,7 @@ export async function POST() {
       db.opportunity.findMany({ where: { status: "NEW" }, take: 4, orderBy: { weightedScore: "desc" } }),
       db.task.findMany({ where: { completed: false }, take: 10, orderBy: { createdAt: "asc" } }),
       db.skill.findMany({ where: { currentLevel: { lt: 5 } }, take: 8, orderBy: { currentLevel: "asc" } }),
-      db.note.findMany({ take: 5, orderBy: { createdAt: "desc" } }),
+      db.note.findMany({ where: PERSONAL_NOTE_WHERE, take: 5, orderBy: { createdAt: "desc" } }),
     ]);
     if (projects.length === 0 && opps.length === 0 && tasks.length === 0 && notes.length === 0 && skills.length === 0) return NextResponse.json({ briefing: "Aggiungi un progetto, una attivita o una nota per ricevere un focus contestuale." });
     const context = [
