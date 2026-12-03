@@ -18,14 +18,15 @@ export async function GET() {
       acc[node.type] = (acc[node.type] || 0) + 1;
       return acc;
     }, {});
-    const declared = nodes.filter(node => ["DECLARED", "VERIFIED", "MANUAL"].includes(node.confidence));
-    const inferred = nodes.filter(node => !["DECLARED", "VERIFIED", "MANUAL"].includes(node.confidence));
+    const activeNodes = nodes.filter(node => node.confidence !== "REJECTED");
+    const declared = activeNodes.filter(node => ["DECLARED", "VERIFIED", "MANUAL"].includes(node.confidence));
+    const inferred = activeNodes.filter(node => !["DECLARED", "VERIFIED", "MANUAL"].includes(node.confidence));
     const skillGaps = skills
       .filter(skill => skill.targetLevel > skill.currentLevel)
       .map(skill => ({ id: skill.id, name: skill.name, category: skill.category, currentLevel: skill.currentLevel, targetLevel: skill.targetLevel, gap: skill.targetLevel - skill.currentLevel }))
       .sort((a, b) => b.gap - a.gap)
       .slice(0, 5);
-    const topInterests = nodes.filter(node => ["INTEREST", "CURIOSITY", "KNOWLEDGE"].includes(node.type)).slice(0, 8)
+    const topInterests = activeNodes.filter(node => ["INTEREST", "CURIOSITY", "KNOWLEDGE"].includes(node.type)).slice(0, 8)
       .map(node => ({ id: node.id, type: node.type, label: node.label, confidence: node.confidence, source: node.source }));
     const recentActivity = [
       ...notes.slice(0, 5).map(note => ({ type: "note", title: note.title, createdAt: note.createdAt })),
@@ -35,17 +36,17 @@ export async function GET() {
 
     return NextResponse.json({
       profile: {
-        completeness: Math.min(100, Math.round((nodes.length / 20) * 55 + (skills.length / 8) * 20 + (notes.length / 10) * 15 + (projects.length / 3) * 10)),
+        completeness: Math.min(100, Math.round((activeNodes.length / 20) * 55 + (skills.length / 8) * 20 + (notes.length / 10) * 15 + (projects.length / 3) * 10)),
         counts,
-        totals: { nodes: nodes.length, declared: declared.length, inferred: inferred.length, connections: edges.length, skills: skills.length, activeProjects: projects.length, openOpportunities: opportunities.length, notes: notes.length, ideas: ideas.length, openTasks: tasks.length },
+        totals: { nodes: nodes: activeNodes.length, declared: declared.length, inferred: inferred.length, connections: edges.length, skills: skills.length, activeProjects: projects.length, openOpportunities: opportunities.length, notes: notes.length, ideas: ideas.length, openTasks: tasks.length },
         topInterests,
         skillGaps,
         activeProjects: projects.slice(0, 4).map(project => ({ id: project.id, name: project.name, status: project.status })),
         topOpportunities: opportunities.slice(0, 3).map(item => ({ id: item.id, name: item.name, weightedScore: item.weightedScore })),
         recentActivity,
         quality: {
-          declaredRatio: nodes.length ? Math.round((declared.length / nodes.length) * 100) : 0,
-          hasEnoughData: nodes.length >= 5 || skills.length >= 3 || notes.length >= 5,
+          declaredRatio: activeNodes.length ? Math.round((declared.length / activeNodes.length) * 100) : 0,
+          hasEnoughData: activeNodes.length >= 5 || skills.length >= 3 || notes.length >= 5,
         },
       },
     });
