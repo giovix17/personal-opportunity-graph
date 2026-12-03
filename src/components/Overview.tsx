@@ -71,15 +71,15 @@ export function Overview() {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-enter">
-      <div className="md:col-span-3 p-6 rounded-xl border relative overflow-hidden" style={{ background: "linear-gradient(90deg, rgba(99,102,241,0.1) 0%, rgba(24,24,27,0) 100%)", borderColor: "var(--border)" }}>
+    <div className="flex flex-col gap-6 animate-enter">
+      <div className="p-6 md:p-7 rounded-2xl border relative overflow-hidden" style={{ background: "linear-gradient(90deg, rgba(99,102,241,0.1) 0%, rgba(24,24,27,0) 100%)", borderColor: "var(--border)" }}>
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="p-3 rounded-lg bg-indigo-500/20 text-indigo-400 shrink-0"><Sparkles size={24}/></div>
           <div className="flex-1 min-w-0">
-            <h2 className="font-bold text-lg mb-1">Intelligenza personale</h2>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>{briefing || "Genera un focus basato sui tuoi progetti, sulle opportunità e sulle informazioni raccolte. Puoi aggiornarlo quando vuoi."}</p>
+            <div className="text-[10px] uppercase tracking-[.18em] font-semibold text-indigo-400 mb-1">Il tuo spazio personale</div><h2 className="font-bold text-xl tracking-tight mb-1">Da dove vuoi partire?</h2>
+            <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>{briefing || "L’AI mette in relazione idee, progetti e conoscenze per aiutarti a scegliere il prossimo passo. Genera un riepilogo quando vuoi."}</p>
           </div>
-          <button onClick={generateInsights} disabled={insightsBusy} className="shrink-0 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
+          <button onClick={generateInsights} disabled={insightsBusy} className="shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
             <RefreshCw size={15} className={insightsBusy ? "animate-spin" : ""}/>{insightsBusy ? "Analisi…" : hasGenerated ? "Aggiorna suggerimenti" : "Genera suggerimenti AI"}
           </button>
         </div>
@@ -93,13 +93,13 @@ export function Overview() {
         <div className="flex items-start gap-4"><div className="p-3 rounded-lg bg-purple-500/20 text-purple-400 shrink-0"><Brain size={24}/></div><div><h2 className="font-bold text-lg mb-1">Un'idea da riprendere</h2><p className="text-sm italic mb-2" style={{ color: "var(--text-muted)" }}>"{resurfaceData.item}"</p><p className="text-sm font-medium">{resurfaceData.question}</p></div></div>
       </div>}
 
-      <div className="p-6 rounded-xl border glass-panel shadow-sm" style={{ borderColor: "var(--border)" }}><div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>Nodi nel Grafo</span><Network size={18}/></div><div className="text-4xl font-bold">{stats.nodes}</div></div>
+      <div className="p-5 md:p-6 rounded-2xl border glass-panel shadow-sm" style={{ borderColor: "var(--border)" }}><div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>Nodi nel Grafo</span><Network size={18}/></div><div className="text-4xl font-bold">{stats.nodes}</div></div>
       <div className="p-6 rounded-xl border glass-panel shadow-sm" style={{ borderColor: "var(--border)" }}><div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>Connessioni</span><Link2 size={18}/></div><div className="text-4xl font-bold">{stats.edges}</div></div>
       <div className="p-6 rounded-xl border glass-panel shadow-sm" style={{ borderColor: "var(--border)" }}><div className="flex items-center justify-between text-sm mb-4" style={{ color: "var(--text-muted)" }}><span>Opportunità</span><Lightbulb size={18}/></div><div className="text-4xl font-bold">{stats.opportunities}</div></div>
 
-      <div className="md:col-span-3 p-6 rounded-xl border glass-panel shadow-sm h-80" style={{ borderColor: "var(--border)" }}>
-        <div className="font-semibold mb-4 text-lg">Distribuzione del Profilo</div>
-        {chartData.length > 0 ? <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} fill="#8884d8" label>{chartData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[entry.name] || "#8884d8"}/>)}</Pie><Tooltip contentStyle={{ background: "#18181b", borderColor: "#27272a", borderRadius: 8 }}/></PieChart></ResponsiveContainer> : <div className="h-full flex items-center justify-center text-sm" style={{ color: "var(--text-muted)" }}>Aggiungi interessi, competenze e conoscenze per costruire il tuo profilo.</div>}
+      <div className="p-5 md:p-6 rounded-2xl border glass-panel shadow-sm min-h-[300px] h-[340px]" style={{ borderColor: "var(--border)" }}>
+        <div className="flex items-center justify-between mb-3"><div><div className="font-semibold text-base">Il tuo profilo</div><p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Come si distribuiscono le informazioni che hai raccolto</p></div><span className="text-xs px-2.5 py-1 rounded-full" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>{stats.nodes} elementi</span></div>
+        {chartData.length > 0 ? <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={92} fill="#8884d8" label>{chartData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[entry.name] || "#8884d8"}/>)}</Pie><Tooltip contentStyle={{ background: "#18181b", borderColor: "#27272a", borderRadius: 8 }}/></PieChart></ResponsiveContainer> : <div className="h-full flex items-center justify-center text-sm" style={{ color: "var(--text-muted)" }}>Aggiungi interessi, competenze e conoscenze per costruire il tuo profilo.</div>}
       </div>
     </div>
   );
