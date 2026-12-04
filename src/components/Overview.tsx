@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, BrainCircuit, Compass, Lightbulb, Link2, Network, Sparkles, Target, TrendingUp, Zap, Plus, FolderKanban, BookOpen, GraduationCap } from "lucide-react";
+import { ArrowUpRight, BrainCircuit, Compass, Lightbulb, Link2, Network, Sparkles, Target, TrendingUp, Zap, Plus, FolderKanban, BookOpen, GraduationCap, ChevronDown } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { toast } from "sonner";
 import { NextAction } from "@/components/NextAction";
