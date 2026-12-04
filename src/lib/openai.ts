@@ -4,7 +4,7 @@ type ChatParams = Parameters<OpenAI["chat"]["completions"]["create"]>[0];
 
 const geminiKey = process.env.GEMINI_API_KEY;
 const groqKey = process.env.GROQ_API_KEY;
-const openRouterKey = process.env.OPENROUTER_API_KEY;
+const openRouterKey = process.env.OPENROUTER_API_KEY;\nconst cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;\nconst cloudflareApiToken = process.env.CLOUDFLARE_API_TOKEN;
 
 // Deliberately no OpenAI API client: ChatGPT subscriptions are not API credits,
 // and this application must never incur token charges.
@@ -26,7 +26,7 @@ const groqClient = groqKey
     })
   : null;
 
-const openRouterClient = openRouterKey
+const cloudflareClient = cloudflareAccountId && cloudflareApiToken\n  ? new OpenAI({ apiKey: cloudflareApiToken, baseURL: `https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/v1`, timeout: 25000, maxRetries: 0 })\n  : null;\n\nconst openRouterClient = openRouterKey
   ? new OpenAI({
       apiKey: openRouterKey,
       baseURL: "https://openrouter.ai/api/v1",
@@ -46,7 +46,7 @@ type Provider = { name: string; client: OpenAI; models: string[] };
 const FREE_MODELS = {
   gemini: ["gemini-3.8-flash", "gemini-3.1-flash-lite"],
   groq: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
-  openrouter: ["openrouter/free"],
+  cloudflare: ["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"],\n  openrouter: ["openrouter/free"],
 } as const;
 
 // Cooldowns are an optimization, not a correctness requirement. Provider errors
@@ -57,7 +57,7 @@ function getProviders(): Provider[] {
   const providers: Provider[] = [];
   if (geminiClient) providers.push({ name: "Gemini Free", client: geminiClient, models: [...FREE_MODELS.gemini] });
   if (groqClient) providers.push({ name: "Groq Free", client: groqClient, models: [...FREE_MODELS.groq] });
-  if (openRouterClient) providers.push({ name: "OpenRouter Free", client: openRouterClient, models: [...FREE_MODELS.openrouter] });
+  if (cloudflareClient) providers.push({ name: "Cloudflare Workers AI Free", client: cloudflareClient, models: [...FREE_MODELS.cloudflare] });\n  if (openRouterClient) providers.push({ name: "OpenRouter Free", client: openRouterClient, models: [...FREE_MODELS.openrouter] });
   return providers;
 }
 
@@ -94,7 +94,7 @@ function orderProviders(providers: Provider[], intent: ReturnType<typeof request
   const rank: Record<string, number> = {
     "Gemini Free": 0,
     "Groq Free": 1,
-    "OpenRouter Free": 2,
+    "Cloudflare Workers AI Free": 2,\n    "OpenRouter Free": 3,
   };
   return [...providers].sort((a, b) => (rank[a.name] ?? 9) - (rank[b.name] ?? 9));
 }
@@ -134,29 +134,27 @@ export async function runAIProviderDiagnostics() {
   const providers = getProviders();
   const results: Array<{ provider: string; model: string; status: "ok" | "error"; httpStatus?: string; message: string }> = [];
   for (const provider of providers) {
-    const model = provider.models[0];
-    try {
-      const response = await provider.client.chat.completions.create({
-        model,
-        messages: [{ role: "user", content: "Rispondi esclusivamente con: OK" }],
-        max_tokens: 8,
-        temperature: 0,
-        stream: false,
-      } as ChatParams) as OpenAI.Chat.Completions.ChatCompletion;
-      const answer = response.choices?.[0]?.message?.content;
-      results.push({ provider: provider.name, model, status: answer ? "ok" : "error", message: answer ? "Connessione e generazione verificate." : "Risposta vuota." });
-    } catch (error) {
-      const httpStatus = statusOf(error);
-      results.push({
-        provider: provider.name,
-        model,
-        status: "error",
-        httpStatus,
-        message: httpStatus === "401" || httpStatus === "403" ? "Chiave non valida o non autorizzata."
-          : httpStatus === "429" ? "Quota gratuita o limite di frequenza raggiunto."
-          : httpStatus === "503" || httpStatus === "529" ? "Servizio temporaneamente sovraccarico."
-          : "Richiesta non riuscita; controllare configurazione e log.",
-      });
+    for (const model of provider.models) {
+      try {
+        const response = await provider.client.chat.completions.create({
+          model, messages: [{ role: "user", content: "Rispondi esclusivamente con: OK" }],
+          max_tokens: 8, temperature: 0, stream: false,
+        } as ChatParams) as OpenAI.Chat.Completions.ChatCompletion;
+        const answer = response.choices?.[0]?.message?.content;
+        const nonEmpty = typeof answer === "string" ? answer.trim().length > 0
+          : Array.isArray(answer) && answer.some((part: any) => typeof part?.text === "string" && part.text.trim().length > 0);
+        results.push({ provider: provider.name, model, status: nonEmpty ? "ok" : "error", message: nonEmpty ? "Connessione e generazione verificate." : "Risposta vuota." });
+      } catch (error) {
+        const httpStatus = statusOf(error);
+        results.push({
+          provider: provider.name, model, status: "error", httpStatus,
+          message: httpStatus === "401" || httpStatus === "403" ? "Chiave non valida, modello non autorizzato o piano non abilitato."
+            : httpStatus === "402" ? "Richiesta rifiutata per fatturazione: modello non utilizzabile nel piano gratuito."
+            : httpStatus === "429" ? "Quota gratuita o limite di frequenza raggiunto."
+            : httpStatus === "503" || httpStatus === "529" ? "Servizio temporaneamente sovraccarico."
+            : "Richiesta non riuscita; controllare configurazione e log.",
+        });
+      }
     }
   }
   return { configured: providers.length, results, paidFallbackEnabled: false, freeOnly: true };
