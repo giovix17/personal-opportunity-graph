@@ -50,7 +50,7 @@ export async function POST(request: Request, context: { params: { id: string } }
         const updated = await tx.memoryFact.update({
           where: { id },
           data: {
-            ...confirmedFactPatch(now, requestedValidFrom),
+            ...confirmedFactPatch(now, requestedValidFrom ?? fact.validFrom, fact.confirmedAt),
             supersededById: null,
           },
         });
@@ -87,7 +87,7 @@ export async function POST(request: Request, context: { params: { id: string } }
       const result = await tx.memoryFact.update({
         where: { id },
         data: {
-          ...confirmedFactPatch(now, requestedValidFrom),
+          ...confirmedFactPatch(now, requestedValidFrom ?? fact.validFrom, fact.confirmedAt),
           supersededById: null,
         },
       });
