@@ -81,7 +81,8 @@ export function scoreMemoryCandidate(candidate: MemoryCandidate) {
   }
 
   const categoryEvidence = CATEGORY_EVIDENCE_PATTERNS[candidate.category];
-  if (categoryEvidence && !categoryEvidence.test(statement + " " + evidence)) {
+  const categoryEvidencePassed = !categoryEvidence || categoryEvidence.test(statement + " " + evidence);
+  if (!categoryEvidencePassed) {
     score -= 24;
     reasons.push("manca un'evidenza specifica per questa categoria personale");
   }
@@ -108,7 +109,7 @@ export function scoreMemoryCandidate(candidate: MemoryCandidate) {
   return {
     score,
     reasons,
-    eligible: score >= 62 && statement.length >= 20 && evidence.length >= 20,
+    eligible: score >= 62 && statement.length >= 20 && evidence.length >= 20 && categoryEvidencePassed,
   };
 }
 
