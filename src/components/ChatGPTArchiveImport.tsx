@@ -99,26 +99,12 @@ export function ChatGPTArchiveImport() {
     if (automatic) return;
     stopAutomatic.current = false;
     setAutomatic(true);
-    setStatus("Elaborazione automatica della memoria in corso…");
+    setStatus("Estrazione delle informazioni personali in corso…");
     try {
+      // Profile extraction is independent from vector indexing. A Gemini embedding
+      // quota failure must never prevent the archive from being analyzed by chat models.
+      let analysisDone = false;
       for (let round = 0; round < 40 && !stopAutomatic.current; round++) {
-        let indexingBlocked = false;
-        for (let i = 0; i < 5 && !stopAutomatic.current; i++) {
-          const indexResponse = await fetch("/api/import/chatgpt/index", { method: "POST" });
-          const indexResult = await indexResponse.json();
-          if (!indexResponse.ok) {
-            indexingBlocked = true;
-            setStatus(indexResult.error || "Indicizzazione sospesa: provider di embedding non disponibile. I dati sono conservati.");
-            break;
-          }
-          if (indexResult.done) break;
-          if (!indexResult.processed || ((indexResult.indexed || 0) === 0 && (indexResult.pending || 0) > 0)) {
-            indexingBlocked = true;
-            setStatus("Indicizzazione senza avanzamento: gli elementi in sospeso sono conservati. Riprenderà quando il provider sarà disponibile.");
-            break;
-          }
-        }
-        if (indexingBlocked) break;
         let processedThisRound = 0;
         for (let i = 0; i < 10 && !stopAutomatic.current; i++) {
           const response = await fetch("/api/import/chatgpt/analyze", { method: "POST" });
@@ -126,19 +112,44 @@ export function ChatGPTArchiveImport() {
           if (!response.ok) {
             const message = result.error || "Estrazione automatica non riuscita.";
             if (response.status === 429 || /free-models-per-day|quota gratuita|rate limit/i.test(message)) {
-              throw new Error("Quota gratuita AI esaurita. Ho fermato l'elaborazione per evitare altri tentativi inutili. Le informazioni già salvate sono al sicuro; riprendi quando sarà disponibile un altro provider o si rinnoverà la quota.");
+              throw new Error("Quota gratuita AI esaurita. Ho fermato l'estrazione per evitare altri tentativi inutili. Le fonti originali e i risultati già salvati sono al sicuro; riprendi quando sarà disponibile un provider.");
             }
             throw new Error(message);
           }
           processedThisRound += result.processed || 0;
-          setStatus("Memoria in elaborazione: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nuovi elementi nell'ultimo lotto.");
-          if (result.done || !result.processed) break;
+          setStatus("Estrazione in corso: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nuovi elementi nell'ultimo lotto.");
+          if (result.done || !result.processed) {
+            analysisDone = Boolean(result.done);
+            break;
+          }
         }
         await refreshAnalysisStats();
-        await refreshIndexStats();
-        if (processedThisRound === 0) break;
+        if (analysisDone || processedThisRound === 0) break;
       }
-      setStatus(stopAutomatic.current ? "Elaborazione sospesa. Riprenderà alla prossima apertura." : "Elaborazione del lotto terminata. Se restano elementi, riprenderà alla prossima apertura.");
+
+      // Embeddings improve semantic ranking, but remain an optional enhancement.
+      // Try them after extraction so a provider outage cannot starve the profile.
+      let indexingNotice = "";
+      if (!stopAutomatic.current) {
+        for (let i = 0; i < 5 && !stopAutomatic.current; i++) {
+          const response = await fetch("/api/import/chatgpt/index", { method: "POST" });
+          const result = await response.json();
+          if (!response.ok) {
+            indexingNotice = result.error || "Indicizzazione semantica temporaneamente non disponibile.";
+            break;
+          }
+          if (result.done || !result.processed || ((result.indexed || 0) === 0 && (result.pending || 0) > 0)) break;
+        }
+      }
+
+      await Promise.all([refreshAnalysisStats(), refreshIndexStats()]);
+      if (stopAutomatic.current) {
+        setStatus("Elaborazione sospesa. Le fonti e i risultati già salvati sono conservati.");
+      } else if (indexingNotice) {
+        setStatus("Estrazione del profilo completata o aggiornata. L'indice semantico resta in sospeso: " + indexingNotice + " Le conversazioni restano comunque recuperabili tramite ricerca testuale.");
+      } else {
+        setStatus("Elaborazione completata. Estrazione personale e indicizzazione aggiornate.");
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Errore durante l'elaborazione automatica.";
       setStatus(message + " Il lavoro già salvato è conservato e potrà riprendere.");
@@ -289,7 +300,7 @@ export function ChatGPTArchiveImport() {
         <div className="flex items-center justify-between gap-3 mb-2">
           <div>
             <p className="text-sm font-semibold">Memoria consultabile dall'assistente</p>
-            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Crea l'indice semantico delle conversazioni importate. Dopo l'indicizzazione, l'assistente potrà recuperare le chat pertinenti alle tue domande.</p>
+            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Migliora il recupero semantico delle conversazioni. Non è un prerequisito per estrarre il profilo: se il servizio embedding è indisponibile, l'analisi continua e l'assistente usa anche la ricerca testuale.</p>
           </div>
           <button onClick={indexNextBatch} disabled={indexing || indexStats.pending === 0} className="shrink-0 px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
             {indexing ? "Indicizzazione…" : "Indicizza prossimo lotto"}

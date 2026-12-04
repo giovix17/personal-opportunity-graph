@@ -41,20 +41,53 @@ export async function POST(req: Request) {
       db.message.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
     ]);
 
-    let archiveContext = "Nessuna conversazione dell’archivio semanticamente indicizzata.";
+    let archiveContext = "Nessuna conversazione dell’archivio recuperata.";
+    const archiveHitMap = new Map<string, { title: string; content: string; score: number; method: string }>();
+    // Semantic search is preferred when embeddings are available, but it is never
+    // the only path: lexical full-text retrieval keeps imported chats usable during
+    // Gemini quota outages and for notes that have not yet been embedded.
     try {
       const queryEmbedding = await getEmbedding(content);
       const vectorString = `[${queryEmbedding.join(",")}]`;
-      const archiveHits = await db.$queryRaw<Array<{ title: string; content: string; score: number }>>`
-        SELECT title, content, 1 - (embedding <=> ${vectorString}::vector) AS score
+      const semanticHits = await db.$queryRaw<Array<{ id: string; title: string; content: string; score: number }>>`
+        SELECT id, title, content, 1 - (embedding <=> ${vectorString}::vector) AS score
         FROM "Note"
         WHERE embedding IS NOT NULL AND (tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%')
         ORDER BY embedding <=> ${vectorString}::vector
         LIMIT 5
       `;
-      if (archiveHits.length) archiveContext = archiveHits.map((hit, index) => `[Fonte ${index + 1} · ${hit.title} · pertinenza ${Number(hit.score).toFixed(2)}]\\n${hit.content.slice(0, 1800)}`).join("\\n\\n");
-    } catch (error) {
-      console.warn("ChatGPT archive retrieval unavailable; continuing with workspace context.");
+      for (const hit of semanticHits) archiveHitMap.set(hit.id, { ...hit, method: "semantica" });
+    } catch {
+      console.warn("Semantic archive retrieval unavailable; using lexical full-text fallback.");
+    }
+    try {
+      const lexicalHits = await db.$queryRaw<Array<{ id: string; title: string; content: string; score: number }>>`
+        SELECT id, title, content,
+          ts_rank_cd(
+            to_tsvector('italian', coalesce(title, '') || ' ' || coalesce(content, '')),
+            plainto_tsquery('italian', ${content})
+          )::float8 AS score
+        FROM "Note"
+        WHERE (tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%')
+          AND to_tsvector('italian', coalesce(title, '') || ' ' || coalesce(content, ''))
+              @@ plainto_tsquery('italian', ${content})
+        ORDER BY score DESC, "createdAt" DESC
+        LIMIT 5
+      `;
+      for (const hit of lexicalHits) {
+        const previous = archiveHitMap.get(hit.id);
+        archiveHitMap.set(hit.id, previous
+          ? { ...previous, method: "ibrida" }
+          : { ...hit, method: "testuale" });
+      }
+    } catch {
+      console.warn("Lexical archive retrieval unavailable; continuing with available workspace context.");
+    }
+    const selectedArchiveHits = [...archiveHitMap.values()].slice(0, 7);
+    if (selectedArchiveHits.length) {
+      archiveContext = selectedArchiveHits.map((hit, index) =>
+        `[Fonte ${index + 1} · ${hit.title} · recupero ${hit.method} · pertinenza ${Number(hit.score).toFixed(2)}]\n${hit.content.slice(0, 1800)}`
+      ).join("\n\n");
     }
 
     const edgesContext = edges.map(e => "[" + e.source.label + "] --(" + e.type + (e.approved ? "" : ", proposta AI") + ")--> [" + e.target.label + "]: " + (e.motivation || "nessuna motivazione")).join("\n");
