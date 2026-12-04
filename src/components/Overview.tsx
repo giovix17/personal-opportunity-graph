@@ -1,14 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, BrainCircuit, Compass, Lightbulb, Link2, Network, Sparkles, Target, TrendingUp, Zap, Plus, FolderKanban, BookOpen, GraduationCap } from "lucide-react";
+import { ArrowUpRight, BrainCircuit, Compass, Lightbulb, Link2, Network, Sparkles, Target, TrendingUp, Zap, Plus, FolderKanban, BookOpen, GraduationCap, ChevronDown } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { toast } from "sonner";
 import { NextAction } from "@/components/NextAction";
 import { IntelligencePanel } from "@/components/IntelligencePanel";
 import { WeeklyReview } from "@/components/WeeklyReview";
 import { MemoryReview } from "@/components/MemoryReview";
+import { TemporalMemoryReview } from "@/components/TemporalMemoryReview";
 import { ProfileReadiness } from "@/components/ProfileReadiness";
+import { GraphIntelligence } from "@/components/GraphIntelligence";
+import { OpportunityIntelligence } from "@/components/OpportunityIntelligence";
+import { PortfolioIntelligence } from "@/components/PortfolioIntelligence";
+import { ExecutionIntelligence } from "@/components/ExecutionIntelligence";
+import { DecisionLearningIntelligence } from "@/components/DecisionLearningIntelligence";
 
 const COLORS: Record<string, string> = { INTEREST: "#a78bfa", SKILL: "#34d399", KNOWLEDGE: "#60a5fa", PROBLEM: "#fb7185", PROJECT: "#fbbf24", OPPORTUNITY: "#c084fc", GOAL: "#f472b6", CURIOSITY: "#22d3ee" };
 const TYPE_LABELS: Record<string, string> = { INTEREST: "Interessi", SKILL: "Competenze", KNOWLEDGE: "Conoscenze", PROBLEM: "Problemi", PROJECT: "Progetti", OPPORTUNITY: "Opportunità", GOAL: "Obiettivi", CURIOSITY: "Curiosità" };
@@ -23,6 +29,8 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
   const [resurfaceData, setResurfaceData] = useState<any>(null);
   const [radarData, setRadarData] = useState<any>(null);
   const [dateLabel, setDateLabel] = useState("");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
 
   useEffect(() => {
     setDateLabel(new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()));
@@ -102,7 +110,18 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         </div>
       </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">01</span><span>Il tuo ecosistema</span></div><span className="command-section-hint">Una visione d'insieme, aggiornata in tempo reale</span></div>
+      <div className="command-section-label"><div><span className="command-section-index">01</span><span>Il tuo prossimo passo</span></div><span className="command-section-hint">Una sola priorità concreta alla volta</span></div>
+      <NextAction onNavigate={onNavigate}/>
+      <div className="command-section-label"><div><span className="command-section-index">02</span><span>Accesso rapido</span></div><span className="command-section-hint">Le aree per passare subito all’azione</span></div>
+      <section className="command-launchpad">
+        {[
+          { id: "work", icon: FolderKanban, title: "Realizza", text: "Porta avanti i tuoi progetti", color: "violet" },
+          { id: "growth", icon: GraduationCap, title: "Evolvi", text: "Sviluppa competenze strategiche", color: "green" },
+          { id: "knowledge", icon: BookOpen, title: "Connetti", text: "Costruisci la tua base di conoscenza", color: "blue" },
+          { id: "opportunities", icon: Lightbulb, title: "Scopri", text: "Individua nuove opportunità", color: "amber" },
+        ].map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => onNavigate(item.id)} className="command-launch-item"><span className={`command-launch-icon ${item.color}`}><Icon size={18}/></span><span><strong>{item.title}</strong><small>{item.text}</small></span><ArrowUpRight size={15} className="command-launch-arrow"/></button>; })}
+      </section>
+      <div className="command-section-label"><div><span className="command-section-index">03</span><span>Il tuo ecosistema</span></div><span className="command-section-hint">Una visione d’insieme, aggiornata in tempo reale</span></div>
       <section className="command-metrics" aria-label="Statistiche del profilo">
         {metrics.map((metric, index) => {
           const Icon = metric.icon;
@@ -116,9 +135,22 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         })}
       </section>
 
-      <ProfileReadiness />
+      <section className="overview-foldout">
+        <button type="button" className="overview-foldout-trigger" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen(value => !value)}>
+          <span><span className="overview-foldout-icon"><BrainCircuit size={17}/></span><span><strong>Analisi intelligenti</strong><small>Profilo, connessioni, opportunità, progetti e decisioni</small></span></span>
+          <span className="overview-foldout-meta">{advancedOpen ? "Nascondi" : "Esplora"} <ChevronDown size={16} className={advancedOpen ? "overview-foldout-chevron is-open" : "overview-foldout-chevron"}/></span>
+        </button>
+        {advancedOpen && <div className="overview-foldout-content">
+          <ProfileReadiness />
+          <GraphIntelligence />
+          <OpportunityIntelligence />
+          <PortfolioIntelligence onNavigate={onNavigate} />
+          <ExecutionIntelligence onNavigate={onNavigate} />
+          <DecisionLearningIntelligence onNavigate={onNavigate} />
+        </div>}
+      </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">02</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
+      <div className="command-section-label"><div><span className="command-section-index">04</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
       <section className="command-intelligence-grid">
         <article className="command-briefing">
           <div className="command-card-top"><div className="command-card-title"><span className="command-card-icon"><BrainCircuit size={17}/></span><div><h3>Il tuo briefing</h3><p>Una lettura strategica del tuo momento</p></div></div><span className={`command-status ${hasGenerated ? "is-ready" : ""}`}><i/>{hasGenerated ? "AGGIORNATO" : "IN ATTESA"}</span></div>
@@ -137,21 +169,20 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         {resurfaceData && <article className="command-discovery discovery-violet"><div><BrainCircuit size={17}/><span>MEMORIA ATTIVA</span></div><h3>Un'intuizione da riscoprire</h3><blockquote>“{resurfaceData.item}”</blockquote><footer>{resurfaceData.question}</footer></article>}
       </section>}
 
-      <div className="command-section-label"><div><span className="command-section-index">03</span><span>Dal pensiero all'azione</span></div><span className="command-section-hint">Il valore nasce da ciò che metti in pratica</span></div>
-      <section className="command-launchpad">
-        {[
-          { id: "work", icon: FolderKanban, title: "Realizza", text: "Porta avanti i tuoi progetti", color: "violet" },
-          { id: "growth", icon: GraduationCap, title: "Evolvi", text: "Sviluppa competenze strategiche", color: "green" },
-          { id: "knowledge", icon: BookOpen, title: "Connetti", text: "Costruisci la tua base di conoscenza", color: "blue" },
-          { id: "opportunities", icon: Lightbulb, title: "Scopri", text: "Individua nuove opportunità", color: "amber" },
-        ].map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => onNavigate(item.id)} className="command-launch-item"><span className={`command-launch-icon ${item.color}`}><Icon size={18}/></span><span><strong>{item.title}</strong><small>{item.text}</small></span><ArrowUpRight size={15} className="command-launch-arrow"/></button>; })}
-      </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">04</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
-      <NextAction onNavigate={onNavigate}/>
-      <IntelligencePanel/>
-      <WeeklyReview/>
-      <MemoryReview/>
+
+      <section className="overview-foldout">
+        <button type="button" className="overview-foldout-trigger" aria-expanded={reviewsOpen} onClick={() => setReviewsOpen(value => !value)}>
+          <span><span className="overview-foldout-icon"><BookOpen size={17}/></span><span><strong>Memoria e revisioni</strong><small>Riflessioni periodiche, ricordi e informazioni da verificare</small></span></span>
+          <span className="overview-foldout-meta">{reviewsOpen ? "Nascondi" : "Apri"} <ChevronDown size={16} className={reviewsOpen ? "overview-foldout-chevron is-open" : "overview-foldout-chevron"}/></span>
+        </button>
+        {reviewsOpen && <div className="overview-foldout-content">
+          <IntelligencePanel/>
+          <WeeklyReview/>
+          <MemoryReview/>
+          <TemporalMemoryReview/>
+        </div>}
+      </section>
       <div className="command-footer"><span>PERSONAL INTELLIGENCE</span><span>Costruisci connessioni. Trasforma intuizioni in realtà.</span></div>
     </div>
   );

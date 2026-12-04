@@ -120,6 +120,9 @@ export function Opportunities() {
                     Nessun segnale personale collegato in modo verificabile a questa proposta. Considerala un'ipotesi da approfondire.
                   </div>
                 )}
+                <details className="mt-3 rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--surface-soft)" }}>
+                  <summary className="cursor-pointer text-xs font-semibold flex items-center justify-between gap-2">Dettagli, valutazione e analisi <span className="text-[10px] font-normal" style={{ color: "var(--text-muted)" }}>Apri quando serve</span></summary>
+                  <div className="pt-4">
                 {o.target && <p className="text-xs mb-2"><strong>Target:</strong> {o.target}</p>}
                 {o.solution && <p className="text-xs mb-3"><strong>Soluzione:</strong> {o.solution}</p>}
                 {o.mvpTimeWeeks && <p className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>MVP stimato: {o.mvpTimeWeeks} settimane · Difficoltà: {o.difficulty}/5</p>}
@@ -144,6 +147,8 @@ export function Opportunities() {
                 <button onClick={() => analyzeSWOT(o.name + ": " + o.description)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-zinc-800" style={{ borderColor: "var(--border)" }}>
                   <Target size={14} className="text-orange-400" /> Analisi SWOT
                 </button>
+                  </div>
+                </details>
               </div>
 
               <div className="md:w-48 flex flex-col justify-between border-t md:border-t-0 md:border-l pt-4 md:pt-0 md:pl-6" style={{ borderColor: "var(--border)" }}>

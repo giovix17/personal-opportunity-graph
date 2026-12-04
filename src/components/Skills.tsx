@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Circle, Radar as RadarIcon } from "lucide-react";
+import { CheckCircle2, Circle, Radar as RadarIcon, Plus, ChevronDown } from "lucide-react";
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from "recharts";
 import { toast } from "sonner";
 
@@ -9,6 +9,8 @@ export function Skills() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [saving, setSaving] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [showRadar, setShowRadar] = useState(false);
 
   const load = async () => { try { const r = await fetch("/api/skills", { cache: "no-store" }); const d = await r.json(); if (!r.ok) throw new Error(d.error || "Competenze non disponibili."); setSkills(d.items || []); } catch (e) { toast.error(e instanceof Error ? e.message : "Errore nel caricamento."); } };
   useEffect(() => { load(); }, []);
@@ -21,7 +23,7 @@ export function Skills() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-enter">
-<div className="lg:col-span-3 p-4 rounded-xl border flex flex-wrap gap-2" style={{ background: "var(--card)", borderColor: "var(--border)" }}><input value={name} onChange={e => setName(e.target.value)} placeholder="Nuova competenza (es. Excel)" maxLength={80} className="flex-1 min-w-[150px] px-3 py-2 rounded-lg border text-sm" style={{ background: "var(--bg)", borderColor: "var(--border)" }} /><input value={category} onChange={e => setCategory(e.target.value)} placeholder="Categoria (es. Data)" maxLength={60} className="flex-1 min-w-[120px] px-3 py-2 rounded-lg border text-sm" style={{ background: "var(--bg)", borderColor: "var(--border)" }} /><button onClick={addSkill} disabled={saving || !name.trim() || !category.trim()} className="px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>{saving ? "Salvataggio..." : "Aggiungi"}</button></div>
+<div className="lg:col-span-3 flex flex-wrap items-center justify-between gap-2"><div className="text-sm" style={{ color: "var(--text-muted)" }}>{skills.length} competenze monitorate · livelli da 1 a 5</div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => setShowRadar(value => !value)} className="px-3 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}><RadarIcon size={14}/>{showRadar ? "Nascondi radar" : "Mostra radar"}</button><button type="button" onClick={() => setShowAddForm(value => !value)} className="px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 text-white" style={{ background: "var(--accent)" }}><Plus size={14}/>{showAddForm ? "Chiudi" : "Aggiungi competenza"}<ChevronDown size={13} className={showAddForm ? "rotate-180" : ""}/></button></div></div>{showAddForm && <div className="lg:col-span-3 p-4 rounded-xl border flex flex-wrap gap-2" style={{ background: "var(--card)", borderColor: "var(--border)" }}><input value={name} onChange={e => setName(e.target.value)} placeholder="Nome competenza (es. Excel)" maxLength={80} className="flex-1 min-w-[150px] px-3 py-2 rounded-lg border text-sm" style={{ background: "var(--bg)", borderColor: "var(--border)" }} /><input value={category} onChange={e => setCategory(e.target.value)} placeholder="Categoria (es. Data)" maxLength={60} className="flex-1 min-w-[120px] px-3 py-2 rounded-lg border text-sm" style={{ background: "var(--bg)", borderColor: "var(--border)" }} /><button onClick={addSkill} disabled={saving || !name.trim() || !category.trim()} className="px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>{saving ? "Salvataggio..." : "Salva competenza"}</button></div>}
             <div className="lg:col-span-2 rounded-xl border overflow-hidden glass-panel" style={{ borderColor: "var(--border)" }}>
         <table className="w-full text-sm text-left">
           <thead className="border-b bg-black/20" style={{ borderColor: "var(--border)" }}>
@@ -48,7 +50,7 @@ export function Skills() {
         </table>
       </div>
       
-      <div className="lg:col-span-1 p-6 rounded-xl border glass-panel flex flex-col items-center justify-center" style={{ borderColor: "var(--border)" }}>
+      {showRadar && <div className="lg:col-span-1 p-6 rounded-xl border glass-panel flex flex-col items-center justify-center" style={{ borderColor: "var(--border)" }}>
         <h3 className="font-bold mb-4 flex items-center gap-2"><RadarIcon size={18} className="text-indigo-500"/> Skill Radar</h3>
         <div className="w-full h-64">
           <ResponsiveContainer width="100%" height="100%">
@@ -60,7 +62,7 @@ export function Skills() {
             </RadarChart>
           </ResponsiveContainer>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

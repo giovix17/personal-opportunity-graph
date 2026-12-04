@@ -1,3 +1,9 @@
+# Archived SQLite migration scripts
+
+These scripts were present in the repository history but did not match the current PostgreSQL Prisma datasource or the current Prisma model. They are retained here for forensic reference only and must not be executed by Prisma.
+
+## 20261201171430_init/migration.sql
+```sql
 -- CreateTable
 CREATE TABLE "GraphNode" (
     "id" TEXT NOT NULL PRIMARY KEY,
@@ -55,3 +61,17 @@ CREATE TABLE "Note" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "GraphEdge_sourceId_targetId_type_key" ON "GraphEdge"("sourceId", "targetId", "type");
+```
+
+## 20261201180256_add_projects/migration.sql
+```sql
+-- CreateTable
+CREATE TABLE "Project" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "name" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'IDEA',
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL
+);
+```
