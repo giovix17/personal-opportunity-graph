@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { createBackupIntegrity } from "@/lib/backup-integrity";
 
 export async function GET() {
   try {
@@ -22,11 +23,13 @@ export async function GET() {
       db.memoryRelation.findMany({ orderBy: { createdAt: "asc" } }),
     ]);
 
+    const data = { nodes, edges, opportunities, projects, tasks, notes, skills, messages, ideas, thesisSections, snapshots, decisionRecords, memoryFacts, memoryEvents, contradictions, memoryRelations };
     const backup = {
       format: "personal-opportunity-graph-backup",
-      version: 3,
+      version: 4,
       exportedAt: new Date().toISOString(),
-      data: { nodes, edges, opportunities, projects, tasks, notes, skills, messages, ideas, thesisSections, snapshots, decisionRecords, memoryFacts, memoryEvents, contradictions, memoryRelations },
+      integrity: createBackupIntegrity(data),
+      data,
     };
 
     return new NextResponse(JSON.stringify(backup, null, 2), {
