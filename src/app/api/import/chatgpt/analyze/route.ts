@@ -42,7 +42,26 @@ export async function POST() {
     const sources = await db.note.findMany({ where: pendingWhere, orderBy: { createdAt: "asc" }, take: 3 });
     if (!sources.length) return NextResponse.json({ processed: 0, extracted: 0, profileAdded: 0, opportunitiesAdded: 0, pending: 0, done: true });
     const userTranscripts = sources.map(source => extractUserMessages(source.content));
-    const sourcePayload = sources.map((source, index) => ({ source_index: index, title: source.title, transcript: userTranscripts[index].slice(0, 12000) }));
+    // Empty USER payloads cannot produce grounded insights: skip them before calling a provider.
+    // Keep the original archive note untouched and mark the skip explicitly for future parser improvements.
+    const sourcePayload = sources
+      .map((source, index) => ({ source_index: index, title: source.title, transcript: userTranscripts[index].slice(0, 12000) }))
+      .filter(item => item.transcript.trim().length > 0);
+    for (let index = 0; index < sources.length; index++) {
+      if (!userTranscripts[index].trim()) {
+        await db.note.update({
+          where: { id: sources[index].id },
+          data: { tags: sources[index].tags + " #chatgpt-analyzed #chatgpt-no-user-text" },
+        });
+      }
+    }
+    if (sourcePayload.length === 0) {
+      const pending = await db.note.count({ where: pendingWhere });
+      return NextResponse.json({
+        processed: sources.length, extracted: 0, profileAdded: 0, opportunitiesAdded: 0,
+        skippedNoUserText: sources.length, pending, done: pending === 0,
+      });
+    }
     const completion = await openai.chat.completions.create({
       model: "automatic", response_format: { type: "json_object" },
       messages: [
@@ -160,7 +179,11 @@ export async function POST() {
       await db.note.update({ where: { id: source.id }, data: { tags: source.tags + " #chatgpt-analyzed" } });
     }
     const pending = await db.note.count({ where: pendingWhere });
-    return NextResponse.json({ processed: sources.length, extracted, profileAdded, opportunitiesAdded, pending, done: pending === 0 });
+    return NextResponse.json({
+      processed: sources.length, extracted, profileAdded, opportunitiesAdded,
+      skippedNoUserText: userTranscripts.filter(text => !text.trim()).length,
+      pending, done: pending === 0,
+    });
   } catch (error) {
     console.error("ChatGPT archive analysis failed:", error);
     return NextResponse.json({ error: error instanceof Error ? error.message.slice(0, 400) : "Analisi non riuscita. Le fonti originali restano intatte." }, { status: 500 });
