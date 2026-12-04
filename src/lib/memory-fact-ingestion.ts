@@ -60,7 +60,6 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
         observedAt: new Date(), validFrom: null, confirmedAt: null, lastVerifiedAt: null,
       },
     });
-    if (vector) await tx.$executeRaw`UPDATE "MemoryFact" SET "embedding" = ${vector}::vector WHERE "id" = ${fact.id}`;
     await tx.memoryEvent.create({
       data: {
         factId: fact.id, eventType: "created", actor: "IMPORT", sourceType, sourceId: input.sourceId,
