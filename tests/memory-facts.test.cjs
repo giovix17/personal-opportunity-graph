@@ -63,4 +63,18 @@ test("superseding a fact closes its validity and keeps the successor reference",
 });
 
 
-test("reconfirmation preserves the original valid-from and first-confirmed timestamps", () => {\n  const now = new Date("2026-12-04T12:00:00.000Z");\n  const originalValidFrom = new Date("2024-03-10T00:00:00.000Z");\n  const originalConfirmedAt = new Date("2024-03-12T00:00:00.000Z");\n  const patch = confirmedFactPatch(now, originalValidFrom, originalConfirmedAt);\n  assert.equal(patch.validFrom, originalValidFrom);\n  assert.equal(patch.confirmedAt, originalConfirmedAt);\n  assert.equal(patch.lastVerifiedAt, now);\n});\n\ntest("exact normalization does not collapse semantically different values", () => {\n  assert.equal(normalizeFactValue("  Roma  "), normalizeFactValue("roma"));\n  assert.notEqual(normalizeFactValue("Roma"), normalizeFactValue("Milano"));\n  assert.notEqual(normalizeFactValue("Roma"), normalizeFactValue("Roma centro"));\n});\n
+test("reconfirmation preserves the original valid-from and first-confirmed timestamps", () => {
+  const now = new Date("2026-12-04T12:00:00.000Z");
+  const originalValidFrom = new Date("2024-03-10T00:00:00.000Z");
+  const originalConfirmedAt = new Date("2024-03-12T00:00:00.000Z");
+  const patch = confirmedFactPatch(now, originalValidFrom, originalConfirmedAt);
+  assert.equal(patch.validFrom, originalValidFrom);
+  assert.equal(patch.confirmedAt, originalConfirmedAt);
+  assert.equal(patch.lastVerifiedAt, now);
+});
+
+test("exact normalization does not collapse semantically different values", () => {
+  assert.equal(normalizeFactValue("  Roma  "), normalizeFactValue("roma"));
+  assert.notEqual(normalizeFactValue("Roma"), normalizeFactValue("Milano"));
+  assert.notEqual(normalizeFactValue("Roma"), normalizeFactValue("Roma centro"));
+});
