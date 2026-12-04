@@ -7,6 +7,7 @@ type ImportedFactInput = {
   propertyKey: string;
   value: string;
   sourceId: string;
+  contextKey?: string | null;
   confidence: number;
 };
 
@@ -15,6 +16,7 @@ type SimilarFact = { id: string; value: string; lexicalSimilarity: number; seman
 export async function ingestImportedMemoryFact(input: ImportedFactInput) {
   const subjectKey = "user";
   const sourceType = "CHATGPT_ARCHIVE";
+  const contextKey = input.contextKey || null;
   const embedding = process.env.GEMINI_API_KEY
     ? await getEmbedding([subjectKey, input.propertyKey, input.value].join("\n")).catch(() => null)
     : null;
@@ -27,7 +29,7 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
           CASE WHEN "embedding" IS NULL THEN 0::float8 ELSE (1 - ("embedding" <=> ${vector}::vector))::float8 END AS "semanticSimilarity"
         FROM "MemoryFact"
         WHERE "subjectKey" = ${subjectKey} AND "propertyKey" = ${input.propertyKey}
-          AND "contextKey" IS NULL AND "archivedAt" IS NULL AND "status" <> 'ARCHIVED'
+          AND "contextKey" IS NOT DISTINCT FROM ${contextKey} AND "archivedAt" IS NULL AND "status" <> 'ARCHIVED'
         ORDER BY GREATEST(similarity(lower("value"), lower(${input.value})),
           CASE WHEN "embedding" IS NULL THEN 0 ELSE 1 - ("embedding" <=> ${vector}::vector) END) DESC
         LIMIT 5
@@ -59,7 +61,7 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
     const fact = await tx.memoryFact.create({
       data: {
         subjectKey, propertyKey: input.propertyKey, value: input.value,
-        contextKey: null, sourceType, sourceId: input.sourceId,
+        contextKey, sourceType, sourceId: input.sourceId,
         confidence: input.confidence, status: "PROPOSED",
         observedAt: new Date(), validFrom: null, confirmedAt: null, lastVerifiedAt: null,
       },
@@ -73,7 +75,7 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
     });
 
     const previous = await tx.memoryFact.findMany({
-      where: { subjectKey, propertyKey: input.propertyKey, contextKey: null, id: { not: fact.id }, validTo: null, archivedAt: null, status: { not: "ARCHIVED" } },
+      where: { subjectKey, propertyKey: input.propertyKey, contextKey, id: { not: fact.id }, validTo: null, archivedAt: null, status: { not: "ARCHIVED" } },
       select: { id: true, subjectKey: true, propertyKey: true, value: true, contextKey: true, validFrom: true, validTo: true },
     });
     let contradictionCount = 0;
