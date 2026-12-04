@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { GraduationCap, ArrowRight } from "lucide-react";
+import { GraduationCap } from "lucide-react";
+import { SkillRoadmap } from "@/components/SkillRoadmap";
 import { toast } from "sonner";
 
 export function Learning() {
@@ -25,7 +26,8 @@ export function Learning() {
   };
 
   return (
-    <div className="flex flex-col gap-6 max-w-3xl mx-auto">
+    <div className="flex flex-col gap-6 max-w-5xl mx-auto">
+      <SkillRoadmap />
       <div className="p-6 rounded-xl border shadow-sm" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
         <h2 className="font-bold mb-2 flex items-center gap-2"><GraduationCap className="text-indigo-500"/> Crea il tuo percorso</h2>
         <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>Dimmi cosa vuoi imparare e l'AI creerà un piano d'azione passo-passo.</p>
