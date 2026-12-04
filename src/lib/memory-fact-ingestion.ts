@@ -1,6 +1,5 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getEmbedding } from "@/lib/embeddings";
 import { detectPropertyContradiction, normalizeFactValue } from "@/lib/memory-facts";
 
 type ImportedFactInput = {
@@ -17,35 +16,29 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
   const subjectKey = "user";
   const sourceType = "CHATGPT_ARCHIVE";
   const contextKey = input.contextKey || null;
-  const embedding = process.env.GEMINI_API_KEY
-    ? await getEmbedding([subjectKey, input.propertyKey, input.value].join("\n")).catch(() => null)
-    : null;
-  const vector = embedding ? "[" + embedding.join(",") + "]" : null;
+  // Make archive retries idempotent before any expensive or external work.
+  const sourceFacts = await db.memoryFact.findMany({
+    where: { subjectKey, propertyKey: input.propertyKey, contextKey, sourceType, sourceId: input.sourceId, archivedAt: null },
+    select: { id: true, value: true },
+  });
+  const alreadyImported = sourceFacts.find(item => normalizeFactValue(item.value) === normalizeFactValue(input.value));
+  if (alreadyImported) {
+    return { created: false, mergedInto: alreadyImported.id, contradictionCount: 0, duplicateSource: true };
+  }
 
-  const candidates = vector
-    ? await db.$queryRaw<SimilarFact[]>(Prisma.sql`
-        SELECT "id", "value",
-          similarity(lower("value"), lower(${input.value}))::float8 AS "lexicalSimilarity",
-          CASE WHEN "embedding" IS NULL THEN 0::float8 ELSE (1 - ("embedding" <=> ${vector}::vector))::float8 END AS "semanticSimilarity"
-        FROM "MemoryFact"
-        WHERE "subjectKey" = ${subjectKey} AND "propertyKey" = ${input.propertyKey}
-          AND "contextKey" IS NOT DISTINCT FROM ${contextKey} AND "archivedAt" IS NULL AND "status" <> 'ARCHIVED'
-        ORDER BY GREATEST(similarity(lower("value"), lower(${input.value})),
-          CASE WHEN "embedding" IS NULL THEN 0 ELSE 1 - ("embedding" <=> ${vector}::vector) END) DESC
-        LIMIT 5
-      `)
-    : await db.$queryRaw<SimilarFact[]>(Prisma.sql`
-        SELECT "id", "value",
-          similarity(lower("value"), lower(${input.value}))::float8 AS "lexicalSimilarity",
-          0::float8 AS "semanticSimilarity"
-        FROM "MemoryFact"
-        WHERE "subjectKey" = ${subjectKey} AND "propertyKey" = ${input.propertyKey}
-          AND "contextKey" IS NULL AND "archivedAt" IS NULL AND "status" <> 'ARCHIVED'
-        ORDER BY similarity(lower("value"), lower(${input.value})) DESC
-        LIMIT 5
-      `);
+  // Lexical ranking is sufficient here: imported facts are merged only on exact normalized equality.
+  const candidates = await db.$queryRaw<SimilarFact[]>(Prisma.sql`
+    SELECT "id", "value",
+      similarity(lower("value"), lower(${input.value}))::float8 AS "lexicalSimilarity",
+      0::float8 AS "semanticSimilarity"
+    FROM "MemoryFact"
+    WHERE "subjectKey" = ${subjectKey} AND "propertyKey" = ${input.propertyKey}
+      AND "contextKey" IS NOT DISTINCT FROM ${contextKey}
+      AND "archivedAt" IS NULL AND "status" <> 'ARCHIVED'
+    ORDER BY similarity(lower("value"), lower(${input.value})) DESC
+    LIMIT 5
+  `);
 
-  // Similarity is useful for ranking, not proof of equivalence: distinct values must remain reviewable.
   const duplicate = candidates.find(item => normalizeFactValue(item.value) === normalizeFactValue(input.value));
   if (duplicate) {
     await db.memoryEvent.create({
