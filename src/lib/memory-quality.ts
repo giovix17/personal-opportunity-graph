@@ -1,0 +1,84 @@
+export type MemoryCandidate = {
+  category: string;
+  statement: string;
+  evidence: string;
+  confidence?: string;
+};
+
+const LOW_SIGNAL_PATTERNS = [
+  /^(l['’]utente )?(ha chiesto|chiede|vuole sapere|domanda|richiede|richiesto|cerca informazioni su)/i,
+  /^(spiegare|definire|riassumere|tradurre|calcolare|confrontare)\b/i,
+  /\b(per un esame|per l'esame|appunti universitari|definizione di|cos'è|che cos'è|quanto costa|come si configura)\b/i,
+  /\b(una volta ha chiesto|in una conversazione ha chiesto|ha richiesto una spiegazione)\b/i,
+];
+
+const PERSONAL_CUES = /\b(io|mi|mio|mia|miei|mie|preferisco|preferisce|amo|adoro|mi piace|non mi piace|vorrei|voglio|sto lavorando|sto sviluppando|ho iniziato|il mio obiettivo|mi interessa|mi appassiona|tendo a|di solito|spesso|attualmente)\b/i;
+
+export function normalizeMemoryText(value: string) {
+  return value.normalize("NFKC").toLocaleLowerCase("it")
+    .replace(/[’‘]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function evidenceIsGrounded(sourceText: string, evidence: string) {
+  const quote = normalizeMemoryText(evidence);
+  const source = normalizeMemoryText(sourceText);
+  return quote.length >= 18 && source.includes(quote);
+}
+
+export function scoreMemoryCandidate(candidate: MemoryCandidate) {
+  const statement = candidate.statement.trim();
+  const evidence = candidate.evidence.trim();
+  const normalized = normalizeMemoryText(statement);
+  const words = normalized.split(/\s+/).filter(Boolean);
+  let score = 30;
+  const reasons: string[] = [];
+
+  if (statement.length >= 45) score += 12;
+  else if (statement.length < 24) { score -= 18; reasons.push("formulazione troppo breve"); }
+
+  if (words.length >= 7) score += 10;
+  else if (words.length <= 3) score -= 12;
+
+  if (PERSONAL_CUES.test(statement)) score += 15;
+  else { score -= 8; reasons.push("manca un segnale personale esplicito"); }
+
+  if (evidence.length >= 45) score += 12;
+  else if (evidence.length < 25) score -= 20;
+
+  if (LOW_SIGNAL_PATTERNS.some(pattern => pattern.test(statement))) {
+    score -= 45;
+    reasons.push("sembra descrivere una richiesta occasionale o un argomento informativo");
+  }
+
+  if (/^(interessato a|interesse per|conosce|studia|ha studiato|utilizza|usa)\b/i.test(statement)) {
+    score -= 15;
+    reasons.push("l'esposizione a un argomento non dimostra un interesse o una competenza");
+  }
+
+  if (candidate.category === "skill" && !/\b(applic|realizz|svilupp|costru|gestit|lavorat|esperienz|progetto|pratic|risultat|utilizzat)\w*/i.test(statement + " " + evidence)) {
+    score -= 22;
+    reasons.push("non emerge una prova di applicazione pratica della competenza");
+  }
+
+  if (candidate.category === "interest" && !/\b(spesso|regolarmente|da anni|nel tempo|appassion|seguo|pratico|dedico|mi piace|amo|adoro)\w*/i.test(statement + " " + evidence)) {
+    score -= 18;
+    reasons.push("non emerge continuità o interesse personale esplicito");
+  }
+
+  if (candidate.category === "goal" && !/\b(obiettivo|voglio|vorrei|intendo|punto a|sto cercando|desidero|piano)\b/i.test(statement + " " + evidence)) {
+    score -= 15;
+    reasons.push("l'obiettivo non è espresso chiaramente");
+  }
+
+  if (candidate.confidence === "low") score -= 25;
+  if (candidate.confidence === "high") score += 8;
+  score = Math.max(0, Math.min(100, score));
+
+  return {
+    score,
+    reasons,
+    eligible: score >= 62 && statement.length >= 24 && evidence.length >= 18,
+  };
+}
