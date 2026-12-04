@@ -26,12 +26,14 @@ test("archive extraction includes USER messages and excludes assistant answers",
   const transcript = [
     "[USER] Mi piace sviluppare prodotti digitali e sto lavorando a un'app.",
     "[ASSISTANT] L'utente è un imprenditore seriale e ama il marketing.",
+    "[PYTHON] output tecnico che non deve essere attribuito all'utente.",
     "[USER] Vorrei trasformare questa idea in un progetto concreto.",
   ].join("\n\n");
   const userText = extractUserMessages(transcript);
   assert.match(userText, /Mi piace sviluppare prodotti digitali/);
   assert.match(userText, /Vorrei trasformare questa idea/);
   assert.doesNotMatch(userText, /imprenditore seriale/);
+  assert.doesNotMatch(userText, /output tecnico/);
 });
 
 test("evidence is validated only against USER-authored text", () => {
