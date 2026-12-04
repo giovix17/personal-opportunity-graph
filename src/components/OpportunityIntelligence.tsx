@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Compass, FlaskConical, Link2, Sparkles, Target } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Compass, FlaskConical, Link2, Save, Sparkles, Target } from "lucide-react";
 
 type Candidate = {
   key: string; title: string; angle: string;
@@ -19,6 +19,25 @@ export function OpportunityIntelligence() {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
+  const [savingKey, setSavingKey] = useState("");
+  const [savedKeys, setSavedKeys] = useState<string[]>([]);
+
+  async function saveCandidate(candidate: Candidate) {
+    if (savingKey || savedKeys.includes(candidate.key)) return;
+    setSavingKey(candidate.key); setError("");
+    try {
+      const response = await fetch("/api/intelligence/opportunities", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: candidate.key }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Salvataggio non riuscito.");
+      setSavedKeys(current => [...current, candidate.key]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Salvataggio non riuscito.");
+    } finally { setSavingKey(""); }
+  }
 
   async function analyze() {
     if (busy) return;
@@ -67,6 +86,12 @@ export function OpportunityIntelligence() {
           <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>{item.experiment}</p>
         </div>
         {item.skillGap && <p className="text-xs" style={{ color: "var(--text-muted)" }}><Target size={13} className="mr-1 inline"/>{item.skillGap}</p>}
+        <div className="flex justify-end">
+          <button onClick={() => saveCandidate(item)} disabled={!!savingKey || savedKeys.includes(item.key)} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-60" style={{ borderColor: "var(--border)", color: "var(--text)" }}>
+            {savedKeys.includes(item.key) ? <CheckCircle2 size={13}/> : <Save size={13}/>}
+            {savedKeys.includes(item.key) ? "Salvata nelle opportunità" : savingKey === item.key ? "Salvataggio…" : "Salva opportunità"}
+          </button>
+        </div>
         <details className="text-xs" style={{ color: "var(--text-muted)" }}>
           <summary className="cursor-pointer">Perché questa proposta?</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">{item.scoreExplanation.map((line, i) => <li key={i}>{line}</li>)}</ul>
