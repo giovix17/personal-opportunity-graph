@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getEmbedding } from "@/lib/embeddings";
-import { detectPropertyContradiction } from "@/lib/memory-facts";
+import { detectPropertyContradiction, normalizeFactValue } from "@/lib/memory-facts";
 
 type ImportedFactInput = {
   propertyKey: string;
@@ -45,7 +45,8 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
         LIMIT 5
       `);
 
-  const duplicate = candidates.find(item => item.lexicalSimilarity >= 0.68 || item.semanticSimilarity >= 0.88);
+  // Similarity is useful for ranking, not proof of equivalence: distinct values must remain reviewable.
+  const duplicate = candidates.find(item => normalizeFactValue(item.value) === normalizeFactValue(input.value));
   if (duplicate) {
     await db.memoryEvent.create({
       data: {
@@ -82,7 +83,7 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
     for (const oldFact of previous) {
       if (!detectPropertyContradiction(oldFact, fact)) continue;
       const contradiction = await tx.contradiction.create({
-        data: { subjectKey, propertyKey: input.propertyKey, contextKey: null, factAId: oldFact.id, factBId: fact.id, status: "OPEN" },
+        data: { subjectKey, propertyKey: input.propertyKey, contextKey, factAId: oldFact.id, factBId: fact.id, status: "OPEN" },
       });
       await tx.memoryEvent.create({
         data: { factId: oldFact.id, eventType: "contradicted", actor: "SYSTEM", metadata: { contradictionId: contradiction.id, conflictingFactId: fact.id } },
