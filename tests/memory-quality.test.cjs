@@ -20,6 +20,7 @@ const {
   isPersonalMemoryCategory,
   isKnowledgeCategory,
   scoreMemoryCandidate,
+  appendUniqueTags,
 } = loaded.exports;
 
 test("archive extraction includes USER messages and excludes assistant answers", () => {
@@ -175,7 +176,6 @@ test("category-specific evidence prevents vague statements becoming projects or 
 });
 
 test("archive tags are appended idempotently without duplicates", () => {
-  const { appendUniqueTags } = require("../src/lib/memory-quality.ts");
   assert.equal(
     appendUniqueTags("#chatgpt-archive #chatgpt-analyzed", "#chatgpt-analyzed", "#chatgpt-no-user-text"),
     "#chatgpt-archive #chatgpt-analyzed #chatgpt-no-user-text",
