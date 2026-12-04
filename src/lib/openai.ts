@@ -7,6 +7,7 @@ const groqKey = process.env.GROQ_API_KEY;
 const openRouterKey = process.env.OPENROUTER_API_KEY;
 const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 const cloudflareApiToken = process.env.CLOUDFLARE_API_TOKEN;
+const cloudflareFreePlanConfirmed = process.env.CLOUDFLARE_FREE_PLAN_CONFIRMED === "true";
 
 // Deliberately no OpenAI API client: ChatGPT subscriptions are not API credits,
 // and this application must never incur token charges.
@@ -28,7 +29,7 @@ const groqClient = groqKey
     })
   : null;
 
-const cloudflareClient = cloudflareAccountId && cloudflareApiToken
+const cloudflareClient = cloudflareFreePlanConfirmed && cloudflareAccountId && cloudflareApiToken
   ? new OpenAI({
       apiKey: cloudflareApiToken,
       baseURL: `https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/v1`,
@@ -112,7 +113,7 @@ function orderProviders(providers: Provider[], intent: ReturnType<typeof request
 async function createCompletion(params: ChatParams): Promise<any> {
   const providers = orderProviders(getProviders(), requestIntent(params));
   if (!providers.length) {
-    throw new Error("Nessun provider AI gratuito configurato. Configura GEMINI_API_KEY, GROQ_API_KEY, CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN o OPENROUTER_API_KEY. I provider a pagamento sono disabilitati.");
+    throw new Error("Nessun provider AI gratuito configurato. Configura GEMINI_API_KEY, GROQ_API_KEY, CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN + CLOUDFLARE_FREE_PLAN_CONFIRMED=true o OPENROUTER_API_KEY. I provider a pagamento sono disabilitati.");
   }
 
   let lastError: unknown;
