@@ -94,6 +94,73 @@ model Note {
   createdAt DateTime @default(now())
 }
 
+// Atomic personal facts: imported observations are not automatically valid or confirmed.
+model MemoryFact {
+  id              String   @id @default(cuid())
+  subjectKey      String
+  propertyKey     String
+  value           String
+  contextKey      String?
+  validFrom       DateTime?
+  validTo         DateTime?
+  observedAt      DateTime @default(now())
+  confirmedAt     DateTime?
+  lastVerifiedAt  DateTime?
+  sourceType      String   @default("UNKNOWN")
+  sourceId        String?
+  confidence      Float    @default(0.5)
+  status          String   @default("PROPOSED")
+  supersededById  String?
+  archivedAt      DateTime?
+  archivedReason  String?
+  graphNodeId     String?  @unique
+  embedding       Unsupported("vector(1536)")?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  events          MemoryEvent[]
+  contradictionsA Contradiction[] @relation("ContradictionFactA")
+  contradictionsB Contradiction[] @relation("ContradictionFactB")
+  @@index([subjectKey, propertyKey])
+  @@index([validTo, status])
+  @@index([lastVerifiedAt])
+  @@index([sourceType, sourceId])
+}
+
+model Contradiction {
+  id           String   @id @default(cuid())
+  subjectKey   String
+  propertyKey  String
+  contextKey   String?
+  factAId      String
+  factBId      String
+  status       String   @default("OPEN")
+  resolution   String?
+  resolvedAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  factA        MemoryFact @relation("ContradictionFactA", fields: [factAId], references: [id], onDelete: Restrict)
+  factB        MemoryFact @relation("ContradictionFactB", fields: [factBId], references: [id], onDelete: Restrict)
+  @@unique([factAId, factBId])
+  @@index([status, createdAt])
+  @@index([subjectKey, propertyKey, contextKey])
+}
+
+model MemoryEvent {
+  id          String   @id @default(cuid())
+  factId      String
+  eventType   String
+  actor       String   @default("SYSTEM")
+  sourceType  String?
+  sourceId    String?
+  occurredAt  DateTime @default(now())
+  previousState Json?
+  nextState   Json?
+  metadata    Json?
+  fact        MemoryFact @relation(fields: [factId], references: [id], onDelete: Restrict)
+  @@index([factId, occurredAt])
+  @@index([eventType, occurredAt])
+}
+
 model Message {
   id        String   @id @default(cuid())
   role      String
