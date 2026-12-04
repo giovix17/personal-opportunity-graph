@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { getEmbedding } from "@/lib/embeddings";
-import { evidenceIsGrounded, extractUserMessages, scoreMemoryCandidate } from "@/lib/memory-quality";
+import { appendUniqueTags, evidenceIsGrounded, extractUserMessages, scoreMemoryCandidate } from "@/lib/memory-quality";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -51,7 +51,7 @@ export async function POST() {
       if (!userTranscripts[index].trim()) {
         await db.note.update({
           where: { id: sources[index].id },
-          data: { tags: sources[index].tags + " #chatgpt-analyzed #chatgpt-no-user-text" },
+          data: { tags: appendUniqueTags(sources[index].tags, "#chatgpt-analyzed", "#chatgpt-no-user-text") },
         });
       }
     }
@@ -178,7 +178,7 @@ export async function POST() {
       }
       await db.note.update({
         where: { id: source.id },
-        data: { tags: source.tags + " #chatgpt-analyzed" + (!userTranscripts[index].trim() ? " #chatgpt-no-user-text" : "") },
+        data: { tags: appendUniqueTags(source.tags, "#chatgpt-analyzed", !userTranscripts[index].trim() ? "#chatgpt-no-user-text" : "") },
       });
     }
     const pending = await db.note.count({ where: pendingWhere });
