@@ -497,3 +497,76 @@ aside[aria-label="Navigazione principale"] > div > div:last-child { padding:13px
 .hub-workspace-section .workspace-panel{padding-top:18px}
 @media(max-width:720px){.opportunity-studio-intro{min-height:205px;padding:22px}.opportunity-studio-orbit{position:absolute;right:-54px;width:145px;height:145px;margin:0;opacity:.3}.opportunity-studio-copy{max-width:100%}.opportunity-studio-copy h2{max-width:430px;font-size:30px}.opportunity-studio-copy p{max-width:430px;font-size:11px}.opportunity-studio-stats{gap:8px}.opportunity-studio-stats>div{padding:13px 10px}.opportunity-studio-stats span{font-size:7px}.opportunity-studio-stats strong{font-size:23px}.opportunity-studio-stats small{font-size:8px}.opportunity-studio-score{padding:14px 0 0}.hub-spotlight{min-height:190px;padding:22px}.hub-spotlight-mark{position:absolute;right:-20px;top:22px;width:100px;height:100px;margin:0;opacity:.25}.hub-spotlight>div:first-child{max-width:100%}.hub-spotlight h2{max-width:440px;font-size:27px}.hub-spotlight p{max-width:440px;font-size:10px}.hub-workspace-section .workspace-tabs-rich{padding:5px}.hub-workspace-section .workspace-tab{min-height:52px}}
 @media(max-width:440px){.opportunity-studio-stats{grid-template-columns:1fr}.opportunity-studio-stats>div{display:grid;grid-template-columns:1fr auto;align-items:center}.opportunity-studio-stats strong{grid-column:2;grid-row:1/span 2;margin:0}.opportunity-studio-stats small{margin-top:4px}.opportunity-studio-intro{min-height:230px}.opportunity-studio-copy h2{font-size:27px}}
+
+
+/* Compact workspace: reduce chrome and vertical scrolling without removing destinations or tools. */
+:root { --content-width: 1540px; }
+.app-topbar { flex-basis:60px; min-height:60px; gap:12px; }
+.app-content { padding:clamp(12px,1.6vw,22px); padding-bottom:max(20px,env(safe-area-inset-bottom)); }
+.app-content-inner { max-width:1540px; }
+aside[aria-label="Navigazione principale"] { width:238px!important; }
+aside[aria-label="Navigazione principale"] > div { padding:12px 10px; }
+aside[aria-label="Navigazione principale"] > div > div:first-child { padding:4px 6px 12px; margin-bottom:10px; }
+aside[aria-label="Navigazione principale"] > div > div:first-child > div:first-child > div:first-child { width:36px;height:36px;border-radius:12px!important; }
+aside[aria-label="Navigazione principale"] > div > div:first-child > div:first-child > div:last-child > div:first-child { font-size:12px; }
+aside[aria-label="Navigazione principale"] > div > div:nth-child(2) { margin-bottom:4px; font-size:9px; }
+aside[aria-label="Navigazione principale"] > div > button { min-height:40px; padding-block:9px; margin-bottom:6px; border-radius:11px; font-size:12px; }
+aside[aria-label="Navigazione principale"] section > button { min-height:37px; padding:8px 10px; }
+aside[aria-label="Navigazione principale"] section > button > span:nth-last-child(2) { display:none; }
+aside[aria-label="Navigazione principale"] section > div { margin-left:17px; padding-left:11px; }
+aside[aria-label="Navigazione principale"] section > div button { min-height:33px; padding:7px 9px; gap:9px; font-size:12px; }
+aside[aria-label="Navigazione principale"] > div > div:last-child { padding:10px 4px 3px; }
+.overview-v2 { gap:16px; padding-bottom:22px; }
+.command-hero { min-height:300px; border-radius:22px; }
+.command-hero-content { padding:22px 24px 15px; }
+.command-headline { margin-top:15px; font-size:clamp(30px,4vw,42px); line-height:1.04; }
+.command-subtitle { max-width:650px; margin-top:10px; font-size:11px; line-height:1.6; }
+.command-actions { margin-top:16px; gap:8px; }
+.command-primary,.command-secondary { min-height:37px; padding-inline:12px; border-radius:11px; font-size:11px; }
+.command-visual { width:235px; right:12px; top:24px; opacity:.42; }
+.command-bottomline { margin-top:20px; padding-top:12px; }
+.command-section-label { margin-top:1px; }
+.command-section-label > div { font-size:12px; }
+.command-metrics { gap:10px; }
+.command-metric { padding:14px 15px 12px; border-radius:16px; }
+.command-metric-value { margin-top:10px; font-size:27px; }
+.command-metric-detail { min-height:0; margin-top:3px; }
+.command-metric-track { margin-top:10px; }
+.command-briefing,.command-profile { padding:15px; border-radius:17px; }
+.command-card-icon { width:32px; height:32px; flex-basis:32px; }
+.command-briefing-body { min-height:92px; }
+.command-launch-item { padding:12px 13px; border-radius:14px; }
+.command-discovery { padding:15px; border-radius:16px; }
+.memory-review-card { padding:15px; border-radius:17px; }
+.memory-review-item { padding:11px; border-radius:12px; }
+.hub-spotlight { min-height:165px; padding:22px 25px; border-radius:19px; }
+.hub-spotlight h2 { margin-top:11px; font-size:clamp(23px,2.4vw,30px); }
+.hub-spotlight p { margin-top:8px; line-height:1.6; }
+.opportunity-studio-intro { min-height:175px; padding:22px 25px; border-radius:20px; }
+.opportunity-studio-copy h2 { margin-top:12px; font-size:clamp(24px,2.6vw,32px); }
+.opportunity-studio-copy p { margin-top:8px; line-height:1.6; }
+.hub-workspace-section .workspace-tab { min-height:48px; }
+.hub-workspace-section .workspace-panel { padding-top:13px; }
+@media(max-width:760px) {
+  aside[aria-label="Navigazione principale"] { width:min(278px,86vw)!important; }
+  .app-topbar { flex-basis:56px; min-height:56px; }
+  .app-content { padding:12px; }
+  .command-hero { min-height:265px; }
+  .command-hero-content { padding:19px 17px 13px; }
+  .command-headline { max-width:440px; font-size:clamp(28px,7vw,36px); }
+  .command-subtitle { max-width:440px; font-size:10px; }
+  .command-visual { width:175px; right:-48px; top:22px; opacity:.2; }
+  .command-bottomline { margin-top:16px; }
+  .command-section-label > div { font-size:11px; }
+  .command-metric { padding:12px 10px; }
+  .command-metric-value { font-size:25px; }
+  .hub-spotlight { min-height:150px; padding:18px; }
+  .opportunity-studio-intro { min-height:160px; padding:18px; }
+}
+@media(max-width:440px) {
+  .overview-v2 { gap:13px; }
+  .command-hero { min-height:250px; }
+  .command-headline { font-size:29px; }
+  .command-primary,.command-secondary { min-height:35px; font-size:10px; }
+  .command-metric { padding:10px; }
+}
