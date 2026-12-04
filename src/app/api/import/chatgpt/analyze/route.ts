@@ -78,7 +78,7 @@ export async function POST() {
       if (insights.length) {
         const renderItems = (items: any[]) => items.map((item: any, i: number) =>
           [(i + 1) + ". [" + item.category + " · confidenza " + (["high","medium","low"].includes(item.confidence) ? item.confidence : "non specificata") + "] " + item.statement.trim(),
-           "Evidenza USER: " + String(item.evidence || "non fornita").slice(0, 400)].join("\\n")
+           "Evidenza USER: " + String(item.evidence || "non fornita").slice(0, 400)].join("\n")
         );
         const sections = [
           "Archivio derivato da ChatGPT. Nessun elemento è automaticamente confermato.",
@@ -88,7 +88,7 @@ export async function POST() {
           ...(personalInsights.length ? ["PROFILO PERSONALE · ipotesi da verificare", ...renderItems(personalInsights), ""] : []),
           ...(knowledgeInsights.length ? ["KNOWLEDGE BASE · materiale/concetti emersi; NON costituisce prova di competenza personale", ...renderItems(knowledgeInsights)] : []),
         ];
-        const content = sections.join("\\n");
+        const content = sections.join("\n");
         const tag = "#chatgpt-insight #derived #source-" + source.id + (knowledgeInsights.length ? " #chatgpt-knowledge" : "");
         let derivedNote = await db.note.findFirst({ where: { tags: { contains: "#source-" + source.id } }, select: { id: true } });
 
