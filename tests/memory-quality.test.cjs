@@ -134,3 +134,13 @@ test("Next.js sends baseline browser security headers", () => {
     assert.ok(config.includes(header), `Missing security header: ${header}`);
   }
 });
+
+
+test("AI settings use quota-safe GET for configuration and explicit POST for live diagnostics", () => {
+  const settingsPath = path.resolve(__dirname, "../src/components/Settings.tsx");
+  const settings = fs.readFileSync(settingsPath, "utf8");
+  assert.match(settings, /fetch\("\/api\/ai\/health", \{ cache: "no-store" \}\)/);
+  assert.match(settings, /fetch\("\/api\/ai\/health", \{ method: "POST", cache: "no-store" \}\)/);
+  assert.match(settings, /providerConfig\.providers/);
+  assert.match(settings, /attualmente Netlify/);
+});
