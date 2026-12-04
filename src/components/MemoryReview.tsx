@@ -101,7 +101,9 @@ export function MemoryReview() {
         <button onClick={() => { setLoading(true); void load(); }} aria-label="Aggiorna memoria" className="memory-review-refresh"><RefreshCw size={15}/></button>
       </div>
 
-      {hiddenLowQuality > 0 && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl p-3" style={{ background: "var(--surface-soft)" }}>\n        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{hiddenLowQuality} elementi importati sono stati nascosti perché troppo generici o poco supportati.</p>\n        <button onClick={() => { setItems([]); setLoading(true); setIncludeLowQuality(value => !value); }} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>{includeLowQuality ? "Nascondi elementi deboli" : "Mostra anche gli elementi deboli"}</button>
+      {hiddenLowQuality > 0 && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl p-3" style={{ background: "var(--surface-soft)" }}>
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{hiddenLowQuality} elementi importati sono stati nascosti perché troppo generici o poco supportati.</p>
+        <button onClick={() => { setItems([]); setLoading(true); setIncludeLowQuality(value => !value); }} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>{includeLowQuality ? "Nascondi elementi deboli" : "Mostra anche gli elementi deboli"}</button>
       </div>}
 
       {loading ? (
