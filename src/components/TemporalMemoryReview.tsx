@@ -14,6 +14,13 @@ type Fact = {
   lastVerifiedAt?: string | null;
   ageDays?: number | null;
 };
+type MemoryEvent = {
+  id: string;
+  eventType: string;
+  actor: string;
+  occurredAt: string;
+  fact: { id: string; propertyKey: string; value: string; status: string };
+};
 type Contradiction = {
   id: string;
   propertyKey: string;
@@ -31,20 +38,23 @@ function dateLabel(value?: string | null) {
 export function TemporalMemoryReview() {
   const [contradictions, setContradictions] = useState<Contradiction[]>([]);
   const [stale, setStale] = useState<Fact[]>([]);
+  const [events, setEvents] = useState<MemoryEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [available, setAvailable] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [contradictionResponse, staleResponse] = await Promise.all([
+      const [contradictionResponse, staleResponse, eventResponse] = await Promise.all([
         fetch("/api/memory/contradictions", { cache: "no-store" }),
         fetch("/api/memory/stale", { cache: "no-store" }),
+        fetch("/api/memory/events?take=8", { cache: "no-store" }),
       ]);
-      if (!contradictionResponse.ok || !staleResponse.ok) throw new Error("La memoria temporale v2 non è ancora attiva sul database.");
-      const [contradictionData, staleData] = await Promise.all([contradictionResponse.json(), staleResponse.json()]);
+      if (!contradictionResponse.ok || !staleResponse.ok || !eventResponse.ok) throw new Error("La memoria temporale v2 non è ancora attiva sul database.");
+      const [contradictionData, staleData, eventData] = await Promise.all([contradictionResponse.json(), staleResponse.json(), eventResponse.json()]);
       setContradictions(contradictionData.contradictions || []);
       setStale(staleData.items || []);
+      setEvents(eventData.events || []);
       setAvailable(true);
     } catch (error) {
       setAvailable(false);
@@ -138,6 +148,35 @@ export function TemporalMemoryReview() {
       </div>}
 
       {!contradictions.length && !stale.length && <div className="rounded-2xl border p-4 text-xs" style={{ borderColor: "var(--border)", background: "var(--card)", color: "var(--text-muted)" }}>Nessuna contraddizione aperta o informazione obsoleta. Le informazioni non confermate restano separate dai fatti attivi.</div>}
+      <div className="rounded-2xl border p-4 space-y-3" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+        <div className="flex items-center justify-between gap-3">
+          <div><h4 className="text-xs font-semibold">Cronologia della memoria</h4><p className="mt-1 text-[10px]" style={{ color: "var(--text-muted)" }}>Ultimi eventi registrati, senza riscrivere il passato</p></div>
+          <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{events.length} eventi</span>
+        </div>
+        {events.length ? <ol className="space-y-3">
+          {events.map(event => {
+            const labels: Record<string, string> = {
+              created: "Informazione acquisita",
+              confirmed: "Informazione confermata",
+              source_added: "Nuova fonte collegata",
+              contradicted: "Contraddizione rilevata",
+              archived: "Informazione archiviata",
+              stale_detected: "Verifica di aggiornamento richiesta",
+            };
+            const timestamp = new Date(event.occurredAt);
+            const when = Number.isFinite(timestamp.getTime())
+              ? new Intl.DateTimeFormat("it-IT", { dateStyle: "medium", timeStyle: "short" }).format(timestamp)
+              : "Data non disponibile";
+            return <li key={event.id} className="flex gap-3">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: event.eventType === "contradicted" || event.eventType === "stale_detected" ? "#d97706" : "var(--accent)" }} />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] font-medium">{labels[event.eventType] || event.eventType.replaceAll("_", " ")}</p><time className="text-[10px]" style={{ color: "var(--text-muted)" }}>{when}</time></div>
+                <p className="mt-0.5 truncate text-[11px]" style={{ color: "var(--text-muted)" }}>{event.fact.propertyKey} · {event.fact.value}</p>
+              </div>
+            </li>;
+          })}
+        </ol> : <p className="text-xs" style={{ color: "var(--text-muted)" }}>La cronologia si popolerà con le prossime acquisizioni, conferme e revisioni.</p>}
+      </div>
     </section>
   );
 }
