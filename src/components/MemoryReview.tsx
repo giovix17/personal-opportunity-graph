@@ -16,6 +16,10 @@ type MemoryItem = {
   qualityScore?: number;
   qualityBand?: "strong" | "moderate" | "weak" | "review";
   qualityReasons?: string[];
+  confidence: string;
+  freshness?: "current" | "aging" | "stale";
+  ageDays?: number;
+  reviewCount?: number;
 };
 
 const typeLabels: Record<string, string> = {
@@ -64,7 +68,7 @@ export function MemoryReview() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const decide = async (item: MemoryItem, decision: "confirm" | "reject") => {
+  const decide = async (item: MemoryItem, decision: "confirm" | "reject" | "reconfirm") => {
     if (busyId) return;
     setBusyId(item.id);
     try {
@@ -75,9 +79,14 @@ export function MemoryReview() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Decisione non salvata.");
-      setItems(current => current.filter(entry => entry.id !== item.id));
-      setTotal(value => Math.max(0, value - 1));
-      toast.success(decision === "confirm" ? "Informazione confermata." : "Informazione esclusa dalla memoria attiva.");
+      if (decision === "reconfirm") {
+        toast.success("Attualità dell'informazione riconfermata.");
+        await load();
+      } else {
+        setItems(current => current.filter(entry => entry.id !== item.id));
+        setTotal(value => Math.max(0, value - 1));
+        toast.success(decision === "confirm" ? "Informazione confermata." : "Informazione esclusa dalla memoria attiva.");
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Errore durante la revisione.");
     } finally { setBusyId(null); }
@@ -120,12 +129,23 @@ export function MemoryReview() {
                   <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{sourceLabel}</span>
                   {item.isArchiveDerived && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: item.qualityBand === "strong" ? "rgba(16,185,129,.12)" : item.qualityBand === "moderate" ? "rgba(245,158,11,.12)" : "rgba(239,68,68,.12)", color: item.qualityBand === "strong" ? "#10b981" : item.qualityBand === "moderate" ? "#d97706" : "#ef4444" }}>Qualità {item.qualityScore}/100</span>}
                 </div>
-                <p className="mt-2 text-sm font-medium leading-relaxed">{item.label}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-medium leading-relaxed">{item.label}</p>
+                  <span className="rounded-full px-2 py-0.5 text-[10px] font-medium" style={{ background: item.freshness === "stale" ? "rgba(239,68,68,.10)" : item.freshness === "aging" ? "rgba(245,158,11,.10)" : "var(--surface-soft)", color: item.freshness === "stale" ? "#ef4444" : item.freshness === "aging" ? "#d97706" : "var(--text-muted)" }}>
+                    {item.freshness === "stale" ? "Da riconfermare" : item.freshness === "aging" ? "Da aggiornare" : "Recente"} · {item.ageDays || 0} gg
+                  </span>
+                </div>
                 {evidence && <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>{evidence}</p>}
                 {item.qualityReasons && item.qualityReasons.length > 0 && <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>Da valutare: {item.qualityReasons.join("; ")}.</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button disabled={busyId === item.id} onClick={() => decide(item, "confirm")} className="memory-review-confirm"><Check size={13}/> Conferma come informazione personale</button>
-                  <button disabled={busyId === item.id} onClick={() => decide(item, "reject")} className="memory-review-reject"><X size={13}/> Escludi dal profilo</button>
+                  {item.confidence === "DECLARED" ? (
+                    <button disabled={busyId === item.id} onClick={() => decide(item, "reconfirm")} className="memory-review-confirm"><RefreshCw size={13}/> Riconferma attualità dell'informazione</button>
+                  ) : (
+                    <>
+                      <button disabled={busyId === item.id} onClick={() => decide(item, "confirm")} className="memory-review-confirm"><Check size={13}/> Conferma come informazione personale</button>
+                      <button disabled={busyId === item.id} onClick={() => decide(item, "reject")} className="memory-review-reject"><X size={13}/> Escludi dal profilo</button>
+                    </>
+                  )}
                 </div>
               </article>
             );
