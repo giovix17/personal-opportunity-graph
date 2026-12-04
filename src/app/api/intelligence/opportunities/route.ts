@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       return tx.opportunity.create({
         data: {
           name: candidate.title,
-          description: candidate.rationale + "\\n\\nPrimo esperimento: " + candidate.experiment,
+          description: candidate.rationale + "\n\nPrimo esperimento: " + candidate.experiment,
           problem: candidate.evidence.map(signal => signal.label).join(" × "),
           target: "Da validare con un piccolo esperimento",
           solution: candidate.experiment,
