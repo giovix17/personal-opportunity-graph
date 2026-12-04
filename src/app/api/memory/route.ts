@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { scoreMemoryCandidate } from "@/lib/memory-quality";
+import { getMemoryFreshness, readTemporalMemory, writeTemporalMemory } from "@/lib/temporal-memory";
 
 const decisionSchema = z.object({
   nodeId: z.string().min(1),
-  decision: z.enum(["confirm", "reject"]),
+  decision: z.enum(["confirm", "reject", "reconfirm"]),
 });
 
 const PAGE_SIZE = 6;
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
     const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(10000, Math.floor(offsetValue))) : 0;
     const includeLowQuality = searchParams.get("includeLowQuality") === "true";
     const candidates = await db.graphNode.findMany({
-      where: { confidence: "HYPOTHESIS" },
+      where: { confidence: { in: ["HYPOTHESIS", "DECLARED"] } },
       orderBy: { updatedAt: "desc" },
       take: 500,
       select: { id: true, type: true, label: true, description: true, source: true, confidence: true, createdAt: true, updatedAt: true },
@@ -50,6 +51,8 @@ export async function GET(request: Request) {
         evidence,
         confidence,
       });
+      const temporalMeta = readTemporalMemory(item.description);
+      const freshness = getMemoryFreshness(item.createdAt, temporalMeta);
       return {
         ...item,
         evidence,
@@ -57,6 +60,10 @@ export async function GET(request: Request) {
         qualityScore: isArchiveDerived ? quality.score : 100,
         qualityReasons: isArchiveDerived ? quality.reasons : [],
         qualityBand: !isArchiveDerived ? "review" : quality.score >= 78 ? "strong" : quality.score >= 62 ? "moderate" : "weak",
+        freshness: freshness.freshness,
+        ageDays: freshness.ageDays,
+        lastReviewedAt: freshness.lastReviewedAt,
+        reviewCount: freshness.reviewCount,
       };
     });
 
@@ -83,16 +90,32 @@ export async function POST(request: Request) {
     const { nodeId, decision } = parsed.data;
     const existing = await db.graphNode.findUnique({ where: { id: nodeId }, select: { id: true, confidence: true, description: true } });
     if (!existing) return NextResponse.json({ error: "Elemento non trovato." }, { status: 404 });
-    if (existing.confidence !== "HYPOTHESIS") return NextResponse.json({ error: "Questo elemento è già stato revisionato." }, { status: 409 });
 
+    if (decision === "reconfirm") {
+      if (existing.confidence !== "DECLARED") return NextResponse.json({ error: "Solo le informazioni confermate possono essere riconfermate." }, { status: 409 });
+      const now = new Date().toISOString();
+      const previous = readTemporalMemory(existing.description);
+      const updated = await db.graphNode.update({
+        where: { id: nodeId },
+        data: { description: writeTemporalMemory(existing.description, { confirmedAt: previous.confirmedAt || now, lastReviewedAt: now, reviewCount: (previous.reviewCount || 0) + 1 }) },
+        select: { id: true, confidence: true },
+      });
+      return NextResponse.json({ ok: true, item: updated });
+    }
+
+    if (existing.confidence !== "HYPOTHESIS") return NextResponse.json({ error: "Questo elemento è già stato revisionato." }, { status: 409 });
+    const now = new Date().toISOString();
     const marker = decision === "confirm"
       ? "Confermato dall'utente durante la revisione della memoria."
       : "Respinto dall'utente durante la revisione della memoria.";
+    const description = [existing.description, marker].filter(Boolean).join("\n\n");
     const updated = await db.graphNode.update({
       where: { id: nodeId },
       data: {
         confidence: decision === "confirm" ? "DECLARED" : "REJECTED",
-        description: [existing.description, marker].filter(Boolean).join("\n\n").slice(0, 2000),
+        description: decision === "confirm"
+          ? writeTemporalMemory(description, { confirmedAt: now, lastReviewedAt: now, reviewCount: 1 })
+          : description.slice(0, 2000),
       },
       select: { id: true, confidence: true },
     });
