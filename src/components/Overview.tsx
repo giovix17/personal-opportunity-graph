@@ -169,7 +169,6 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         {resurfaceData && <article className="command-discovery discovery-violet"><div><BrainCircuit size={17}/><span>MEMORIA ATTIVA</span></div><h3>Un'intuizione da riscoprire</h3><blockquote>“{resurfaceData.item}”</blockquote><footer>{resurfaceData.question}</footer></article>}
       </section>}
 
-      <div className="command-section-label"><div><span className="command-section-index">03</span><span>Dal pensiero all'azione</span></div><span className="command-section-hint">Il valore nasce da ciò che metti in pratica</span></div>
 
 
       <section className="overview-foldout">
