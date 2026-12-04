@@ -14,7 +14,7 @@ const loaded = new Module(filename, module);
 loaded.filename = filename;
 loaded.paths = Module._nodeModulePaths(path.dirname(filename));
 loaded._compile(compiled, filename);
-const { detectPropertyContradiction, validityIntervalsOverlap, getFactFreshness, confirmedFactPatch, supersededFactPatch } = loaded.exports;
+const { detectPropertyContradiction, validityIntervalsOverlap, getFactFreshness, confirmedFactPatch, supersededFactPatch, normalizeFactValue } = loaded.exports;
 
 test("contradictions compare property, subject and context rather than entity alone", () => {
   const a = { subjectKey: "user", propertyKey: "work.location", value: "Roma", contextKey: "primary_job" };
@@ -61,3 +61,6 @@ test("superseding a fact closes its validity and keeps the successor reference",
     validTo: now, supersededById: "fact-new", status: "SUPERSEDED",
   });
 });
+
+
+test("reconfirmation preserves the original valid-from and first-confirmed timestamps", () => {\n  const now = new Date("2026-12-04T12:00:00.000Z");\n  const originalValidFrom = new Date("2024-03-10T00:00:00.000Z");\n  const originalConfirmedAt = new Date("2024-03-12T00:00:00.000Z");\n  const patch = confirmedFactPatch(now, originalValidFrom, originalConfirmedAt);\n  assert.equal(patch.validFrom, originalValidFrom);\n  assert.equal(patch.confirmedAt, originalConfirmedAt);\n  assert.equal(patch.lastVerifiedAt, now);\n});\n\ntest("exact normalization does not collapse semantically different values", () => {\n  assert.equal(normalizeFactValue("  Roma  "), normalizeFactValue("roma"));\n  assert.notEqual(normalizeFactValue("Roma"), normalizeFactValue("Milano"));\n  assert.notEqual(normalizeFactValue("Roma"), normalizeFactValue("Roma centro"));\n});\n
