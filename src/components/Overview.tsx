@@ -8,6 +8,7 @@ import { NextAction } from "@/components/NextAction";
 import { IntelligencePanel } from "@/components/IntelligencePanel";
 import { WeeklyReview } from "@/components/WeeklyReview";
 import { MemoryReview } from "@/components/MemoryReview";
+import { TemporalMemoryReview } from "@/components/TemporalMemoryReview";
 import { ProfileReadiness } from "@/components/ProfileReadiness";
 
 const COLORS: Record<string, string> = { INTEREST: "#a78bfa", SKILL: "#34d399", KNOWLEDGE: "#60a5fa", PROBLEM: "#fb7185", PROJECT: "#fbbf24", OPPORTUNITY: "#c084fc", GOAL: "#f472b6", CURIOSITY: "#22d3ee" };
@@ -152,6 +153,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
       <IntelligencePanel/>
       <WeeklyReview/>
       <MemoryReview/>
+      <TemporalMemoryReview/>
       <div className="command-footer"><span>PERSONAL INTELLIGENCE</span><span>Costruisci connessioni. Trasforma intuizioni in realtà.</span></div>
     </div>
   );
