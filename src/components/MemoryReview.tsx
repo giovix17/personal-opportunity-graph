@@ -112,17 +112,17 @@ export function MemoryReview() {
         <div className="mt-4 space-y-3">
           {items.map(item => {
             const sourceLabel = item.source?.startsWith("chatgpt-archive:") ? "Archivio ChatGPT" : item.source?.startsWith("ai:") ? "Suggerimento AI" : "Origine non specificata";
-            const evidence = item.description?.split("\n").find(line => line.toLowerCase().includes("evidenza user:"));
+            const evidence = item.evidence ? `Evidenza USER: ${item.evidence}` : item.description?.split("\n").find(line => line.toLowerCase().includes("evidenza user:"));
             return (
               <article key={item.id} className="memory-review-item">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="memory-review-type">{typeLabels[item.type] || item.type}</span>
                   <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{sourceLabel}</span>
-                  {item.isArchiveDerived && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: item.qualityBand === "strong" ? "rgba(16,185,129,.12)" : item.qualityBand === "moderate" ? "rgba(245,158,11,.12)" : "rgba(239,68,68,.12)", color: item.qualityBand === "strong" ? "#10b981" : item.qualityBand === "moderate" ? "#d97706" : "#ef4444" }}>Qualità {item.qualityScore}/100</span>}\n                  {item.isArchiveDerived && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: item.qualityBand === "strong" ? "rgba(16,185,129,.12)" : item.qualityBand === "moderate" ? "rgba(245,158,11,.12)" : "rgba(239,68,68,.12)", color: item.qualityBand === "strong" ? "#10b981" : item.qualityBand === "moderate" ? "#d97706" : "#ef4444" }}>Qualità {item.qualityScore}/100</span>}
+                  {item.isArchiveDerived && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: item.qualityBand === "strong" ? "rgba(16,185,129,.12)" : item.qualityBand === "moderate" ? "rgba(245,158,11,.12)" : "rgba(239,68,68,.12)", color: item.qualityBand === "strong" ? "#10b981" : item.qualityBand === "moderate" ? "#d97706" : "#ef4444" }}>Qualità {item.qualityScore}/100</span>}{item.isArchiveDerived && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: item.qualityBand === "strong" ? "rgba(16,185,129,.12)" : item.qualityBand === "moderate" ? "rgba(245,158,11,.12)" : "rgba(239,68,68,.12)", color: item.qualityBand === "strong" ? "#10b981" : item.qualityBand === "moderate" ? "#d97706" : "#ef4444" }}>Qualità {item.qualityScore}/100</span>}
                 </div>
                 <p className="mt-2 text-sm font-medium leading-relaxed">{item.label}</p>
                 {evidence && <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>{evidence}</p>}
-                {item.qualityReasons && item.qualityReasons.length > 0 && <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>Da valutare: {item.qualityReasons.join("; ")}.</p>}\n                {item.qualityReasons && item.qualityReasons.length > 0 && <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>Da valutare: {item.qualityReasons.join("; ")}.</p>}
+                {item.qualityReasons && item.qualityReasons.length > 0 && <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>Da valutare: {item.qualityReasons.join("; ")}.</p>}{item.qualityReasons && item.qualityReasons.length > 0 && <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>Da valutare: {item.qualityReasons.join("; ")}.</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button disabled={busyId === item.id} onClick={() => decide(item, "confirm")} className="memory-review-confirm"><Check size={13}/> Conferma come informazione personale</button>
                   <button disabled={busyId === item.id} onClick={() => decide(item, "reject")} className="memory-review-reject"><X size={13}/> Escludi dal profilo</button>
