@@ -95,3 +95,11 @@ test("role markers are recognized even when messages are separated by one newlin
   assert.match(userText, /Voglio continuare il progetto/);
   assert.doesNotMatch(userText, /Risposta dell'assistente/);
 });
+
+test("study material can enter knowledge notes but never becomes personal memory", () => {
+  const routePath = path.resolve(__dirname, "../src/app/api/import/chatgpt/analyze/route.ts");
+  const route = fs.readFileSync(routePath, "utf8");
+  assert.match(route, /classificali esclusivamente come knowledge/i);
+  assert.match(route, /non produrre insight personali/i);
+  assert.match(route, /PROFILO PERSONALE/);
+});
