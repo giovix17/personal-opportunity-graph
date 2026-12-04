@@ -110,7 +110,18 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         </div>
       </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">01</span><span>Il tuo ecosistema</span></div><span className="command-section-hint">Una visione d'insieme, aggiornata in tempo reale</span></div>
+      <div className="command-section-label"><div><span className="command-section-index">01</span><span>Il tuo prossimo passo</span></div><span className="command-section-hint">Una sola priorità concreta alla volta</span></div>
+      <NextAction onNavigate={onNavigate}/>
+      <div className="command-section-label"><div><span className="command-section-index">02</span><span>Accesso rapido</span></div><span className="command-section-hint">Le aree per passare subito all’azione</span></div>
+      <section className="command-launchpad">
+        {[
+          { id: "work", icon: FolderKanban, title: "Realizza", text: "Porta avanti i tuoi progetti", color: "violet" },
+          { id: "growth", icon: GraduationCap, title: "Evolvi", text: "Sviluppa competenze strategiche", color: "green" },
+          { id: "knowledge", icon: BookOpen, title: "Connetti", text: "Costruisci la tua base di conoscenza", color: "blue" },
+          { id: "opportunities", icon: Lightbulb, title: "Scopri", text: "Individua nuove opportunità", color: "amber" },
+        ].map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => onNavigate(item.id)} className="command-launch-item"><span className={`command-launch-icon ${item.color}`}><Icon size={18}/></span><span><strong>{item.title}</strong><small>{item.text}</small></span><ArrowUpRight size={15} className="command-launch-arrow"/></button>; })}
+      </section>
+      <div className="command-section-label"><div><span className="command-section-index">03</span><span>Il tuo ecosistema</span></div><span className="command-section-hint">Una visione d’insieme, aggiornata in tempo reale</span></div>
       <section className="command-metrics" aria-label="Statistiche del profilo">
         {metrics.map((metric, index) => {
           const Icon = metric.icon;
@@ -139,7 +150,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         </div>}
       </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">02</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
+      <div className="command-section-label"><div><span className="command-section-index">04</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
       <section className="command-intelligence-grid">
         <article className="command-briefing">
           <div className="command-card-top"><div className="command-card-title"><span className="command-card-icon"><BrainCircuit size={17}/></span><div><h3>Il tuo briefing</h3><p>Una lettura strategica del tuo momento</p></div></div><span className={`command-status ${hasGenerated ? "is-ready" : ""}`}><i/>{hasGenerated ? "AGGIORNATO" : "IN ATTESA"}</span></div>
@@ -159,17 +170,8 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
       </section>}
 
       <div className="command-section-label"><div><span className="command-section-index">03</span><span>Dal pensiero all'azione</span></div><span className="command-section-hint">Il valore nasce da ciò che metti in pratica</span></div>
-      <section className="command-launchpad">
-        {[
-          { id: "work", icon: FolderKanban, title: "Realizza", text: "Porta avanti i tuoi progetti", color: "violet" },
-          { id: "growth", icon: GraduationCap, title: "Evolvi", text: "Sviluppa competenze strategiche", color: "green" },
-          { id: "knowledge", icon: BookOpen, title: "Connetti", text: "Costruisci la tua base di conoscenza", color: "blue" },
-          { id: "opportunities", icon: Lightbulb, title: "Scopri", text: "Individua nuove opportunità", color: "amber" },
-        ].map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => onNavigate(item.id)} className="command-launch-item"><span className={`command-launch-icon ${item.color}`}><Icon size={18}/></span><span><strong>{item.title}</strong><small>{item.text}</small></span><ArrowUpRight size={15} className="command-launch-arrow"/></button>; })}
-      </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">04</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
-      <NextAction onNavigate={onNavigate}/>
+
       <section className="overview-foldout">
         <button type="button" className="overview-foldout-trigger" aria-expanded={reviewsOpen} onClick={() => setReviewsOpen(value => !value)}>
           <span><span className="overview-foldout-icon"><BookOpen size={17}/></span><span><strong>Memoria e revisioni</strong><small>Riflessioni periodiche, ricordi e informazioni da verificare</small></span></span>
