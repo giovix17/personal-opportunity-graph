@@ -21,7 +21,7 @@ test("archive extraction includes USER messages and excludes assistant answers",
     "[USER] Mi piace sviluppare prodotti digitali e sto lavorando a un'app.",
     "[ASSISTANT] L'utente è un imprenditore seriale e ama il marketing.",
     "[USER] Vorrei trasformare questa idea in un progetto concreto.",
-  ].join("\\n\\n");
+  ].join("\n\n");
   const userText = extractUserMessages(transcript);
   assert.match(userText, /Mi piace sviluppare prodotti digitali/);
   assert.match(userText, /Vorrei trasformare questa idea/);
@@ -33,13 +33,13 @@ test("evidence must be grounded in user-authored text, not assistant text", () =
   const transcript = [
     "[USER] Puoi aiutarmi a capire come costruire un'app?",
     "[ASSISTANT] Hai detto che sei un imprenditore seriale appassionato di marketing.",
-  ].join("\\n\\n");
+  ].join("\n\n");
   const userText = extractUserMessages(transcript);
   assert.equal(evidenceIsGrounded(userText, "sei un imprenditore seriale appassionato di marketing"), false);
   assert.equal(evidenceIsGrounded(userText, "Puoi aiutarmi a capire come costruire un'app?"), true);
 });
 
 test("ambiguous fragments without a USER role marker are not attributed to the user", () => {
-  const transcript = "testo troncato senza intestazione\\n\\n[ASSISTANT] risposta";
+  const transcript = "testo troncato senza intestazione\n\n[ASSISTANT] risposta";
   assert.equal(extractUserMessages(transcript), "");
 });

@@ -99,3 +99,19 @@ export function extractUserMessages(transcript: string) {
   }
   return userMessages.join("\\n\\n");
 }
+
+/** Extract explicitly labelled USER messages; ambiguous fragments are excluded. */
+export function extractUserMessages(transcript: string) {
+  const marker = /(?:^|\n\n)\[(USER|ASSISTANT|SYSTEM|DEVELOPER|TOOL|FUNCTION|UNKNOWN)\]\s*/g;
+  const matches = [...transcript.matchAll(marker)];
+  const userMessages: string[] = [];
+  for (let index = 0; index < matches.length; index++) {
+    const match = matches[index];
+    if (match[1] !== "USER") continue;
+    const start = (match.index ?? 0) + match[0].length;
+    const end = index + 1 < matches.length ? (matches[index + 1].index ?? transcript.length) : transcript.length;
+    const message = transcript.slice(start, end).trim();
+    if (message) userMessages.push(message);
+  }
+  return userMessages.join("\n\n");
+}
