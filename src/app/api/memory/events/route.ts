@@ -9,6 +9,8 @@ const querySchema = z.object({
   cursor: z.string().min(1).optional(),
 });
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const parsed = querySchema.safeParse({

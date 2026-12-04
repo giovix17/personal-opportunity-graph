@@ -7,6 +7,8 @@ function staleAfterDays() {
   return Number.isFinite(value) ? Math.max(30, Math.min(3650, Math.floor(value))) : 180;
 }
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const days = staleAfterDays();

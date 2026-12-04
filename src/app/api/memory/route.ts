@@ -28,6 +28,8 @@ function categoryForType(type: string) {
   return map[type] || "profile";
 }
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);

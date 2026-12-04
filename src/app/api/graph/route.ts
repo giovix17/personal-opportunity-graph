@@ -13,6 +13,8 @@ const positionSchema = z.object({
   y: z.number().finite().min(-100000).max(100000),
 });
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const [nodes, edges] = await Promise.all([

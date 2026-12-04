@@ -11,6 +11,8 @@ const chatSchema = z.object({
   mode: z.enum(["default", "analyst", "strategist", "advisor", "socratic", "curator", "researcher", "project_manager", "learning_coach"]).default("default"),
 });
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const messages = await db.message.findMany({ orderBy: { createdAt: "asc" }, take: 200 });

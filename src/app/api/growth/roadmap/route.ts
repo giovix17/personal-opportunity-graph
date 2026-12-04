@@ -25,6 +25,8 @@ function matchesSkill(text: string, skillName: string) {
   return tokens.length > 0 && tokens.some(token => haystack.includes(token));
 }
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const [skills, projects, opportunities, trustedNodes] = await Promise.all([

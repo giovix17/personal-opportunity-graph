@@ -8,6 +8,8 @@ const generateSchema = z.object({ limit: z.number().int().min(1).max(8).optional
 const decisionSchema = z.object({ id: z.string().min(1), approved: z.boolean() });
 const TRUSTED_CONFIDENCE = ["DECLARED", "VERIFIED", "MANUAL"];
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const items = await db.graphEdge.findMany({

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const skills = await db.skill.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }] });

@@ -28,6 +28,8 @@ function cleanLabel(value: string) {
   return cleaned.length > 155 ? cleaned.slice(0, 152) + "..." : cleaned;
 }
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const [total, pending, extracted] = await Promise.all([

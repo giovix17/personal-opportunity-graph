@@ -7,6 +7,8 @@ const updateSchema = z.object({
   status: z.enum(["IDEA", "RESEARCH", "DEVELOPMENT", "COMPLETED"]),
 });
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const projects = await db.project.findMany({ orderBy: { createdAt: "desc" } });
