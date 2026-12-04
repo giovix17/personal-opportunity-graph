@@ -12,6 +12,7 @@ import { TemporalMemoryReview } from "@/components/TemporalMemoryReview";
 import { ProfileReadiness } from "@/components/ProfileReadiness";
 import { GraphIntelligence } from "@/components/GraphIntelligence";
 import { OpportunityIntelligence } from "@/components/OpportunityIntelligence";
+import { PortfolioIntelligence } from "@/components/PortfolioIntelligence";
 
 const COLORS: Record<string, string> = { INTEREST: "#a78bfa", SKILL: "#34d399", KNOWLEDGE: "#60a5fa", PROBLEM: "#fb7185", PROJECT: "#fbbf24", OPPORTUNITY: "#c084fc", GOAL: "#f472b6", CURIOSITY: "#22d3ee" };
 const TYPE_LABELS: Record<string, string> = { INTEREST: "Interessi", SKILL: "Competenze", KNOWLEDGE: "Conoscenze", PROBLEM: "Problemi", PROJECT: "Progetti", OPPORTUNITY: "Opportunità", GOAL: "Obiettivi", CURIOSITY: "Curiosità" };
@@ -122,6 +123,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
       <ProfileReadiness />
       <GraphIntelligence />
       <OpportunityIntelligence />
+      <PortfolioIntelligence onNavigate={onNavigate} />
 
       <div className="command-section-label"><div><span className="command-section-index">02</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
       <section className="command-intelligence-grid">
