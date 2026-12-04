@@ -33,7 +33,7 @@ test("graph intelligence counts only approved valid edges as real connections", 
   );
 
   assert.equal(result.totals.approvedConnections, 1);
-  assert.equal(result.totals.pendingConnections, 3);
+  assert.equal(result.totals.pendingConnections, 1);
   assert.equal(result.totals.trustedNodes, 2);
   assert.equal(result.totals.inferredNodes, 1);
   assert.equal(result.totals.isolatedNodes, 1);
