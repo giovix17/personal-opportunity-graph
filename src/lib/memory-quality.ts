@@ -100,7 +100,7 @@ export function isKnowledgeCategory(category: unknown): category is "knowledge" 
 
 /** Extract explicitly labelled USER messages; ambiguous fragments are excluded. */
 export function extractUserMessages(transcript: string) {
-  const marker = /(?:^|\n\n)\\[(USER|ASSISTANT|SYSTEM|DEVELOPER|TOOL|FUNCTION|UNKNOWN)\\]\\s*/g;
+  const marker = /(?:^|\n)\[(USER|ASSISTANT|SYSTEM|DEVELOPER|TOOL|FUNCTION|UNKNOWN)\]\s*/g;
   const matches = [...transcript.matchAll(marker)];
   const userMessages: string[] = [];
   for (let index = 0; index < matches.length; index++) {
