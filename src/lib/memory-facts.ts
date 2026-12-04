@@ -16,6 +16,11 @@ function normalized(value: string | null | undefined) {
   return (value || "").normalize("NFKC").trim().toLocaleLowerCase("it-IT").replace(/\s+/g, " ");
 }
 
+/** Stable normalization for exact-value deduplication; it deliberately avoids semantic guessing. */
+export function normalizeFactValue(value: string) {
+  return normalized(value);
+}
+
 function timestamp(value?: Date | string | null, fallback = Number.NEGATIVE_INFINITY) {
   if (value == null) return fallback;
   const parsed = value instanceof Date ? value.getTime() : new Date(value).getTime();
@@ -56,10 +61,10 @@ export function getFactFreshness(
   };
 }
 
-export function confirmedFactPatch(now: Date, validFrom?: Date | null) {
+export function confirmedFactPatch(now: Date, validFrom?: Date | null, firstConfirmedAt?: Date | null) {
   return {
     status: "CONFIRMED",
-    confirmedAt: now,
+    confirmedAt: firstConfirmedAt ?? now,
     lastVerifiedAt: now,
     // This is the start of the newly confirmed validity window, not a guessed historical origin.
     validFrom: validFrom ?? now,
