@@ -40,6 +40,8 @@ jobs:
         run: npx prisma migrate deploy
       - name: Validate PostgreSQL schema on disposable database
         run: npx prisma db push --skip-generate
+      - name: Unit tests
+        run: npm test
       - name: Type check
         run: npx tsc --noEmit
       - name: Production build
