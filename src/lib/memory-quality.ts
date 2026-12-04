@@ -32,20 +32,21 @@ export function scoreMemoryCandidate(candidate: MemoryCandidate) {
   const evidence = candidate.evidence.trim();
   const normalized = normalizeMemoryText(statement);
   const words = normalized.split(/\s+/).filter(Boolean);
-  let score = 30;
+  let score = 35;
   const reasons: string[] = [];
 
-  if (statement.length >= 45) score += 12;
-  else if (statement.length < 24) { score -= 18; reasons.push("formulazione troppo breve"); }
+  if (statement.length >= 35) score += 10;
+  else if (statement.length < 20) { score -= 10; reasons.push("formulazione troppo breve"); }
 
-  if (words.length >= 7) score += 10;
-  else if (words.length <= 3) score -= 12;
+  if (words.length >= 5) score += 8;
+  else if (words.length <= 3) score -= 6;
 
-  if (PERSONAL_CUES.test(statement)) score += 15;
+  if (PERSONAL_CUES.test(statement) || PERSONAL_CUES.test(evidence)) score += 18;
   else { score -= 8; reasons.push("manca un segnale personale esplicito"); }
 
-  if (evidence.length >= 45) score += 12;
-  else if (evidence.length < 25) score -= 20;
+  if (evidence.length >= 35) score += 12;
+  else if (evidence.length >= 20) score += 4;
+  else score -= 15;
 
   if (LOW_SIGNAL_PATTERNS.some(pattern => pattern.test(statement))) {
     score -= 45;
@@ -79,6 +80,6 @@ export function scoreMemoryCandidate(candidate: MemoryCandidate) {
   return {
     score,
     reasons,
-    eligible: score >= 62 && statement.length >= 24 && evidence.length >= 18,
+    eligible: score >= 62 && statement.length >= 20 && evidence.length >= 20,
   };
 }
