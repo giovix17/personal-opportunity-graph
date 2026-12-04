@@ -139,7 +139,7 @@ export function MemoryReview() {
                 {item.qualityReasons && item.qualityReasons.length > 0 && <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>Da valutare: {item.qualityReasons.join("; ")}.</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {item.confidence === "DECLARED" ? (
-                    <button disabled={busyId === item.id} onClick={() => decide(item, "reconfirm")} className="memory-review-confirm"><RefreshCw size={13}/> Riconferma che è ancora attuale</button>
+                    <button disabled={busyId === item.id} onClick={() => decide(item, "reconfirm")} className="memory-review-confirm"><RefreshCw size={13}/> Riconferma attualità dell'informazione</button>
                   ) : (
                     <>
                       <button disabled={busyId === item.id} onClick={() => decide(item, "confirm")} className="memory-review-confirm"><Check size={13}/> Conferma come informazione personale</button>
