@@ -60,10 +60,17 @@ export async function POST() {
 
     for (let index = 0; index < sources.length; index++) {
       const source = sources[index];
-      const insights = (byIndex.get(index) || []).filter((item: any) =>
-        typeof item.statement === "string" && item.statement.trim() &&
-        ["profile","interest","skill","goal","project","idea","preference","decision","open_loop"].includes(item.category)
-      ).slice(0, 6);
+      const insights = (byIndex.get(index) || []).filter((item: any) => {
+        if (typeof item.statement !== "string" || !item.statement.trim()) return false;
+        if (typeof item.evidence !== "string" || !evidenceIsGrounded(source.content, item.evidence)) return false;
+        if (!["profile","interest","skill","goal","project","idea","preference","decision","open_loop"].includes(item.category)) return false;
+        return scoreMemoryCandidate({
+          category: item.category,
+          statement: item.statement,
+          evidence: item.evidence,
+          confidence: item.confidence,
+        }).eligible;
+      }).slice(0, 4);
 
       if (insights.length) {
         const content = ["Informazioni estratte dall archivio ChatGPT. Sono contenuti derivati dall AI, non fatti certificati.", "Fonte originale: " + source.title, "ID nota fonte: " + source.id, "", ...insights.map((item: any, i: number) => [(i + 1) + ". [" + item.category + " · confidenza " + (["high","medium","low"].includes(item.confidence) ? item.confidence : "non specificata") + "] " + item.statement.trim(), "Evidenza USER: " + String(item.evidence || "non fornita").slice(0, 400)].join("\n"))].join("\n");
