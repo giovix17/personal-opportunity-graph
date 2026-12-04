@@ -29,6 +29,8 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
   const [resurfaceData, setResurfaceData] = useState<any>(null);
   const [radarData, setRadarData] = useState<any>(null);
   const [dateLabel, setDateLabel] = useState("");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
 
   useEffect(() => {
     setDateLabel(new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()));
@@ -122,12 +124,20 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         })}
       </section>
 
-      <ProfileReadiness />
-      <GraphIntelligence />
-      <OpportunityIntelligence />
-      <PortfolioIntelligence onNavigate={onNavigate} />
-      <ExecutionIntelligence onNavigate={onNavigate} />
-      <DecisionLearningIntelligence onNavigate={onNavigate} />
+      <section className="overview-foldout">
+        <button type="button" className="overview-foldout-trigger" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen(value => !value)}>
+          <span><span className="overview-foldout-icon"><BrainCircuit size={17}/></span><span><strong>Analisi intelligenti</strong><small>Profilo, connessioni, opportunità, progetti e decisioni</small></span></span>
+          <span className="overview-foldout-meta">{advancedOpen ? "Nascondi" : "Esplora"} <ChevronDown size={16} className={advancedOpen ? "overview-foldout-chevron is-open" : "overview-foldout-chevron"}/></span>
+        </button>
+        {advancedOpen && <div className="overview-foldout-content">
+          <ProfileReadiness />
+          <GraphIntelligence />
+          <OpportunityIntelligence />
+          <PortfolioIntelligence onNavigate={onNavigate} />
+          <ExecutionIntelligence onNavigate={onNavigate} />
+          <DecisionLearningIntelligence onNavigate={onNavigate} />
+        </div>}
+      </section>
 
       <div className="command-section-label"><div><span className="command-section-index">02</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
       <section className="command-intelligence-grid">
@@ -160,10 +170,18 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
 
       <div className="command-section-label"><div><span className="command-section-index">04</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
       <NextAction onNavigate={onNavigate}/>
-      <IntelligencePanel/>
-      <WeeklyReview/>
-      <MemoryReview/>
-      <TemporalMemoryReview/>
+      <section className="overview-foldout">
+        <button type="button" className="overview-foldout-trigger" aria-expanded={reviewsOpen} onClick={() => setReviewsOpen(value => !value)}>
+          <span><span className="overview-foldout-icon"><BookOpen size={17}/></span><span><strong>Memoria e revisioni</strong><small>Riflessioni periodiche, ricordi e informazioni da verificare</small></span></span>
+          <span className="overview-foldout-meta">{reviewsOpen ? "Nascondi" : "Apri"} <ChevronDown size={16} className={reviewsOpen ? "overview-foldout-chevron is-open" : "overview-foldout-chevron"}/></span>
+        </button>
+        {reviewsOpen && <div className="overview-foldout-content">
+          <IntelligencePanel/>
+          <WeeklyReview/>
+          <MemoryReview/>
+          <TemporalMemoryReview/>
+        </div>}
+      </section>
       <div className="command-footer"><span>PERSONAL INTELLIGENCE</span><span>Costruisci connessioni. Trasforma intuizioni in realtà.</span></div>
     </div>
   );

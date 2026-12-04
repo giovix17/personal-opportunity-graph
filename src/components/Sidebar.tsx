@@ -7,27 +7,25 @@ import {
 } from "lucide-react";
 
 const GROUPS = [
-  { id: "create", label: "Crea e sviluppa", icon: Layers, items: [
-    { id: "creation", label: "Cattura e idee", icon: Sparkles },
+  { id: "create", label: "Crea", icon: Layers, items: [
+    { id: "creation", label: "Idee e cattura", icon: Sparkles },
     { id: "opportunities", label: "Opportunità", icon: Lightbulb },
   ]},
-  { id: "work", label: "Organizza e realizza", icon: FolderKanban, items: [
-    { id: "work", label: "Progetti e pianificazione", icon: FolderKanban },
+  { id: "work", label: "Realizza", icon: FolderKanban, items: [
+    { id: "work", label: "Progetti e attività", icon: FolderKanban },
   ]},
-  { id: "wellbeing", label: "Benessere", icon: Utensils, items: [
+  { id: "growth", label: "Cura e crescita", icon: GraduationCap, items: [
+    { id: "growth", label: "Competenze e apprendimento", icon: GraduationCap },
+    { id: "thesis", label: "Tesi e ricerca", icon: PenTool },
     { id: "nutrition", label: "Diario alimentare", icon: Utensils },
   ]},
-  { id: "growth", label: "Sviluppo e apprendimento", icon: GraduationCap, items: [
-    { id: "growth", label: "Competenze e percorsi", icon: GraduationCap },
-    { id: "thesis", label: "Tesi e ricerca", icon: PenTool },
-  ]},
-  { id: "explore", label: "Intelligenza personale", icon: Compass, items: [
-    { id: "mission", label: "Mission Control", icon: Telescope },
+  { id: "explore", label: "Esplora", icon: Compass, items: [
+    { id: "mission", label: "Centro operativo", icon: Telescope },
     { id: "graph", label: "Mappa personale", icon: Network },
-    { id: "knowledge", label: "Conoscenza e note", icon: BookOpen },
-    { id: "market", label: "Analisi di mercato", icon: TrendingUp },
-    { id: "insights", label: "Progressi e insight", icon: Sparkles },
-    { id: "chat", label: "Assistente AI", icon: MessageSquare },
+    { id: "knowledge", label: "Note e conoscenza", icon: BookOpen },
+    { id: "market", label: "Mercato", icon: TrendingUp },
+    { id: "insights", label: "Progressi e analisi", icon: Sparkles },
+    { id: "chat", label: "Assistente", icon: MessageSquare },
   ]},
 ];
 
