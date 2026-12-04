@@ -17,6 +17,7 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
   const subjectKey = "user";
   const sourceType = "CHATGPT_ARCHIVE";
   const contextKey = input.contextKey || null;
+  const contextKey = input.contextKey || null;
   const embedding = process.env.GEMINI_API_KEY
     ? await getEmbedding([subjectKey, input.propertyKey, input.value].join("\n")).catch(() => null)
     : null;
@@ -40,7 +41,7 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
           0::float8 AS "semanticSimilarity"
         FROM "MemoryFact"
         WHERE "subjectKey" = ${subjectKey} AND "propertyKey" = ${input.propertyKey}
-          AND "contextKey" IS NULL AND "archivedAt" IS NULL AND "status" <> 'ARCHIVED'
+          AND "contextKey" IS NOT DISTINCT FROM ${contextKey} AND "archivedAt" IS NULL AND "status" <> 'ARCHIVED'
         ORDER BY similarity(lower("value"), lower(${input.value})) DESC
         LIMIT 5
       `);
