@@ -144,3 +144,13 @@ test("AI settings use quota-safe GET for configuration and explicit POST for liv
   assert.match(settings, /providerConfig\.providers/);
   assert.match(settings, /attualmente Netlify/);
 });
+
+
+test("archive analyzer skips provider calls when no USER-authored text exists", () => {
+  const routePath = path.resolve(__dirname, "../src/app/api/import/chatgpt/analyze/route.ts");
+  const route = fs.readFileSync(routePath, "utf8");
+  assert.match(route, /filter\(item => item\.transcript\.trim\(\)\.length > 0\)/);
+  assert.match(route, /#chatgpt-no-user-text/);
+  assert.match(route, /if \(sourcePayload\.length === 0\)/);
+  assert.match(route, /skippedNoUserText/);
+});
