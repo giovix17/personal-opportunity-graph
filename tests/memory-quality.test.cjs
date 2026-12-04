@@ -105,3 +105,32 @@ test("study material can enter knowledge notes but never becomes personal memory
   assert.match(route, /non produrre insight personali/i);
   assert.match(route, /PROFILO PERSONALE/);
 });
+
+
+test("AI health GET reports configuration without running live provider probes", () => {
+  const routePath = path.resolve(__dirname, "../src/app/api/ai/health/route.ts");
+  const route = fs.readFileSync(routePath, "utf8");
+  const getHandler = route.slice(route.indexOf("export async function GET"), route.indexOf("// Actual network probes"));
+  assert.match(getHandler, /getAIProviderConfiguration/);
+  assert.doesNotMatch(getHandler, /runAIProviderDiagnostics/);
+  assert.match(route, /export async function POST/);
+  assert.match(route, /runAIProviderDiagnostics\(\)/);
+});
+
+test("AI provider configuration exposes only provider names and free-only policy", () => {
+  const providerPath = path.resolve(__dirname, "../src/lib/openai.ts");
+  const provider = fs.readFileSync(providerPath, "utf8");
+  assert.match(provider, /export function getAIProviderConfiguration/);
+  assert.match(provider, /paidFallbackEnabled: false/);
+  assert.match(provider, /freeOnly: true/);
+  assert.doesNotMatch(provider, /process\.env\.(?:GEMINI_API_KEY|GROQ_API_KEY|OPENROUTER_API_KEY)\s*[,}]/);
+});
+
+
+test("Next.js sends baseline browser security headers", () => {
+  const configPath = path.resolve(__dirname, "../next.config.js");
+  const config = fs.readFileSync(configPath, "utf8");
+  for (const header of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security"]) {
+    assert.ok(config.includes(header), `Missing security header: ${header}`);
+  }
+});

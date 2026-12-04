@@ -173,3 +173,13 @@ export async function generateAIResponse(messages: any[], requireJson = false) {
     model: "automatic",
   } as ChatParams);
 }
+
+/** Safe configuration snapshot; never performs network requests or exposes secrets. */
+export function getAIProviderConfiguration() {
+  const providers = [
+    ...(geminiClient ? [{ name: "Gemini Free", models: [...FREE_MODELS.gemini] }] : []),
+    ...(groqClient ? [{ name: "Groq Free", models: [...FREE_MODELS.groq] }] : []),
+    ...(openRouterClient ? [{ name: "OpenRouter Free", models: [...FREE_MODELS.openrouter] }] : []),
+  ];
+  return { configured: providers.length, providers, paidFallbackEnabled: false, freeOnly: true };
+}
