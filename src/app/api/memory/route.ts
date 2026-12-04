@@ -97,7 +97,7 @@ export async function POST(request: Request) {
       const previous = readTemporalMemory(existing.description);
       const updated = await db.graphNode.update({
         where: { id: nodeId },
-        data: { description: writeTemporalMemory(existing.description, { confirmedAt: previous.confirmedAt || now, lastReviewedAt: now, reviewCount: (previous.reviewCount || 0) + 1 }).slice(0, 2000) },
+        data: { description: writeTemporalMemory(existing.description, { confirmedAt: previous.confirmedAt || now, lastReviewedAt: now, reviewCount: (previous.reviewCount || 0) + 1 }) },
         select: { id: true, confidence: true },
       });
       return NextResponse.json({ ok: true, item: updated });
@@ -108,13 +108,13 @@ export async function POST(request: Request) {
     const marker = decision === "confirm"
       ? "Confermato dall'utente durante la revisione della memoria."
       : "Respinto dall'utente durante la revisione della memoria.";
-    const description = [existing.description, marker].filter(Boolean).join("\\n\\n");
+    const description = [existing.description, marker].filter(Boolean).join("\n\n");
     const updated = await db.graphNode.update({
       where: { id: nodeId },
       data: {
         confidence: decision === "confirm" ? "DECLARED" : "REJECTED",
         description: decision === "confirm"
-          ? writeTemporalMemory(description, { confirmedAt: now, lastReviewedAt: now, reviewCount: 1 }).slice(0, 2000)
+          ? writeTemporalMemory(description, { confirmedAt: now, lastReviewedAt: now, reviewCount: 1 })
           : description.slice(0, 2000),
       },
       select: { id: true, confidence: true },
