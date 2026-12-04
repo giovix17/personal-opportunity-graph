@@ -61,7 +61,7 @@ export async function POST(request: Request) {
         reviewAt: data.reviewAt ? new Date(data.reviewAt) : null,
       },
     });
-    return NextResponse.json({ item }, { status: 201 });
+    return NextResponse.json({ item: { ...item, reviewDue: false, options: data.options } }, { status: 201 });
   } catch (error) {
     console.error("Decision record creation failed:", error);
     return NextResponse.json({ error: "Non è stato possibile registrare la decisione." }, { status: 500 });
