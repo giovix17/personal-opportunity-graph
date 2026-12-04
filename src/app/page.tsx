@@ -16,12 +16,13 @@ import { Settings } from "@/components/Settings";
 import { FocusTimer } from "@/components/FocusTimer";
 import { Nutrition } from "@/components/Nutrition";
 import { Thesis } from "@/components/Thesis";
+import { MissionControl } from "@/components/MissionControl";
 import { Toaster } from "sonner";
 import { Search, Plus, FileText, Rocket, Network, Menu, Command, X } from "lucide-react";
 
 const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.GraphView), { ssr: false });
 const TITLES: Record<string, string> = {
-  overview: "Panoramica", graph: "Mappa personale", creation: "Cattura e idee", work: "Progetti e pianificazione", growth: "Competenze e crescita",
+  overview: "Panoramica", mission: "Mission Control", graph: "Mappa personale", creation: "Cattura e idee", work: "Progetti e pianificazione", growth: "Competenze e crescita",
   opportunities: "Opportunità", nutrition: "Alimentazione", knowledge: "Note e conoscenza", thesis: "Tesi e ricerca",
   market: "Analisi di mercato", insights: "Progressi e insight", settings: "Impostazioni", chat: "Assistente AI",
 };
@@ -69,7 +70,6 @@ export default function Home() {
       <FocusTimer />
       <QuickAdd isOpen={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
       <Sidebar active={active} onChange={setActive} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
       <main className="app-main">
         <header className="app-topbar">
           <div className="topbar-context">
@@ -79,7 +79,6 @@ export default function Home() {
               <h1 className="topbar-title">{TITLES[active]}</h1>
             </div>
           </div>
-
           <div className="topbar-actions">
             <div className="topbar-search">
               <Search size={16}/>
@@ -96,14 +95,13 @@ export default function Home() {
             <button onClick={() => setMobileSearchOpen(v => !v)} aria-label="Apri ricerca" className="topbar-mobile-search"><Search size={18}/></button>
           </div>
         </header>
-
         {mobileSearchOpen && <div className="mobile-search-panel">
           <div className="topbar-search mobile-search-field"><Search size={16}/><input ref={searchInputRef} autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca idee, progetti e note…" aria-label="Cerca nel tuo spazio"/><button onClick={() => {setSearch("");setResults(null);setMobileSearchOpen(false);}} aria-label="Chiudi ricerca"><X size={17}/></button></div>
           {results && <div className="mobile-search-results">{hasResults ? <>{results.nodes?.map((n: any) => <button key={n.id} onClick={() => openResult("graph")}>{n.label}<small>Mappa</small></button>)}{results.projects?.map((p: any) => <button key={p.id} onClick={() => openResult("work")}>{p.name}<small>Progetto</small></button>)}{results.notes?.map((n: any) => <button key={n.id} onClick={() => openResult("knowledge")}>{n.title}<small>Nota</small></button>)}</> : <p>Nessun risultato trovato.</p>}</div>}
         </div>}
-
         <div className="app-content"><div className="app-content-inner animate-enter">
           {active === "overview" && <Overview onNavigate={setActive}/>}
+          {active === "mission" && <MissionControl onNavigate={setActive}/>}
           {active === "graph" && <GraphView/>}
           {active === "creation" && <CreationHub/>}
           {active === "work" && <WorkHub/>}
