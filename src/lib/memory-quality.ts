@@ -5,6 +5,18 @@ export type MemoryCandidate = {
   confidence?: string;
 };
 
+export const PERSONAL_MEMORY_CATEGORIES = [
+  "profile", "interest", "skill", "goal", "project", "idea", "preference", "decision", "open_loop",
+] as const;
+
+export function isPersonalMemoryCategory(category: unknown): category is typeof PERSONAL_MEMORY_CATEGORIES[number] {
+  return typeof category === "string" && (PERSONAL_MEMORY_CATEGORIES as readonly string[]).includes(category);
+}
+
+export function isKnowledgeCategory(category: unknown): category is "knowledge" {
+  return category === "knowledge";
+}
+
 const LOW_SIGNAL_PATTERNS = [
   /^(l['’]utente )?(ha chiesto|chiede|vuole sapere|domanda|richiede|richiesto|cerca informazioni su)/i,
   /^(spiegare|definire|riassumere|tradurre|calcolare|confrontare)\b/i,
@@ -34,6 +46,11 @@ export function scoreMemoryCandidate(candidate: MemoryCandidate) {
   const words = normalized.split(/\s+/).filter(Boolean);
   let score = 35;
   const reasons: string[] = [];
+
+  // Knowledge notes belong to the learning archive, never to the personal profile graph.
+  if (!isPersonalMemoryCategory(candidate.category)) {
+    return { score: 0, reasons: ["contenuto non appartenente alla memoria personale"], eligible: false };
+  }
 
   if (statement.length >= 35) score += 10;
   else if (statement.length < 20) { score -= 10; reasons.push("formulazione troppo breve"); }
@@ -82,22 +99,6 @@ export function scoreMemoryCandidate(candidate: MemoryCandidate) {
     reasons,
     eligible: score >= 62 && statement.length >= 20 && evidence.length >= 20,
   };
-}
-
-/** Extract explicitly labelled USER messages; ambiguous fragments are excluded. */
-export function extractUserMessages(transcript: string) {
-  const marker = /(?:^|\\n\\n)\\[(USER|ASSISTANT|SYSTEM|DEVELOPER|TOOL|FUNCTION|UNKNOWN)\\]\\s*/g;
-  const matches = [...transcript.matchAll(marker)];
-  const userMessages: string[] = [];
-  for (let index = 0; index < matches.length; index++) {
-    const match = matches[index];
-    if (match[1] !== "USER") continue;
-    const start = (match.index ?? 0) + match[0].length;
-    const end = index + 1 < matches.length ? (matches[index + 1].index ?? transcript.length) : transcript.length;
-    const message = transcript.slice(start, end).trim();
-    if (message) userMessages.push(message);
-  }
-  return userMessages.join("\\n\\n");
 }
 
 /** Extract explicitly labelled USER messages; ambiguous fragments are excluded. */
