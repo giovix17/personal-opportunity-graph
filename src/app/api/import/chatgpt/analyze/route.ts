@@ -126,6 +126,7 @@ export async function POST() {
                 propertyKey,
                 value: factValue,
                 sourceId: source.id,
+                contextKey: typeof item.context === "string" ? item.context.trim().slice(0, 160) || null : null,
                 confidence: confidenceScore,
               });
               if (ingested.created) memoryFactsAdded++;
