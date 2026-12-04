@@ -16,7 +16,6 @@ const graphTypes: Record<string, string> = {
   goal: "GOAL",
   project: "PROJECT",
   idea: "OPPORTUNITY",
-  knowledge: "KNOWLEDGE",
   preference: "KNOWLEDGE",
   decision: "KNOWLEDGE",
   open_loop: "PROBLEM",
@@ -108,8 +107,9 @@ export async function POST() {
         }
         extracted += insights.length;
 
-        // Idempotently reconcile each extracted insight with the profile graph.
-        for (const item of insights) {
+        // Only personal-profile insights are promoted to graph nodes or temporal facts.
+        // Knowledge items remain searchable notes and never become personal traits.
+        for (const item of personalInsights) {
           const graphType = graphTypes[item.category];
           if (!graphType) continue;
           const label = cleanLabel(item.statement);
