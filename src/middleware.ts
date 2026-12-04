@@ -8,14 +8,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname === "/api/cron/memory-stale") {
-    const cronSecret = process.env.CRON_SECRET;
-    if (!cronSecret || request.headers.get("authorization") !== `Bearer ${cronSecret}`) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
-    return NextResponse.next();
-  }
-
   const secret = process.env.APP_SECRET;
   if (!secret) {
     return new NextResponse("Autenticazione non configurata sul server.", { status: 503 });
