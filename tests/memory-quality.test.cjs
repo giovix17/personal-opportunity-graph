@@ -1,0 +1,107 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const Module = require("node:module");
+const ts = require("typescript");
+
+const filename = path.resolve(__dirname, "../src/lib/memory-quality.ts");
+const source = fs.readFileSync(filename, "utf8");
+const compiled = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const loaded = new Module(filename, module);
+loaded.filename = filename;
+loaded.paths = Module._nodeModulePaths(path.dirname(filename));
+loaded._compile(compiled, filename);
+const {
+  extractUserMessages,
+  evidenceIsGrounded,
+  isPersonalMemoryCategory,
+  isKnowledgeCategory,
+  scoreMemoryCandidate,
+} = loaded.exports;
+
+test("archive extraction includes USER messages and excludes assistant answers", () => {
+  const transcript = [
+    "[USER] Mi piace sviluppare prodotti digitali e sto lavorando a un'app.",
+    "[ASSISTANT] L'utente è un imprenditore seriale e ama il marketing.",
+    "[PYTHON] output tecnico che non deve essere attribuito all'utente.",
+    "[USER] Vorrei trasformare questa idea in un progetto concreto.",
+  ].join("\n\n");
+  const userText = extractUserMessages(transcript);
+  assert.match(userText, /Mi piace sviluppare prodotti digitali/);
+  assert.match(userText, /Vorrei trasformare questa idea/);
+  assert.doesNotMatch(userText, /imprenditore seriale/);
+  assert.doesNotMatch(userText, /output tecnico/);
+});
+
+test("evidence is validated only against USER-authored text", () => {
+  const transcript = [
+    "[USER] Puoi aiutarmi a capire come costruire un'app?",
+    "[ASSISTANT] Hai detto che sei un imprenditore seriale appassionato di marketing.",
+  ].join("\n\n");
+  const userText = extractUserMessages(transcript);
+  assert.equal(evidenceIsGrounded(userText, "sei un imprenditore seriale appassionato di marketing"), false);
+  assert.equal(evidenceIsGrounded(userText, "Puoi aiutarmi a capire come costruire un'app?"), true);
+});
+
+test("ambiguous fragments without an explicit USER marker are excluded", () => {
+  const transcript = "testo troncato senza intestazione\n\n[ASSISTANT] risposta";
+  assert.equal(extractUserMessages(transcript), "");
+});
+
+test("knowledge is a separate domain and cannot qualify as a personal-memory category", () => {
+  assert.equal(isKnowledgeCategory("knowledge"), true);
+  assert.equal(isPersonalMemoryCategory("knowledge"), false);
+  assert.equal(scoreMemoryCandidate({
+    category: "knowledge",
+    statement: "Il principio di derivazione collega il reddito imponibile al risultato civilistico.",
+    evidence: "Il reddito imponibile deriva dal risultato civilistico contenuto nel conto economico.",
+    confidence: "high",
+  }).eligible, false);
+});
+
+test("personal profile accepts only explicitly supported categories", () => {
+  assert.equal(isPersonalMemoryCategory("interest"), true);
+  assert.equal(isPersonalMemoryCategory("skill"), true);
+  assert.equal(isPersonalMemoryCategory("project"), true);
+  assert.equal(isPersonalMemoryCategory("unknown"), false);
+});
+
+test("a study definition is not enough to prove a personal skill", () => {
+  const result = scoreMemoryCandidate({
+    category: "skill",
+    statement: "Conosce le cinque forze competitive di Porter.",
+    evidence: "Ho studiato le cinque forze competitive di Porter per l'esame di strategia.",
+    confidence: "high",
+  });
+  assert.equal(result.eligible, false);
+  assert.ok(result.reasons.length > 0);
+});
+
+test("archive analyzer keeps knowledge notes out of the personal graph", () => {
+  const routePath = path.resolve(__dirname, "../src/app/api/import/chatgpt/analyze/route.ts");
+  const route = fs.readFileSync(routePath, "utf8");
+  assert.match(route, /evidenceIsGrounded\(userTranscripts\[index\]/);
+  assert.match(route, /for \(const item of personalInsights\)/);
+  assert.match(route, /#chatgpt-knowledge/);
+  assert.doesNotMatch(route, /knowledge:\s*"KNOWLEDGE"/);
+  assert.match(route, /open_loop\|knowledge/);
+});
+
+test("role markers are recognized even when messages are separated by one newline", () => {
+  const transcript = "[USER] Ho iniziato un progetto personale.\n[ASSISTANT] Risposta dell'assistente.\n[USER] Voglio continuare il progetto.";
+  const userText = extractUserMessages(transcript);
+  assert.match(userText, /Ho iniziato un progetto personale/);
+  assert.match(userText, /Voglio continuare il progetto/);
+  assert.doesNotMatch(userText, /Risposta dell'assistente/);
+});
+
+test("study material can enter knowledge notes but never becomes personal memory", () => {
+  const routePath = path.resolve(__dirname, "../src/app/api/import/chatgpt/analyze/route.ts");
+  const route = fs.readFileSync(routePath, "utf8");
+  assert.match(route, /classificali esclusivamente come knowledge/i);
+  assert.match(route, /non produrre insight personali/i);
+  assert.match(route, /PROFILO PERSONALE/);
+});

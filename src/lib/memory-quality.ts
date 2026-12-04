@@ -28,6 +28,9 @@ export function evidenceIsGrounded(sourceText: string, evidence: string) {
 }
 
 export function scoreMemoryCandidate(candidate: MemoryCandidate) {
+  if (!isPersonalMemoryCategory(candidate.category)) {
+    return { score: 0, reasons: ["contenuto non appartenente alla memoria personale"], eligible: false };
+  }
   const statement = candidate.statement.trim();
   const evidence = candidate.evidence.trim();
   const normalized = normalizeMemoryText(statement);
@@ -82,4 +85,34 @@ export function scoreMemoryCandidate(candidate: MemoryCandidate) {
     reasons,
     eligible: score >= 62 && statement.length >= 20 && evidence.length >= 20,
   };
+}
+
+
+/** Personal profile categories are distinct from educational or reference knowledge. */
+export const PERSONAL_MEMORY_CATEGORIES = [
+  "profile", "interest", "skill", "goal", "project", "idea", "preference", "decision", "open_loop",
+] as const;
+
+export function isPersonalMemoryCategory(category: unknown): category is typeof PERSONAL_MEMORY_CATEGORIES[number] {
+  return typeof category === "string" && (PERSONAL_MEMORY_CATEGORIES as readonly string[]).includes(category);
+}
+
+export function isKnowledgeCategory(category: unknown): category is "knowledge" {
+  return category === "knowledge";
+}
+
+/** Extract explicitly labelled USER messages; ambiguous fragments are excluded. */
+export function extractUserMessages(transcript: string) {
+  const marker = /(?:^|\n)\[([A-Z][A-Z0-9_.-]*)\]\s*/g;
+  const matches = [...transcript.matchAll(marker)];
+  const userMessages: string[] = [];
+  for (let index = 0; index < matches.length; index++) {
+    const match = matches[index];
+    if (match[1] !== "USER") continue;
+    const start = (match.index ?? 0) + match[0].length;
+    const end = index + 1 < matches.length ? (matches[index + 1].index ?? transcript.length) : transcript.length;
+    const message = transcript.slice(start, end).trim();
+    if (message) userMessages.push(message);
+  }
+  return userMessages.join("\n\n");
 }
