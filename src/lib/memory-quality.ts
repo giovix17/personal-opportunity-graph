@@ -28,6 +28,9 @@ export function evidenceIsGrounded(sourceText: string, evidence: string) {
 }
 
 export function scoreMemoryCandidate(candidate: MemoryCandidate) {
+  if (!isPersonalMemoryCategory(candidate.category)) {
+    return { score: 0, reasons: ["contenuto non appartenente alla memoria personale"], eligible: false };
+  }
   const statement = candidate.statement.trim();
   const evidence = candidate.evidence.trim();
   const normalized = normalizeMemoryText(statement);
