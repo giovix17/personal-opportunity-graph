@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { getEmbedding } from "@/lib/embeddings";
+import { evidenceIsGrounded, scoreMemoryCandidate } from "@/lib/memory-quality";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -45,7 +46,7 @@ export async function POST() {
     const completion = await openai.chat.completions.create({
       model: "automatic", response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: "Sei un curatore del PROFILO PERSONALE, non un riassuntore di lezioni. Estrai esclusivamente segnali che aiutano a comprendere la persona: interessi autentici, passioni, curiosità ricorrenti, abilità dimostrate, talenti potenziali supportati da comportamenti, obiettivi personali/professionali, progetti realmente intrapresi, idee proprie, preferenze personali, sfide ricorrenti e decisioni personali. REGOLA CRITICA: il fatto che un contenuto sia scritto dall utente NON significa che descriva l utente. Escludi tassativamente appunti universitari, definizioni, teorie, modelli (es. Porter), elenchi di nozioni, riassunti di libri/lezioni, esercizi, risposte d esame, materiale copiato o riformulato per studiare e qualsiasi conoscenza disciplinare che l utente sta semplicemente apprendendo. Non trasformare un argomento studiato in passione o competenza: studiare marketing non prova che il marketing sia una passione; conoscere una definizione non prova un abilità. Una skill è ammissibile solo se ci sono prove di applicazione, pratica, risultati o uso autonomo, non la semplice esposizione a contenuti didattici. Un interesse richiede segnali personali espliciti o ricorrenza volontaria, non la presenza in appunti. Le idee devono essere proposte o sviluppate dall utente, non esempi di lezione. Distingui fatti, ipotesi e informazioni datate; non dedurre che siano attuali. Se una fonte contiene prevalentemente studio, restituisci insights vuoto. Usa solo evidenze USER e citazioni fedeli. Categorie ammesse: profile|interest|skill|goal|project|idea|preference|decision|open_loop. Massimo 5 insight per fonte. Restituisci JSON valido nella forma {\"sources\":[{\"source_index\":0,\"insights\":[{\"category\":\"profile|interest|skill|goal|project|idea|preference|decision|open_loop\",\"statement\":\"...\",\"confidence\":\"high|medium|low\",\"evidence\":\"breve citazione fedele del messaggio USER\"}]}]}. Se non emerge un segnale personale concreto, restituisci un array vuoto. Non inventare." },
+        { role: "system", content: "Sei un curatore estremamente selettivo del PROFILO PERSONALE, non un riassuntore di conversazioni. Estrai esclusivamente segnali durevoli, distintivi e utili a comprendere la persona: interessi autentici, passioni, curiosità ricorrenti, abilità dimostrate, talenti potenziali supportati da comportamenti, obiettivi personali/professionali, progetti realmente intrapresi, idee proprie, preferenze personali, sfide ricorrenti e decisioni personali. REGOLA CRITICA: il fatto che un contenuto sia scritto dall utente NON significa che descriva l utente. Escludi tassativamente appunti universitari, definizioni, teorie, modelli (es. Porter), elenchi di nozioni, riassunti di libri/lezioni, esercizi, risposte d esame, materiale copiato o riformulato per studiare e qualsiasi conoscenza disciplinare che l utente sta semplicemente apprendendo. Non trasformare un argomento studiato in passione o competenza: studiare marketing non prova che il marketing sia una passione; conoscere una definizione non prova un abilità. Una skill è ammissibile solo se ci sono prove di applicazione, pratica, risultati o uso autonomo, non la semplice esposizione a contenuti didattici. Un interesse richiede segnali personali espliciti o ricorrenza volontaria, non la presenza in appunti. Le idee devono essere proposte o sviluppate dall utente, non esempi di lezione. Distingui fatti, ipotesi e informazioni datate; non dedurre che siano attuali. Se una fonte contiene prevalentemente studio, restituisci insights vuoto. Usa solo evidenze USER e citazioni fedeli. Categorie ammesse: profile|interest|skill|goal|project|idea|preference|decision|open_loop. ESCLUDI anche richieste isolate e banali: una domanda su un prodotto, una traduzione, un calcolo, una ricerca web, una richiesta di spiegazione, una configurazione tecnica, un consiglio occasionale o un singolo prompt creativo NON sono automaticamente interessi, preferenze, abilità o obiettivi. Non registrare comportamenti ovvi o dettagli contingenti. Dai priorità a dichiarazioni autobiografiche esplicite, preferenze stabili, attività ricorrenti, progetti realmente avviati e obiettivi ancora rilevanti. Per interessi e passioni cerca continuità o coinvolgimento volontario; per competenze richiedi applicazione concreta, risultati o esperienza; per obiettivi e progetti richiedi intenzione personale e stato comprensibile. Una sola domanda non dimostra un tratto. Se il segnale è generico, ovvio, isolato, datato senza conferma, contraddittorio o poco utile tra sei mesi, ESCLUDILO. Ogni evidenza deve essere una citazione letterale e rintracciabile in un messaggio USER della fonte. Massimo 4 insight per fonte. Restituisci JSON valido nella forma {\"sources\":[{\"source_index\":0,\"insights\":[{\"category\":\"profile|interest|skill|goal|project|idea|preference|decision|open_loop\",\"statement\":\"...\",\"confidence\":\"high|medium|low\",\"evidence\":\"breve citazione fedele del messaggio USER\"}]}]}. Se non emerge un segnale personale concreto, restituisci un array vuoto. Non inventare." },
         { role: "user", content: JSON.stringify(sourcePayload) },
       ],
     });
@@ -59,10 +60,17 @@ export async function POST() {
 
     for (let index = 0; index < sources.length; index++) {
       const source = sources[index];
-      const insights = (byIndex.get(index) || []).filter((item: any) =>
-        typeof item.statement === "string" && item.statement.trim() &&
-        ["profile","interest","skill","goal","project","idea","preference","decision","open_loop"].includes(item.category)
-      ).slice(0, 6);
+      const insights = (byIndex.get(index) || []).filter((item: any) => {
+        if (typeof item.statement !== "string" || !item.statement.trim()) return false;
+        if (typeof item.evidence !== "string" || !evidenceIsGrounded(source.content, item.evidence)) return false;
+        if (!["profile","interest","skill","goal","project","idea","preference","decision","open_loop"].includes(item.category)) return false;
+        return scoreMemoryCandidate({
+          category: item.category,
+          statement: item.statement,
+          evidence: item.evidence,
+          confidence: item.confidence,
+        }).eligible;
+      }).slice(0, 4);
 
       if (insights.length) {
         const content = ["Informazioni estratte dall archivio ChatGPT. Sono contenuti derivati dall AI, non fatti certificati.", "Fonte originale: " + source.title, "ID nota fonte: " + source.id, "", ...insights.map((item: any, i: number) => [(i + 1) + ". [" + item.category + " · confidenza " + (["high","medium","low"].includes(item.confidence) ? item.confidence : "non specificata") + "] " + item.statement.trim(), "Evidenza USER: " + String(item.evidence || "non fornita").slice(0, 400)].join("\n"))].join("\n");

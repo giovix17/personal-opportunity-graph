@@ -1,32 +1,75 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { scoreMemoryCandidate } from "@/lib/memory-quality";
 
 const decisionSchema = z.object({
   nodeId: z.string().min(1),
   decision: z.enum(["confirm", "reject"]),
 });
 
+const PAGE_SIZE = 6;
+
+function readEvidence(description: string | null) {
+  return description?.split("\n").find(line => line.toLowerCase().includes("evidenza user:"))?.replace(/^.*?evidenza user:\s*/i, "").trim() || "";
+}
+
+function readConfidence(description: string | null) {
+  const match = description?.match(/confidenza ai:\s*(high|medium|low)/i);
+  return match?.[1]?.toLowerCase();
+}
+
+function categoryForType(type: string) {
+  const map: Record<string, string> = {
+    INTEREST: "interest", SKILL: "skill", GOAL: "goal", PROJECT: "project",
+    OPPORTUNITY: "idea", PROBLEM: "open_loop", CURIOSITY: "interest", KNOWLEDGE: "profile",
+  };
+  return map[type] || "profile";
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const offsetValue = Number(searchParams.get("offset") || 0);
-    const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(1000, Math.floor(offsetValue))) : 0;
-    const where = {
-      confidence: "HYPOTHESIS",
-      NOT: { AND: [{ source: { startsWith: "chatgpt-archive:" } }, { type: "KNOWLEDGE" }] },
-    };
-    const [items, total] = await Promise.all([
-      db.graphNode.findMany({
-        where,
-        orderBy: { updatedAt: "desc" },
-        skip: offset,
-        take: 6,
-        select: { id: true, type: true, label: true, description: true, source: true, confidence: true, createdAt: true, updatedAt: true },
-      }),
-      db.graphNode.count({ where }),
-    ]);
-    return NextResponse.json({ items, total, hasMore: offset + items.length < total });
+    const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(10000, Math.floor(offsetValue))) : 0;
+    const includeLowQuality = searchParams.get("includeLowQuality") === "true";
+    const candidates = await db.graphNode.findMany({
+      where: { confidence: "HYPOTHESIS" },
+      orderBy: { updatedAt: "desc" },
+      take: 500,
+      select: { id: true, type: true, label: true, description: true, source: true, confidence: true, createdAt: true, updatedAt: true },
+    });
+
+    const enriched = candidates.map(item => {
+      const evidence = readEvidence(item.description);
+      const isArchiveDerived = Boolean(item.source?.startsWith("chatgpt-archive:"));
+      const confidence = readConfidence(item.description);
+      const quality = scoreMemoryCandidate({
+        category: categoryForType(item.type),
+        statement: item.label,
+        evidence,
+        confidence,
+      });
+      return {
+        ...item,
+        evidence,
+        isArchiveDerived,
+        qualityScore: isArchiveDerived ? quality.score : 100,
+        qualityReasons: isArchiveDerived ? quality.reasons : [],
+        qualityBand: !isArchiveDerived ? "review" : quality.score >= 78 ? "strong" : quality.score >= 62 ? "moderate" : "weak",
+      };
+    });
+
+    const visible = includeLowQuality ? enriched : enriched.filter(item => !item.isArchiveDerived || item.qualityScore >= 62);
+    const items = visible.slice(offset, offset + PAGE_SIZE);
+    const hiddenLowQuality = enriched.filter(item => item.isArchiveDerived && item.qualityScore < 62).length;
+    return NextResponse.json({
+      items,
+      total: visible.length,
+      hiddenLowQuality,
+      hasMore: offset + items.length < visible.length,
+      includeLowQuality,
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Memory review load failed:", error);
     return NextResponse.json({ error: "La revisione della memoria non è al momento disponibile." }, { status: 500 });
