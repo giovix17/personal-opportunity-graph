@@ -125,3 +125,12 @@ test("AI provider configuration exposes only provider names and free-only policy
   assert.match(provider, /freeOnly: true/);
   assert.doesNotMatch(provider, /process\.env\.(?:GEMINI_API_KEY|GROQ_API_KEY|OPENROUTER_API_KEY)\s*[,}]/);
 });
+
+
+test("Next.js sends baseline browser security headers", () => {
+  const configPath = path.resolve(__dirname, "../next.config.js");
+  const config = fs.readFileSync(configPath, "utf8");
+  for (const header of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security"]) {
+    assert.ok(config.includes(header), `Missing security header: ${header}`);
+  }
+});
