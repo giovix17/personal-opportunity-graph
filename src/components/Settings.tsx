@@ -71,7 +71,7 @@ export function Settings() {
           <div>
             <p className="font-medium text-sm">Selezione automatica del provider</p>
             <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-              Gemini è il provider principale. In caso di errore il sistema prova Groq, Cloudflare Workers AI e OpenRouter. Cloudflare viene attivato solo se configuri CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_API_TOKEN nelle variabili server. Sono ammessi solo modelli del piano gratuito; nessun fallback a pagamento.
+              Gemini è il provider principale. In caso di errore il sistema prova Groq, Cloudflare Workers AI e OpenRouter. Cloudflare viene attivato solo se configuri CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN e CLOUDFLARE_FREE_PLAN_CONFIRMED=true nelle variabili server, dopo aver verificato di usare Workers Free. Sono ammessi solo modelli previsti dal piano gratuito; nessun fallback a pagamento.
             </p>
           </div>
         </div>
