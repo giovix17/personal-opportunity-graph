@@ -176,7 +176,10 @@ export async function POST() {
           }
         }
       }
-      await db.note.update({ where: { id: source.id }, data: { tags: source.tags + " #chatgpt-analyzed" } });
+      await db.note.update({
+        where: { id: source.id },
+        data: { tags: source.tags + " #chatgpt-analyzed" + (!userTranscripts[index].trim() ? " #chatgpt-no-user-text" : "") },
+      });
     }
     const pending = await db.note.count({ where: pendingWhere });
     return NextResponse.json({
