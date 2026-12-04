@@ -77,3 +77,21 @@ test("a study definition is not enough to prove a personal skill", () => {
   assert.equal(result.eligible, false);
   assert.ok(result.reasons.length > 0);
 });
+
+test("archive analyzer keeps knowledge notes out of the personal graph", () => {
+  const routePath = path.resolve(__dirname, "../src/app/api/import/chatgpt/analyze/route.ts");
+  const route = fs.readFileSync(routePath, "utf8");
+  assert.match(route, /evidenceIsGrounded\(userTranscripts\[index\]/);
+  assert.match(route, /for \(const item of personalInsights\)/);
+  assert.match(route, /#chatgpt-knowledge/);
+  assert.doesNotMatch(route, /knowledge:\s*"KNOWLEDGE"/);
+  assert.match(route, /open_loop\|knowledge/);
+});
+
+test("role markers are recognized even when messages are separated by one newline", () => {
+  const transcript = "[USER] Ho iniziato un progetto personale.\n[ASSISTANT] Risposta dell'assistente.\n[USER] Voglio continuare il progetto.";
+  const userText = extractUserMessages(transcript);
+  assert.match(userText, /Ho iniziato un progetto personale/);
+  assert.match(userText, /Voglio continuare il progetto/);
+  assert.doesNotMatch(userText, /Risposta dell'assistente/);
+});
