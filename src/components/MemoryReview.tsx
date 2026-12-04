@@ -11,6 +11,11 @@ type MemoryItem = {
   description: string | null;
   source: string | null;
   createdAt: string;
+  evidence?: string;
+  isArchiveDerived?: boolean;
+  qualityScore?: number;
+  qualityBand?: "strong" | "moderate" | "weak" | "review";
+  qualityReasons?: string[];
 };
 
 const typeLabels: Record<string, string> = {
@@ -26,10 +31,12 @@ export function MemoryReview() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [hiddenLowQuality, setHiddenLowQuality] = useState(0);
+  const [includeLowQuality, setIncludeLowQuality] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch("/api/memory?offset=0", { cache: "no-store" });
+      const response = await fetch(`/api/memory?offset=0&includeLowQuality=${includeLowQuality}`, { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Memoria non disponibile.");
       setItems(data.items || []);
@@ -38,13 +45,13 @@ export function MemoryReview() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Errore nel caricamento della memoria.");
     } finally { setLoading(false); }
-  }, []);
+  }, [includeLowQuality]);
 
   const loadMore = async () => {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
     try {
-      const response = await fetch(`/api/memory?offset=${items.length}`, { cache: "no-store" });
+      const response = await fetch(`/api/memory?offset=${items.length}&includeLowQuality=${includeLowQuality}`, { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Altre informazioni non disponibili.");
       setItems(current => [...current, ...(data.items || [])]);
@@ -93,7 +100,7 @@ export function MemoryReview() {
         <button onClick={() => { setLoading(true); void load(); }} aria-label="Aggiorna memoria" className="memory-review-refresh"><RefreshCw size={15}/></button>
       </div>
 
-      {loading ? (
+      {hiddenLowQuality > 0 && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl p-3" style={{ background: "var(--surface-soft)" }}>\n        <p className="text-xs" style={{ color: "var(--text-muted)" }}>{hiddenLowQuality} elementi importati sono stati nascosti perché troppo generici o poco supportati.</p>\n        <button onClick={() => { setItems([]); setLoading(true); setIncludeLowQuality(value => !value); }} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>{includeLowQuality ? "Nascondi elementi deboli" : "Mostra anche gli elementi deboli"}</button>\n      </div>}\n\n      {loading ? (
         <div className="mt-4 flex items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}><Clock3 size={14}/> Caricamento delle informazioni da verificare…</div>
       ) : items.length ? (
         <div className="mt-4 space-y-3">
@@ -104,10 +111,10 @@ export function MemoryReview() {
               <article key={item.id} className="memory-review-item">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="memory-review-type">{typeLabels[item.type] || item.type}</span>
-                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{sourceLabel}</span>
+                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{sourceLabel}</span>\n                  {item.isArchiveDerived && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: item.qualityBand === "strong" ? "rgba(16,185,129,.12)" : item.qualityBand === "moderate" ? "rgba(245,158,11,.12)" : "rgba(239,68,68,.12)", color: item.qualityBand === "strong" ? "#10b981" : item.qualityBand === "moderate" ? "#d97706" : "#ef4444" }}>Qualità {item.qualityScore}/100</span>}
                 </div>
                 <p className="mt-2 text-sm font-medium leading-relaxed">{item.label}</p>
-                {evidence && <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>{evidence}</p>}
+                {evidence && <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>{evidence}</p>}\n                {item.qualityReasons && item.qualityReasons.length > 0 && <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>Da valutare: {item.qualityReasons.join("; ")}.</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button disabled={busyId === item.id} onClick={() => decide(item, "confirm")} className="memory-review-confirm"><Check size={13}/> Conferma come informazione personale</button>
                   <button disabled={busyId === item.id} onClick={() => decide(item, "reject")} className="memory-review-reject"><X size={13}/> Escludi dal profilo</button>
