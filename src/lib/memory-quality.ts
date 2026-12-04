@@ -1,3 +1,22 @@
+const CATEGORY_EVIDENCE_PATTERNS: Record<string, RegExp> = {
+  project: /\b(sto sviluppando|sto costruendo|sto realizzando|ho avviato|ho creato|progetto personale|progetto di lavoro|lavoro a|lavorando a)\b/i,
+  decision: /\b(ho deciso|decido di|la mia decisione|scelgo|ho scelto|intendo adottare|da ora in poi)\b/i,
+  open_loop: /\b(devo ancora|mi resta da|non ho ancora|in sospeso|da completare|sto cercando di risolvere|problema da risolvere)\b/i,
+  preference: /\b(preferisco|mi piace|non mi piace|evito|prediligo|non sopporto|preferenza)\b/i,
+};
+
+export function appendUniqueTags(existing: string, ...tags: string[]) {
+  const values = existing.split(/\s+/).filter(Boolean);
+  const seen = new Set(values);
+  for (const tag of tags.flatMap(value => value.split(/\s+/)).filter(Boolean)) {
+    if (!seen.has(tag)) {
+      values.push(tag);
+      seen.add(tag);
+    }
+  }
+  return values.join(" ");
+}
+
 export type MemoryCandidate = {
   category: string;
   statement: string;
@@ -59,6 +78,12 @@ export function scoreMemoryCandidate(candidate: MemoryCandidate) {
   if (/^(interessato a|interesse per|conosce|studia|ha studiato|utilizza|usa)\b/i.test(statement)) {
     score -= 15;
     reasons.push("l'esposizione a un argomento non dimostra un interesse o una competenza");
+  }
+
+  const categoryEvidence = CATEGORY_EVIDENCE_PATTERNS[candidate.category];
+  if (categoryEvidence && !categoryEvidence.test(statement + " " + evidence)) {
+    score -= 24;
+    reasons.push("manca un'evidenza specifica per questa categoria personale");
   }
 
   if (candidate.category === "skill" && !/\b(applic|realizz|svilupp|costru|gestit|lavorat|esperienz|progetto|pratic|risultat|utilizzat)\w*/i.test(statement + " " + evidence)) {
