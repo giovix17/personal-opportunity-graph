@@ -35,3 +35,17 @@ test("backup manifest includes record counts for every exported collection", () 
   const integrity = createBackupIntegrity({ nodes: [{ id: "1" }, { id: "2" }], decisions: [], scalar: "v" });
   assert.deepEqual(integrity.recordCounts, { nodes: 2, decisions: 0, scalar: null });
 });
+
+
+test("backup integrity survives JSON serialization of dates and toJSON values", () => {
+  const data = {
+    createdAt: new Date("2026-12-04T10:00:00.000Z"),
+    decimalLike: { toJSON: () => "12.50" },
+    omitted: undefined,
+    nested: [{ when: new Date("2026-01-01T00:00:00.000Z") }],
+  };
+  const integrity = createBackupIntegrity(data);
+  const downloaded = JSON.parse(JSON.stringify(data));
+  assert.equal(verifyBackupIntegrity(downloaded, integrity), true);
+  assert.equal(verifyBackupIntegrity({ ...downloaded, decimalLike: "12.51" }, integrity), false);
+});

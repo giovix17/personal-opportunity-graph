@@ -17,7 +17,12 @@ function canonicalize(value: unknown): unknown {
 }
 
 export function canonicalBackupPayload(data: BackupData): string {
-  return JSON.stringify(canonicalize(data));
+  // Hash the same JSON-safe representation that the downloaded backup contains.
+  // This normalizes Date, Prisma Decimal-like toJSON values and omitted undefined fields.
+  const serialized = JSON.stringify(data);
+  if (typeof serialized !== "string") throw new Error("Backup payload is not JSON serializable.");
+  const jsonSafe = JSON.parse(serialized) as unknown;
+  return JSON.stringify(canonicalize(jsonSafe));
 }
 
 export function createBackupIntegrity(data: BackupData) {
