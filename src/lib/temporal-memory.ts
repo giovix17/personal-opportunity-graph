@@ -22,11 +22,13 @@ export function readTemporalMemory(description: string | null): TemporalMemoryMe
   }
 }
 
-export function writeTemporalMemory(description: string | null, update: Partial<TemporalMemoryMeta>) {
+export function writeTemporalMemory(description: string | null, update: Partial<TemporalMemoryMeta>, maxLength = 2000) {
   const previous = readTemporalMemory(description);
   const next = { ...previous, ...update };
   const clean = (description || "").split("\n").filter(line => !line.startsWith(MARKER)).join("\n").trim();
-  return [clean, MARKER + JSON.stringify(next)].filter(Boolean).join("\n");
+  const marker = MARKER + JSON.stringify(next);
+  const availableText = Math.max(0, maxLength - marker.length - 1);
+  return clean ? [clean.slice(0, availableText), marker].filter(Boolean).join("\n") : marker.slice(0, maxLength);
 }
 
 export function getMemoryFreshness(createdAt: Date, meta: TemporalMemoryMeta, now = new Date()) {
