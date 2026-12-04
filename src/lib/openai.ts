@@ -6,7 +6,7 @@ const geminiKey = process.env.GEMINI_API_KEY;
 const groqKey = process.env.GROQ_API_KEY;
 const openRouterKey = process.env.OPENROUTER_API_KEY;
 const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-const cloudflareApiToken = process.env.CLOUDFLARE_API_TOKEN;\nconst cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;\nconst cloudflareApiToken = process.env.CLOUDFLARE_API_TOKEN;
+const cloudflareApiToken = process.env.CLOUDFLARE_API_TOKEN;
 
 // Deliberately no OpenAI API client: ChatGPT subscriptions are not API credits,
 // and this application must never incur token charges.
@@ -28,7 +28,7 @@ const groqClient = groqKey
     })
   : null;
 
-const cloudflareClient = cloudflareAccountId && cloudflareApiToken\n  ? new OpenAI({ apiKey: cloudflareApiToken, baseURL: `https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/v1`, timeout: 25000, maxRetries: 0 })\n  : null;\n\nconst cloudflareClient = cloudflareAccountId && cloudflareApiToken
+const cloudflareClient = cloudflareAccountId && cloudflareApiToken
   ? new OpenAI({
       apiKey: cloudflareApiToken,
       baseURL: `https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/v1`,
@@ -52,24 +52,22 @@ const openRouterClient = openRouterKey
 
 type Provider = { name: string; client: OpenAI; models: string[] };
 
-// Only models with a documented free API tier / free-model router are allowlisted.
-// Do not add a model here unless its API price is explicitly $0 for this route.
+// Free-tier model allowlist. Cloudflare models listed here are documented as
+// available on Workers Free; paid-only models must never enter this list.
 const FREE_MODELS = {
   gemini: ["gemini-3.8-flash", "gemini-3.1-flash-lite"],
   groq: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
-  cloudflare: ["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"],\n  cloudflare: ["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"],
+  cloudflare: ["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"],
   openrouter: ["openrouter/free"],
 } as const;
 
-// Cooldowns are an optimization, not a correctness requirement. Provider errors
-// still fall through immediately to the next provider/model.
 const providerCooldowns = new Map<string, number>();
 
 function getProviders(): Provider[] {
   const providers: Provider[] = [];
   if (geminiClient) providers.push({ name: "Gemini Free", client: geminiClient, models: [...FREE_MODELS.gemini] });
   if (groqClient) providers.push({ name: "Groq Free", client: groqClient, models: [...FREE_MODELS.groq] });
-  if (cloudflareClient) providers.push({ name: "Cloudflare Workers AI Free", client: cloudflareClient, models: [...FREE_MODELS.cloudflare] });\n  if (cloudflareClient) providers.push({ name: "Cloudflare Workers AI Free", client: cloudflareClient, models: [...FREE_MODELS.cloudflare] });
+  if (cloudflareClient) providers.push({ name: "Cloudflare Workers AI Free", client: cloudflareClient, models: [...FREE_MODELS.cloudflare] });
   if (openRouterClient) providers.push({ name: "OpenRouter Free", client: openRouterClient, models: [...FREE_MODELS.openrouter] });
   return providers;
 }
@@ -102,12 +100,11 @@ function requestIntent(params: ChatParams): "structured" | "reasoning" | "conver
 }
 
 function orderProviders(providers: Provider[], intent: ReturnType<typeof requestIntent>) {
-  // Gemini is the default quality-first provider for every task. Groq is the
-  // first fallback; OpenRouter routes only to its free-model pool.
   const rank: Record<string, number> = {
     "Gemini Free": 0,
     "Groq Free": 1,
-    "Cloudflare Workers AI Free": 2,\n    "OpenRouter Free": 3,
+    "Cloudflare Workers AI Free": 2,
+    "OpenRouter Free": 3,
   };
   return [...providers].sort((a, b) => (rank[a.name] ?? 9) - (rank[b.name] ?? 9));
 }
@@ -115,7 +112,7 @@ function orderProviders(providers: Provider[], intent: ReturnType<typeof request
 async function createCompletion(params: ChatParams): Promise<any> {
   const providers = orderProviders(getProviders(), requestIntent(params));
   if (!providers.length) {
-    throw new Error("Nessun provider AI gratuito configurato. Configura GEMINI_API_KEY, GROQ_API_KEY o OPENROUTER_API_KEY. I provider a pagamento sono disabilitati.");
+    throw new Error("Nessun provider AI gratuito configurato. Configura GEMINI_API_KEY, GROQ_API_KEY, CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN o OPENROUTER_API_KEY. I provider a pagamento sono disabilitati.");
   }
 
   let lastError: unknown;
@@ -142,7 +139,7 @@ async function createCompletion(params: ChatParams): Promise<any> {
   throw lastError instanceof Error ? lastError : new Error("Tutti i provider AI gratuiti configurati non sono disponibili.");
 }
 
-/** Minimal live probes. Never returns keys or raw provider payloads. */
+/** Test every configured model, not just the first model of each provider. */
 export async function runAIProviderDiagnostics() {
   const providers = getProviders();
   const results: Array<{ provider: string; model: string; status: "ok" | "error"; httpStatus?: string; message: string }> = [];

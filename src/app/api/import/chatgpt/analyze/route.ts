@@ -43,7 +43,8 @@ export async function POST() {
   try {
     const sources = await db.note.findMany({ where: pendingWhere, orderBy: { createdAt: "asc" }, take: 3 });
     if (!sources.length) return NextResponse.json({ processed: 0, extracted: 0, profileAdded: 0, opportunitiesAdded: 0, pending: 0, done: true });
-    const userTranscripts = sources.map(source => extractUserMessages(source.content));\n    const sourcePayload = sources.map((source, index) => ({ source_index: index, title: source.title, transcript: userTranscripts[index].slice(0, 12000) }));
+    const userTranscripts = sources.map(source => extractUserMessages(source.content));
+    const sourcePayload = sources.map((source, index) => ({ source_index: index, title: source.title, transcript: userTranscripts[index].slice(0, 12000) }));
     const completion = await openai.chat.completions.create({
       model: "automatic", response_format: { type: "json_object" },
       messages: [
