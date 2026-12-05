@@ -14,6 +14,7 @@ CREATE TABLE "MemoryFact" (
   "lastVerifiedAt" TIMESTAMP(3),
   "sourceType" TEXT NOT NULL DEFAULT 'UNKNOWN',
   "sourceId" TEXT,
+  "sourceTitle" TEXT,
   "sourceAuthor" TEXT,
   "sourceMessageIndex" INTEGER,
   "evidenceExcerpt" TEXT,
