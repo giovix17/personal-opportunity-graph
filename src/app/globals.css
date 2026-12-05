@@ -881,3 +881,11 @@ button:disabled { opacity:.55; }
 aside[aria-label="Navigazione principale"] { width:228px!important;flex:0 0 228px; }
 @media(max-width:900px) { aside[aria-label="Navigazione principale"] { width:218px!important;flex-basis:218px; } }
 @media(max-width:760px) { aside[aria-label="Navigazione principale"] { width:min(286px,88vw)!important;flex-basis:auto; } }
+
+
+/* Keep legacy navigation selectors from inflating the compact menu rows. */
+aside[aria-label="Navigazione principale"] .sidebar-overview { min-height:38px;padding:0 10px; }
+aside[aria-label="Navigazione principale"] .sidebar-group-trigger { min-height:36px;padding:0 10px; }
+aside[aria-label="Navigazione principale"] .sidebar-item { min-height:32px;padding:0 9px; }
+aside[aria-label="Navigazione principale"] .sidebar-utility { min-height:34px;padding:0 9px; }
+.topbar-search { cursor:pointer; }
