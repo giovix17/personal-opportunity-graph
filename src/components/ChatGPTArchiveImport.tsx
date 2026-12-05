@@ -91,6 +91,8 @@ async function sha256(value: string) {
 
 type DatabaseDiagnostic = {
   checkedAt: string;
+  deploymentContext: string;
+  target: { host: string; database: string; fingerprint: string } | null;
   counts: Record<string, number>;
   archive: Record<string, number> | null;
   graph: Record<string, number> | null;
@@ -446,6 +448,7 @@ export function ChatGPTArchiveImport() {
           <strong>Diagnostica completata · sola lettura</strong>
           <span style={{ color: "var(--text-muted)" }}>{new Date(databaseDiagnostic.checkedAt).toLocaleString("it-IT")}</span>
         </div>
+        <p style={{ color: "var(--text-muted)" }}>Ambiente: {databaseDiagnostic.deploymentContext} · Database: {databaseDiagnostic.target ? databaseDiagnostic.target.host + " / " + databaseDiagnostic.target.database + " · ID " + databaseDiagnostic.target.fingerprint : "destinazione non identificabile"}</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {[
             ["Note", databaseDiagnostic.counts.Note],
