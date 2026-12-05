@@ -77,11 +77,17 @@ jobs:
           set -euo pipefail
           diff="$(npx prisma migrate diff --from-url "$DATABASE_URL_READONLY" --to-schema-datamodel prisma/schema.prisma --script)"
           printf '%s\n' "$diff"
-          if printf '%s' "$diff" | grep -Eiq 'DROP TABLE|DROP COLUMN|DROP INDEX|ALTER TABLE .* DROP|ALTER COLUMN .* TYPE'; then
-            echo "::error::Unexpected destructive schema diff. No migration was executed."
+          if printf '%s' "$diff" | grep -Eiq 'DROP|ALTER COLUMN|ALTER TYPE|RENAME|TRUNCATE|DELETE FROM|UPDATE '; then
+            echo "::error::Unexpected destructive or mutating schema diff. No migration was executed."
             exit 1
           fi
-          echo "Preflight contains additive changes only."
+          unexpected="$(printf '%s\n' "$diff" | grep -E '^[[:space:]]*(CREATE EXTENSION|CREATE TABLE|CREATE (UNIQUE )?INDEX|ALTER TABLE)' | grep -Ev 'CREATE EXTENSION IF NOT EXISTS "pg_trgm"|CREATE TABLE "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation|DecisionRecord)"|CREATE (UNIQUE )?INDEX "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation|DecisionRecord)_|ALTER TABLE "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation)" ADD CONSTRAINT' || true)"
+          if [ -n "$unexpected" ]; then
+            printf '%s\n' "$unexpected"
+            echo "::error::Schema diff contains statements outside the reviewed additive allowlist."
+            exit 1
+          fi
+          echo "Preflight contains only the reviewed additive temporal and decision schema."
       - name: Record the already-existing schema as the baseline
         run: npx prisma migrate resolve --applied 20261204123000_postgresql_baseline
       - name: Record baseline if missing
