@@ -218,9 +218,9 @@ export function ChatGPTArchiveImport() {
         }
         if (processedThisRound === 0) break;
       }
-      if (stopAutomatic.current) setStatus("Estrazione sospesa. Riprenderà alla prossima apertura.");
+      if (stopAutomatic.current) setStatus("Estrazione sospesa. Puoi riprenderla con il pulsante Avvia / riprendi.");
       else if (indexingPaused) setStatus("Estrazione eseguita; " + latestPending.toLocaleString("it-IT") + " parti restano da analizzare. " + indexingMessage + " Le due attività sono indipendenti.");
-      else setStatus("Elaborazione del lotto terminata. Se restano elementi, riprenderà alla prossima apertura.");
+      else setStatus("Lotto terminato. Se restano parti, premi Avvia / riprendi per continuare.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Errore durante l’elaborazione automatica.";
       setStatus(message + " Il lavoro già salvato è conservato e potrà riprendere.");
