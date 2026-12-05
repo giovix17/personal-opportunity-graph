@@ -23,7 +23,7 @@ description: Use when preparing, verifying, troubleshooting, or documenting rele
 9. If Netlify also auto-deploys from `main`, treat it as a separate deployment and verify its state independently.
 
 ## Guardrails
-- Documentation/skill installation does not justify a production deployment.
+- Do not manually trigger a production deployment solely for documentation/skill installation; account for the repository's existing Git-based auto-deploy behavior when merging.
 - Do not change Netlify/Vercel settings, environment variables, domains, secrets or quotas during a code-only task.
 - Never remove or disconnect Netlify as part of switching the primary workflow to Vercel.
 - Never claim Netlify production is updated when only a Vercel deployment was verified.
