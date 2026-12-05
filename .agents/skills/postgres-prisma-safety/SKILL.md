@@ -26,6 +26,9 @@ References: https://github.com/microsoft/postgres-skills and https://github.com/
 - Never apply a baseline migration intended for an empty database to an existing Neon database.
 - Do not assume `_prisma_migrations` exists or is authoritative.
 - Before any production migration: read-only schema inventory, migration-history reconciliation, backup/restore verification, additive migration plan, maintenance/lock assessment and explicit user approval are mandatory.
+- Prefer the repository's `migrate-production.yml` workflow in its default `audit_only=true` mode for a read-only preflight. It must use the dedicated read-only role and must not run baseline resolution or migration deployment.
+- The migration mode must remain blocked unless backup/PITR is manually attested and the user explicitly confirms both baseline recording and additive DDL. Verify the migration URL and read-only URL identify the same direct Neon database; never print either URL.
+- Never treat the workflow's backup boolean as proof that a backup was created or restored; it is a manual attestation only.
 - Do not connect a broad-privilege MCP/database tool just to install guidance.
 
 ## Query and vector discipline
