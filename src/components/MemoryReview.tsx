@@ -104,7 +104,7 @@ export function MemoryReview() {
               <span className="memory-review-count">{total}</span>
             </div>
             <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
-              Qui dovrebbero comparire solo ipotesi sul tuo profilo personale: interessi, capacità, obiettivi e progetti. Appunti, lezioni e nozioni universitarie non sono tratti personali e vengono esclusi.
+              Qui compaiono solo nodi personali legacy da verificare. I fatti con fonte, validità e cronologia si gestiscono nel pannello Memoria temporale; appunti e nozioni universitarie non sono tratti personali.
             </p>
           </div>
         </div>
