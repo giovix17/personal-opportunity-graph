@@ -55,7 +55,7 @@ export default function Login() {
             id="workspace-password"
             type="password"
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => { setPassword(event.target.value); if (error) setError(""); }}
             placeholder="Inserisci la tua chiave"
             autoComplete="current-password"
             autoFocus
