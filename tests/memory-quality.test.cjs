@@ -20,6 +20,7 @@ const {
   isPersonalMemoryCategory,
   isKnowledgeCategory,
   scoreMemoryCandidate,
+  appendUniqueTags,
 } = loaded.exports;
 
 test("archive extraction includes USER messages and excludes assistant answers", () => {
@@ -153,4 +154,30 @@ test("archive analyzer skips provider calls when no USER-authored text exists", 
   assert.match(route, /#chatgpt-no-user-text/);
   assert.match(route, /if \(sourcePayload\.length === 0\)/);
   assert.match(route, /skippedNoUserText/);
+});
+
+
+test("category-specific evidence prevents vague statements becoming projects or decisions", () => {
+  const project = scoreMemoryCandidate({
+    category: "project",
+    statement: "Mi interessa molto la tecnologia e l'intelligenza artificiale.",
+    evidence: "Mi interessa molto la tecnologia e l'intelligenza artificiale, sono argomenti che seguo.",
+    confidence: "high",
+  });
+  assert.equal(project.eligible, false);
+  assert.ok(project.reasons.some(reason => reason.includes("categoria personale")));
+  const decision = scoreMemoryCandidate({
+    category: "decision",
+    statement: "Preferisco utilizzare strumenti gratuiti per i miei progetti.",
+    evidence: "Preferisco utilizzare strumenti gratuiti per i miei progetti perché non voglio sostenere costi.",
+    confidence: "high",
+  });
+  assert.equal(decision.eligible, false);
+});
+
+test("archive tags are appended idempotently without duplicates", () => {
+  assert.equal(
+    appendUniqueTags("#chatgpt-archive #chatgpt-analyzed", "#chatgpt-analyzed", "#chatgpt-no-user-text"),
+    "#chatgpt-archive #chatgpt-analyzed #chatgpt-no-user-text",
+  );
 });
