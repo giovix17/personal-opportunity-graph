@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { getEmbedding } from "@/lib/embeddings";
-import { appendUniqueTags, evidenceIsGrounded, extractUserMessages, scoreMemoryCandidate } from "@/lib/memory-quality";
+import { appendUniqueTags, extractUserMessages, findGroundedUserEvidence, scoreMemoryCandidate } from "@/lib/memory-quality";
+import { ingestImportedMemoryFact } from "@/lib/memory-fact-ingestion";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -15,11 +16,11 @@ const graphTypes: Record<string, string> = {
   skill: "SKILL",
   goal: "GOAL",
   project: "PROJECT",
-  idea: "OPPORTUNITY",
-  preference: "KNOWLEDGE",
-  decision: "KNOWLEDGE",
-  open_loop: "PROBLEM",
-  profile: "KNOWLEDGE",
+  idea: "IDEA",
+  preference: "PREFERENCE",
+  decision: "DECISION",
+  open_loop: "OPEN_LOOP",
+  profile: "PROFILE",
 };
 
 function cleanLabel(value: string) {
@@ -77,20 +78,26 @@ export async function POST() {
     let extracted = 0;
     let profileAdded = 0;
     let opportunitiesAdded = 0;
+    let memoryFactsAdded = 0;
+    let duplicateSourcesLinked = 0;
 
     for (let index = 0; index < sources.length; index++) {
       const source = sources[index];
-      const insights = (byIndex.get(index) || []).filter((item: any) => {
-        if (typeof item.statement !== "string" || !item.statement.trim()) return false;
-        if (typeof item.evidence !== "string" || !evidenceIsGrounded(userTranscripts[index], item.evidence)) return false;
-        if (item.category === "knowledge") return true;
-        if (!["profile","interest","skill","goal","project","idea","preference","decision","open_loop"].includes(item.category)) return false;
-        return scoreMemoryCandidate({
+      const insights = (byIndex.get(index) || []).flatMap((item: any) => {
+        if (typeof item.statement !== "string" || !item.statement.trim()) return [];
+        if (typeof item.evidence !== "string") return [];
+        const grounded = findGroundedUserEvidence(source.content, item.evidence);
+        if (!grounded) return [];
+        const groundedItem = { ...item, evidence: grounded.evidenceExcerpt, sourceMessageIndex: grounded.sourceMessageIndex };
+        if (item.category === "knowledge") return [groundedItem];
+        if (!["profile","interest","skill","goal","project","idea","preference","decision","open_loop"].includes(item.category)) return [];
+        const quality = scoreMemoryCandidate({
           category: item.category,
           statement: item.statement,
-          evidence: item.evidence,
+          evidence: grounded.evidenceExcerpt,
           confidence: item.confidence,
-        }).eligible;
+        });
+        return quality.eligible ? [groundedItem] : [];
       }).slice(0, 4);
       const personalInsights = insights.filter((item: any) => item.category !== "knowledge");
       const knowledgeInsights = insights.filter((item: any) => item.category === "knowledge");
@@ -146,6 +153,35 @@ export async function POST() {
             profileAdded++;
           }
 
+          // Temporal facts remain PROPOSED until the user confirms them. Their exact USER excerpt and message position are retained.
+          const propertyKey = typeof item.property_key === "string" && /^[a-zA-Z0-9._-]{2,160}$/.test(item.property_key)
+            ? item.property_key.toLowerCase()
+            : null;
+          const factValue = typeof item.value === "string" ? item.value.trim().slice(0, 2000) : "";
+          if (propertyKey && factValue) {
+            const contextKey = typeof item.context === "string" && item.context.trim()
+              ? item.context.trim().slice(0, 160)
+              : null;
+            const confidenceScore = item.confidence === "high" ? 0.85 : item.confidence === "medium" ? 0.65 : 0.4;
+            try {
+              const ingested = await ingestImportedMemoryFact({
+                propertyKey,
+                value: factValue,
+                sourceId: source.id,
+                contextKey,
+                confidence: confidenceScore,
+                evidenceExcerpt: evidence,
+                sourceMessageIndex: Number.isInteger(item.sourceMessageIndex) ? item.sourceMessageIndex : 0,
+                graphNodeId: node.id,
+              });
+              if (ingested.created) memoryFactsAdded++;
+              else if (!ingested.duplicateSource) duplicateSourcesLinked++;
+            } catch (error) {
+              // Keep archive extraction and graph evidence available if the additive temporal migration is not active yet.
+              console.warn("Temporal memory ingestion deferred:", error instanceof Error ? error.message : "unknown error");
+            }
+          }
+
           // Only explicit idea entries become draft opportunities; ordinary interests or problems are not promoted automatically.
           if (item.category === "idea" && ["high", "medium"].includes(item.confidence)) {
             const opportunityName = cleanLabel(item.statement);
@@ -184,7 +220,7 @@ export async function POST() {
     }
     const pending = await db.note.count({ where: pendingWhere });
     return NextResponse.json({
-      processed: sources.length, extracted, profileAdded, opportunitiesAdded,
+      processed: sources.length, extracted, profileAdded, memoryFactsAdded, duplicateSourcesLinked, opportunitiesAdded,
       skippedNoUserText: userTranscripts.filter(text => !text.trim()).length,
       pending, done: pending === 0,
     });
