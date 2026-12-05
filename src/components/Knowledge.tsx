@@ -61,7 +61,9 @@ export function Knowledge() {
       scopeRef.current = "personal";
       setScope("personal");
       searchRequestRef.current += 1;
+      loadMoreRequestRef.current += 1;
       setSearching(false);
+      setLoadingMore(false);
       await load("personal");
       toast.success("Nota salvata. Tag ed eventuale indice semantico sono stati aggiornati.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante il salvataggio."); }
@@ -74,6 +76,9 @@ export function Knowledge() {
     if (query.length < 2) return toast.error("Inserisci almeno 2 caratteri per cercare.");
     const requestedScope = scope;
     const requestId = ++searchRequestRef.current;
+    listRequestRef.current += 1;
+    loadMoreRequestRef.current += 1;
+    setLoadingMore(false);
     setSearching(true);
     try {
       const r = await fetch("/api/notes/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, scope: requestedScope }) });
