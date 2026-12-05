@@ -24,7 +24,7 @@ function readConfidence(description: string | null) {
 function categoryForType(type: string) {
   const map: Record<string, string> = {
     INTEREST: "interest", SKILL: "skill", GOAL: "goal", PROJECT: "project",
-    OPPORTUNITY: "idea", PROBLEM: "open_loop", CURIOSITY: "interest", KNOWLEDGE: "profile",
+    OPPORTUNITY: "opportunity", PROBLEM: "open_loop", CURIOSITY: "interest", KNOWLEDGE: "knowledge", IDEA: "idea",
   };
   return map[type] || "profile";
 }
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(10000, Math.floor(offsetValue))) : 0;
     const includeLowQuality = searchParams.get("includeLowQuality") === "true";
     const candidates = await db.graphNode.findMany({
-      where: { confidence: { in: ["HYPOTHESIS", "DECLARED"] } },
+      where: { confidence: { in: ["HYPOTHESIS", "DECLARED"] }, type: { notIn: ["KNOWLEDGE", "OPPORTUNITY"] } },
       orderBy: { updatedAt: "desc" },
       take: 500,
       select: { id: true, type: true, label: true, description: true, source: true, confidence: true, createdAt: true, updatedAt: true },
