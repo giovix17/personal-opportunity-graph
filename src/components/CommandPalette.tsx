@@ -28,6 +28,8 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
   const [searchError, setSearchError] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const commands = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("it-IT");
@@ -35,10 +37,45 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
   }, [query]);
 
   useEffect(() => {
-    if (!isOpen) { setQuery(""); setResults([]); setActiveIndex(0); return; }
+    if (!isOpen) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (previousFocusRef.current?.isConnected) previousFocusRef.current.focus();
+      previousFocusRef.current = null;
+    };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleDialogKeys = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        "button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex='-1'])"
+      );
+      if (!focusable?.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleDialogKeys);
+    return () => document.removeEventListener("keydown", handleDialogKeys);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     const normalized = query.trim();
@@ -86,7 +123,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
 
   return (
     <div className="fixed inset-0 z-[120] bg-black/65 backdrop-blur-md flex items-start justify-center p-4 pt-[12vh]" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="command-palette-title" className="w-full max-w-2xl overflow-hidden rounded-2xl border shadow-2xl animate-enter" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="command-palette-title" className="w-full max-w-2xl overflow-hidden rounded-2xl border shadow-2xl animate-enter" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
         <h2 id="command-palette-title" className="sr-only">Cerca e naviga</h2>
         <div className="flex items-center gap-3 px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
           <Search size={19} style={{ color: "var(--accent)" }}/>
