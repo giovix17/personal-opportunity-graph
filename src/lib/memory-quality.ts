@@ -45,7 +45,7 @@ export type GroundedUserEvidence = { sourceMessageIndex: number; sourceAuthor: "
 
 /** Preserve each USER message boundary and its zero-based position within the source transcript. */
 export function extractUserMessageEntries(transcript: string): UserMessageEntry[] {
-  const marker = /(?:^|\\n)\\[([A-Z][A-Z0-9_.-]*)\\]\\s*/g;
+  const marker = /(?:^|\n)\[([A-Z][A-Z0-9_.-]*)\]\s*/g;
   const matches = [...transcript.matchAll(marker)];
   const userMessages: UserMessageEntry[] = [];
   for (let index = 0; index < matches.length; index++) {
@@ -70,7 +70,7 @@ function normalizeWithOffsets(value: string) {
     const expanded = character.normalize("NFKC").toLocaleLowerCase("it").replace(/[’‘]/g, "'");
     for (let unitIndex = 0; unitIndex < expanded.length; unitIndex++) {
       const unit = expanded[unitIndex];
-      if (/\\s/.test(unit)) {
+      if (/\s/.test(unit)) {
         if (!normalized || normalized.endsWith(" ")) continue;
         normalized += " ";
         offsets.push({ start: index, end });
@@ -192,5 +192,5 @@ export function isKnowledgeCategory(category: unknown): category is "knowledge" 
 
 /** Extract explicitly labelled USER messages; ambiguous fragments are excluded. */
 export function extractUserMessages(transcript: string) {
-  return extractUserMessageEntries(transcript).map(message => message.content).join("\\n\\n");
+  return extractUserMessageEntries(transcript).map(message => message.content).join("\n\n");
 }
