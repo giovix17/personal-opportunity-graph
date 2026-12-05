@@ -16,7 +16,7 @@ export async function GET() {
       orderBy: { lastVerifiedAt:"asc" }, take:200,
       select: {
         id:true,subjectKey:true,propertyKey:true,value:true,contextKey:true,validFrom:true,validTo:true,
-        observedAt:true,confirmedAt:true,lastVerifiedAt:true,sourceType:true,sourceId:true,sourceAuthor:true,
+        observedAt:true,confirmedAt:true,lastVerifiedAt:true,sourceType:true,sourceId:true,sourceTitle:true,sourceAuthor:true,
         sourceMessageIndex:true,evidenceExcerpt:true,confidence:true,
       },
     });
