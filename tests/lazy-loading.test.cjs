@@ -108,3 +108,10 @@ test("Mission Control includes decision-aware execution intelligence", () => {
   assert.match(route, /decisionReviewsAvailable: true/);
   assert.match(mission, /<ExecutionIntelligence onNavigate=\{onNavigate\}\/>/);
 });
+
+test("Mission Control does not consume AI radar quota automatically on open", () => {
+  const mission = read("src/components/MissionControl.tsx");
+  assert.match(mission, /const generateRadar = async/);
+  assert.match(mission, /onClick=\{generateRadar\}/);
+  assert.doesNotMatch(mission, /fetch\("\/api\/radar", \{ cache: "no-store" \}\)\.then/);
+});
