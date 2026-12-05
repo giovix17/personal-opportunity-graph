@@ -51,16 +51,24 @@ jobs:
           npm ci
           npx prisma generate
           npx prisma validate
-      - name: Confirm baseline is not already registered
+      - name: Prepare migration history safely
         shell: bash
         run: |
           set -euo pipefail
           present="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public._prisma_migrations') IS NOT NULL")"
-          if [ "$present" = "t" ]; then
-            echo "::error::The Prisma migration history table already exists. Stop and inspect it; do not re-baseline."
-            exit 1
+          if [ "$present" != "t" ]; then
+            echo "No Prisma history exists; recording only the already-present schema baseline."
+            npx prisma migrate resolve --applied 20261204123000_postgresql_baseline
+          else
+            baseline="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name='20261204123000_postgresql_baseline' AND finished_at IS NOT NULL AND rolled_back_at IS NULL")"
+            unexpected="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name NOT IN ('20261204123000_postgresql_baseline','20261204130000_temporal_memory_v2','20261204140000_decision_intelligence')")"
+            failed="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL")"
+            if [ "$baseline" != "1" ] || [ "$unexpected" != "0" ] || [ "$failed" != "0" ]; then
+              echo "::error::Existing migration history is not in the expected safe state. Stop for manual review."
+              exit 1
+            fi
+            echo "The known baseline is already recorded; continuing idempotently."
           fi
-          echo "No Prisma migration history table is present."
       - name: Review proposed production schema diff (read-only)
         shell: bash
         run: |
