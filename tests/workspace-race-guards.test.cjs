@@ -117,10 +117,11 @@ test("archive UI audits before import and sends only incomplete conversations", 
 
 test("embedding provider failure does not block personal-memory extraction", () => {
   const source = read("src/components/ChatGPTArchiveImport.tsx");
-  const analysisPosition = source.indexOf('fetch("/api/import/chatgpt/analyze"');
-  const indexingPosition = source.indexOf('fetch("/api/import/chatgpt/index"');
+  const processing = source.slice(source.indexOf("const runAutomaticProcessing"), source.indexOf("const indexNextBatch"));
+  const analysisPosition = processing.indexOf('fetch("/api/import/chatgpt/analyze"');
+  const indexingPosition = processing.indexOf('fetch("/api/import/chatgpt/index"');
   assert.ok(analysisPosition >= 0 && indexingPosition > analysisPosition);
-  assert.match(source, /let indexingPaused = false/);
+  assert.match(processing, /let indexingPaused = false/);
   assert.match(source, /if \(!indexingPaused && !stopAutomatic\.current\)/);
   assert.match(source, /Le due attività sono indipendenti/);
 });
