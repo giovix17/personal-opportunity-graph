@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       backup_verified:
-        description: "I verified a current, restorable backup exists."
+        description: "I verified a current backup and its SHA-256 manifest; I understand a restore test has not been performed unless separately confirmed."
         required: true
         type: boolean
         default: false
@@ -88,8 +88,6 @@ jobs:
             exit 1
           fi
           echo "Preflight contains only the reviewed additive temporal and decision schema."
-      - name: Record the already-existing schema as the baseline
-        run: npx prisma migrate resolve --applied 20261204123000_postgresql_baseline
       - name: Record baseline if missing
         if: steps.history.outputs.baseline_missing == 'true'
         run: npx prisma migrate resolve --applied 20261204123000_postgresql_baseline
