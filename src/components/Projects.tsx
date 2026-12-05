@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Code, CheckCircle, Lightbulb, ListTodo, X, Link2, Network, FileText } from "lucide-react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { toast } from "sonner";
@@ -105,14 +105,14 @@ export function Projects() {
     }
   };
 
-  const closeProject = () => {
+  const closeProject = useCallback(() => {
     projectRequestRef.current += 1;
     planRequestRef.current += 1;
     activeProjectIdRef.current = null;
     setActiveProject(null);
     setTasks([]);
     setPlanBusy(false);
-  };
+  }, []);
 
   useEffect(() => {
     if (!activeProject) return;
@@ -125,7 +125,7 @@ export function Projects() {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [activeProject?.id]);
+  }, [activeProject?.id, closeProject]);
 
   const addTask = async () => {
     if (!newTask.trim() || !activeProject) return;
