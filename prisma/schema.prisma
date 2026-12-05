@@ -6,7 +6,7 @@ generator client {
 datasource db {
   provider   = "postgresql"
   url        = env("DATABASE_URL")
-  extensions = [vector]
+  extensions = [vector, pg_trgm]
 }
 
 model GraphNode {
@@ -23,6 +23,7 @@ model GraphNode {
   updatedAt   DateTime @updatedAt
   outgoing    GraphEdge[] @relation("SourceNode")
   incoming    GraphEdge[] @relation("TargetNode")
+  memoryFacts MemoryFact[]
 }
 
 model GraphEdge {
@@ -94,6 +95,84 @@ model Note {
   createdAt DateTime @default(now())
 }
 
+// Atomic personal facts: imported observations are not automatically valid or confirmed.
+model MemoryFact {
+  id              String   @id @default(cuid())
+  subjectKey      String
+  propertyKey     String
+  value           String
+  contextKey      String?
+  validFrom       DateTime?
+  validTo         DateTime?
+  observedAt      DateTime @default(now())
+  confirmedAt     DateTime?
+  lastVerifiedAt  DateTime?
+  sourceType      String   @default("UNKNOWN")
+  sourceId        String?
+  sourceTitle     String?
+  confidence      Float    @default(0.5)
+  status          String   @default("PROPOSED")
+  supersededById  String?
+  archivedAt      DateTime?
+  archivedReason  String?
+  graphNodeId     String?
+  sourceAuthor    String?
+  sourceMessageIndex Int?
+  evidenceExcerpt String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  graphNode       GraphNode? @relation(fields: [graphNodeId], references: [id], onDelete: SetNull)
+  supersededBy    MemoryFact? @relation("FactSupersession", fields: [supersededById], references: [id], onDelete: SetNull)
+  supersedes      MemoryFact[] @relation("FactSupersession")
+  events          MemoryEvent[]
+  contradictionsA Contradiction[] @relation("ContradictionFactA")
+  contradictionsB Contradiction[] @relation("ContradictionFactB")
+  relationsFrom   MemoryRelation[] @relation("MemoryRelationSource")
+  relationsTo     MemoryRelation[] @relation("MemoryRelationTarget")
+  @@index([subjectKey, propertyKey])
+  @@index([validTo, status])
+  @@index([lastVerifiedAt])
+  @@index([sourceType, sourceId])
+  @@index([sourceId, sourceMessageIndex])
+  @@index([graphNodeId])
+  @@index([supersededById])
+}
+
+model Contradiction {
+  id           String   @id @default(cuid())
+  subjectKey   String
+  propertyKey  String
+  contextKey   String?
+  factAId      String
+  factBId      String
+  status       String   @default("OPEN")
+  resolution   String?
+  resolvedAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  factA        MemoryFact @relation("ContradictionFactA", fields: [factAId], references: [id], onDelete: Restrict)
+  factB        MemoryFact @relation("ContradictionFactB", fields: [factBId], references: [id], onDelete: Restrict)
+  @@unique([factAId, factBId])
+  @@index([status, createdAt])
+  @@index([subjectKey, propertyKey, contextKey])
+}
+
+model MemoryEvent {
+  id          String   @id @default(cuid())
+  factId      String
+  eventType   String
+  actor       String   @default("SYSTEM")
+  sourceType  String?
+  sourceId    String?
+  occurredAt  DateTime @default(now())
+  previousState Json?
+  nextState   Json?
+  metadata    Json?
+  fact        MemoryFact @relation(fields: [factId], references: [id], onDelete: Restrict)
+  @@index([factId, occurredAt])
+  @@index([eventType, occurredAt])
+}
+
 model Message {
   id        String   @id @default(cuid())
   role      String
@@ -114,6 +193,7 @@ model Snapshot {
   opportunities Int
   createdAt     DateTime @default(now())
 }
+
 model ThesisSection {
   id        String   @id @default(cuid())
   title     String
@@ -122,4 +202,35 @@ model ThesisSection {
   status    String   @default("TODO")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model MemoryRelation {
+  id            String   @id @default(cuid())
+  sourceFactId  String
+  targetFactId  String
+  relationType  String   @default("VARIANT_OF")
+  createdAt     DateTime @default(now())
+  sourceFact    MemoryFact @relation("MemoryRelationSource", fields: [sourceFactId], references: [id], onDelete: Restrict)
+  targetFact    MemoryFact @relation("MemoryRelationTarget", fields: [targetFactId], references: [id], onDelete: Restrict)
+  @@unique([sourceFactId, targetFactId, relationType])
+  @@index([targetFactId, relationType])
+}
+
+model DecisionRecord {
+  id              String   @id @default(cuid())
+  title           String
+  context         String
+  options         Json
+  chosenOption    String
+  expectedOutcome String
+  actualOutcome   String?
+  learning        String?
+  confidence      Int      @default(3)
+  status          String   @default("OPEN")
+  reviewAt        DateTime?
+  reviewedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@index([status, reviewAt])
+  @@index([createdAt])
 }
