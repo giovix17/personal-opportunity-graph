@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Network, Lightbulb, MessageSquare, Sun, Moon, Layers,
   GraduationCap, BookOpen, TrendingUp, Sparkles, Settings, X,
@@ -32,7 +32,7 @@ export function Sidebar({ active, onChange, isOpen, onClose }: {
   active: string; onChange: (id: string) => void; isOpen: boolean; onClose: () => void;
 }) {
   const [dark, setDark] = useState(true);
-  const activeGroup = useMemo(() => GROUPS.find(group => group.items.some(item => item.id === active))?.id || null, [active]);
+  const activeGroup = GROUPS.find(group => group.items.some(item => item.id === active))?.id || null;
   const [expanded, setExpanded] = useState<string | null>(activeGroup);
 
   useEffect(() => {
