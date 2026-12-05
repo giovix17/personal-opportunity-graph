@@ -16,6 +16,8 @@ loaded.paths = Module._nodeModulePaths(path.dirname(filename));
 loaded._compile(compiled, filename);
 const {
   extractUserMessages,
+  extractUserMessageEntries,
+  findGroundedUserEvidence,
   evidenceIsGrounded,
   isPersonalMemoryCategory,
   isKnowledgeCategory,
@@ -84,7 +86,7 @@ test("a study definition is not enough to prove a personal skill", () => {
 test("archive analyzer keeps knowledge notes out of the personal graph", () => {
   const routePath = path.resolve(__dirname, "../src/app/api/import/chatgpt/analyze/route.ts");
   const route = fs.readFileSync(routePath, "utf8");
-  assert.match(route, /evidenceIsGrounded\(userTranscripts\[index\]/);
+  assert.match(route, /findGroundedUserEvidence\(source\.content/);
   assert.match(route, /for \(const item of personalInsights\)/);
   assert.match(route, /#chatgpt-knowledge/);
   assert.doesNotMatch(route, /knowledge:\s*"KNOWLEDGE"/);
@@ -143,19 +145,21 @@ test("AI settings use quota-safe GET for configuration and explicit POST for liv
   assert.match(settings, /fetch\("\/api\/ai\/health", \{ cache: "no-store" \}\)/);
   assert.match(settings, /fetch\("\/api\/ai\/health", \{ method: "POST", cache: "no-store" \}\)/);
   assert.match(settings, /providerConfig\.providers/);
-  assert.match(settings, /attualmente Netlify/);
+  assert.match(settings, /attualmente Vercel/);
 });
 
 
-test("archive analyzer skips provider calls when no USER-authored text exists", () => {
+test("archive analyzer skips provider calls when no USER-authored text exists and reuses cached candidates", () => {
   const routePath = path.resolve(__dirname, "../src/app/api/import/chatgpt/analyze/route.ts");
   const route = fs.readFileSync(routePath, "utf8");
-  assert.match(route, /filter\(item => item\.transcript\.trim\(\)\.length > 0\)/);
+  assert.match(route, /if \(!userTranscripts\[index\]\.trim\(\)\)/);
   assert.match(route, /#chatgpt-no-user-text/);
-  assert.match(route, /if \(sourcePayload\.length === 0\)/);
+  assert.match(route, /if \(sourcePayload\.length > 0\)/);
   assert.match(route, /skippedNoUserText/);
+  assert.match(route, /db\.memoryFact\.count\(\)/);
+  assert.match(route, /parseCachedTemporalCandidates/);
+  assert.match(route, /serializeTemporalCandidates/);
 });
-
 
 test("category-specific evidence prevents vague statements becoming projects or decisions", () => {
   const project = scoreMemoryCandidate({
@@ -180,4 +184,36 @@ test("archive tags are appended idempotently without duplicates", () => {
     appendUniqueTags("#chatgpt-archive #chatgpt-analyzed", "#chatgpt-analyzed", "#chatgpt-no-user-text"),
     "#chatgpt-archive #chatgpt-analyzed #chatgpt-no-user-text",
   );
+});
+
+test("grounded evidence preserves the exact quote and USER message index", () => {
+  const transcript = [
+    "[USER] Prima frase senza rilevanza.",
+    "[ASSISTANT] Risposta non utilizzabile come fonte.",
+    "[USER]  Mi piace davvero costruire prodotti digitali.  ",
+  ].join("\n\n");
+  const match = findGroundedUserEvidence(transcript, "mi piace davvero costruire prodotti digitali");
+  assert.ok(match);
+  assert.equal(match.sourceAuthor, "USER");
+  assert.equal(match.sourceMessageIndex, 1);
+  assert.equal(match.evidenceExcerpt, "Mi piace davvero costruire prodotti digitali");
+  assert.equal(extractUserMessageEntries(transcript).length, 2);
+});
+
+test("evidence cannot be assembled by joining separate USER messages", () => {
+  const transcript = [
+    "[USER] I really enjoy building small digital products",
+    "[ASSISTANT] An unrelated response.",
+    "[USER] and learning how to validate them",
+  ].join("\n\n");
+  const stitched = "small digital products and learning how to validate";
+  assert.equal(findGroundedUserEvidence(transcript, stitched), null);
+  assert.equal(evidenceIsGrounded(transcript, stitched), false);
+});
+
+test("legacy memory review excludes reference knowledge and temporal-fact nodes", () => {
+  const route = fs.readFileSync(path.resolve(__dirname, "../src/app/api/memory/route.ts"), "utf8");
+  assert.match(route, /type: \{ notIn: \["KNOWLEDGE", "OPPORTUNITY"\] \}/);
+  assert.match(route, /memoryFacts: \{ none: \{ archivedAt: null \} \}/);
+  assert.match(route, /db\.memoryFact\.findFirst/);
 });

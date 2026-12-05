@@ -28,3 +28,10 @@ description: Use when changing graph nodes/edges, ontology, graph visualization,
 
 ## UX
 Show why a connection exists and let the user inspect the underlying evidence. Never turn a graph visualization into a decorative score or a claim about the user's identity.
+
+## Personal graph taxonomy
+- `KNOWLEDGE` represents study/reference material, not proof of personal expertise or identity.
+- Keep `PROFILE`, `PREFERENCE`, `DECISION`, `OPEN_LOOP`, and `IDEA` distinct from `KNOWLEDGE`.
+- `IDEA` is an unvalidated concept; it is not an `OPPORTUNITY`. Never promote an idea to an opportunity merely because an AI classifier assigned a label.
+- `OPPORTUNITY` remains a candidate/experiment and becomes a persisted opportunity only through the explicit user save flow.
+- Archive-derived personal nodes must retain a literal USER excerpt and a traceable source. Assistant text, study notes, and model-generated summaries are not personal evidence.

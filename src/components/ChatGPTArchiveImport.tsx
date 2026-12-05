@@ -72,7 +72,6 @@ export function ChatGPTArchiveImport() {
   const [indexStats, setIndexStats] = useState({ total: 0, indexed: 0, pending: 0 });
   const [analysisStats, setAnalysisStats] = useState({ total: 0, pending: 0, extracted: 0 });
   const [automatic, setAutomatic] = useState(false);
-  const automaticStarted = useRef(false);
   const stopAutomatic = useRef(false);
 
   const refreshIndexStats = async () => {
@@ -87,13 +86,9 @@ export function ChatGPTArchiveImport() {
   };
 
   useEffect(() => {
-    void (async () => {
-      await Promise.all([refreshIndexStats(), refreshAnalysisStats()]);
-      if (automaticStarted.current) return;
-      automaticStarted.current = true;
-      void runAutomaticProcessing();
-    })();
+    void Promise.all([refreshIndexStats(), refreshAnalysisStats()]);
   }, []);
+
 
   const runAutomaticProcessing = async () => {
     if (automatic) return;
@@ -131,7 +126,7 @@ export function ChatGPTArchiveImport() {
             throw new Error(message);
           }
           processedThisRound += result.processed || 0;
-          setStatus("Memoria in elaborazione: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nuovi elementi nell'ultimo lotto.");
+          setStatus("Memoria in elaborazione: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nodi aggiunti · " + (result.memoryFactsAdded || 0) + " fatti temporali proposti · " + (result.duplicateSourcesLinked || 0) + " fonti collegate.");
           if (result.done || !result.processed) break;
         }
         await refreshAnalysisStats();
@@ -258,10 +253,10 @@ export function ChatGPTArchiveImport() {
         });
         if (!response.ok) throw new Error("Conversazioni importate, ma non è stato possibile salvare gli indici ausiliari.");
       }
-      setStatus("Importazione completata. Le conversazioni sono ora consultabili nella sezione Conoscenza.");
+      await Promise.all([refreshIndexStats(), refreshAnalysisStats()]);
+      setStatus("Importazione completata. Le conversazioni sono consultabili; l'analisi AI resta in pausa finché non la avvii.");
       setFinished(true);
-      toast.success("Archivio ChatGPT importato. Avvio elaborazione automatica.");
-      void runAutomaticProcessing();
+      toast.success("Archivio ChatGPT importato. Avvia l'analisi quando vuoi.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Importazione non riuscita.";
       setStatus(message);
@@ -282,7 +277,7 @@ export function ChatGPTArchiveImport() {
       </p>
       <div className="flex items-start gap-2 text-xs mb-4" style={{ color: "var(--text-muted)" }}>
         <ShieldCheck size={16} className="shrink-0 mt-0.5 text-emerald-500" />
-        Le conversazioni vengono conservate come fonti consultabili. L'estrazione di profilo, conoscenze e opportunità sarà una fase separata, così da non confondere i messaggi originali con le informazioni elaborate dall'AI.
+        L'archivio viene conservato come fonte consultabile. L'estrazione è separata dall'importazione: non parte quando apri questa schermata, così puoi decidere quando usare la quota del provider gratuito.
       </div>
       <input ref={inputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={event => importArchive(event.target.files?.[0])} />
       <div className="mt-5 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
@@ -308,11 +303,11 @@ export function ChatGPTArchiveImport() {
         <div className="flex items-center justify-between gap-3 mb-2">
           <div>
             <p className="text-sm font-semibold">Estrai conoscenze e opportunità</p>
-            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>L AI analizza i tuoi messaggi, salva le evidenze e aggiunge automaticamente interessi, competenze, obiettivi, progetti e conoscenze al grafo come ipotesi da verificare. Le idee esplicite possono diventare opportunità in bozza.</p>
+            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>L AI analizza i tuoi messaggi, salva le evidenze e aggiunge automaticamente interessi, competenze, obiettivi, progetti e conoscenze al grafo come ipotesi da verificare. Le idee esplicite restano ipotesi nel grafo: potrai convertirle in opportunità soltanto con un'azione esplicita.</p>
           </div>
           <div className="flex gap-2 shrink-0">
             <button onClick={() => { stopAutomatic.current = true; }} disabled={!automatic} className="px-3 py-2 rounded-lg text-xs font-medium border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>Pausa</button>
-            <button onClick={runAutomaticProcessing} disabled={automatic || analysisStats.pending === 0} className="px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
+            <button onClick={runAutomaticProcessing} disabled={busy || automatic || analysisStats.pending === 0} className="px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
               {automatic ? "Elaborazione…" : "Avvia / riprendi"}
             </button>
           </div>

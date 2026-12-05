@@ -25,6 +25,7 @@ const CreationHub = dynamic(() => import("@/components/CreationHub").then(m => m
 const WorkHub = dynamic(() => import("@/components/WorkHub").then(m => m.WorkHub), { ssr: false, loading: WorkspaceLoading });
 const GrowthHub = dynamic(() => import("@/components/GrowthHub").then(m => m.GrowthHub), { ssr: false, loading: WorkspaceLoading });
 const Opportunities = dynamic(() => import("@/components/Opportunities").then(m => m.Opportunities), { ssr: false, loading: WorkspaceLoading });
+const MissionControl = dynamic(() => import("@/components/MissionControl").then(m => m.MissionControl), { ssr: false, loading: WorkspaceLoading });
 const Knowledge = dynamic(() => import("@/components/Knowledge").then(m => m.Knowledge), { ssr: false, loading: WorkspaceLoading });
 const Chat = dynamic(() => import("@/components/Chat").then(m => m.Chat), { ssr: false, loading: WorkspaceLoading });
 const Market = dynamic(() => import("@/components/Market").then(m => m.Market), { ssr: false, loading: WorkspaceLoading });
@@ -34,7 +35,7 @@ const Nutrition = dynamic(() => import("@/components/Nutrition").then(m => m.Nut
 const Thesis = dynamic(() => import("@/components/Thesis").then(m => m.Thesis), { ssr: false, loading: WorkspaceLoading });
 
 const TITLES: Record<string, string> = {
-  overview: "Panoramica", graph: "Mappa personale", creation: "Cattura e idee", work: "Progetti e pianificazione", growth: "Competenze e crescita",
+  overview: "Panoramica", mission: "Mission Control", graph: "Mappa personale", creation: "Cattura e idee", work: "Progetti e pianificazione", growth: "Competenze e crescita",
   opportunities: "Opportunità", nutrition: "Alimentazione", knowledge: "Note e conoscenza", thesis: "Tesi e ricerca",
   market: "Analisi di mercato", insights: "Progressi e insight", settings: "Impostazioni", chat: "Assistente AI",
 };
@@ -90,6 +91,7 @@ export default function Home() {
 
         <div className="app-content"><div className="app-content-inner animate-enter">
           {active === "overview" && <Overview onNavigate={setActive}/>}
+          {active === "mission" && <MissionControl onNavigate={setActive}/>}
           {active === "graph" && <GraphView/>}
           {active === "creation" && <CreationHub/>}
           {active === "work" && <WorkHub/>}

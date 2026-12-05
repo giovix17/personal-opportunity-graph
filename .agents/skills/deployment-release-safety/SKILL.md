@@ -1,5 +1,5 @@
 ---
-description: Use when preparing, verifying, troubleshooting, or documenting releases and deployments for this repository.
+name: deployment-release-safety
 description: Use when preparing, verifying, troubleshooting, or documenting releases and deployments for this repository.
 ---
 

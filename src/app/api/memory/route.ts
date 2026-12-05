@@ -24,7 +24,8 @@ function readConfidence(description: string | null) {
 function categoryForType(type: string) {
   const map: Record<string, string> = {
     INTEREST: "interest", SKILL: "skill", GOAL: "goal", PROJECT: "project",
-    OPPORTUNITY: "idea", PROBLEM: "open_loop", CURIOSITY: "interest", KNOWLEDGE: "profile",
+    OPPORTUNITY: "opportunity", PROBLEM: "open_loop", CURIOSITY: "interest", KNOWLEDGE: "knowledge", IDEA: "idea",
+    PROFILE: "profile", PREFERENCE: "preference", DECISION: "decision", OPEN_LOOP: "open_loop",
   };
   return map[type] || "profile";
 }
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
     const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(10000, Math.floor(offsetValue))) : 0;
     const includeLowQuality = searchParams.get("includeLowQuality") === "true";
     const candidates = await db.graphNode.findMany({
-      where: { confidence: { in: ["HYPOTHESIS", "DECLARED"] } },
+      where: { confidence: { in: ["HYPOTHESIS", "DECLARED"] }, type: { notIn: ["KNOWLEDGE", "OPPORTUNITY"] }, memoryFacts: { none: { archivedAt: null } } },
       orderBy: { updatedAt: "desc" },
       take: 500,
       select: { id: true, type: true, label: true, description: true, source: true, confidence: true, createdAt: true, updatedAt: true },
@@ -91,6 +92,8 @@ export async function POST(request: Request) {
     const { nodeId, decision } = parsed.data;
     const existing = await db.graphNode.findUnique({ where: { id: nodeId }, select: { id: true, confidence: true, description: true } });
     if (!existing) return NextResponse.json({ error: "Elemento non trovato." }, { status: 404 });
+    const temporalFact = await db.memoryFact.findFirst({ where: { graphNodeId: nodeId, archivedAt: null }, select: { id: true } });
+    if (temporalFact) return NextResponse.json({ error: "Questo elemento è gestito dalla memoria temporale: conferma o riconferma il fatto nel pannello dedicato." }, { status: 409 });
 
     if (decision === "reconfirm") {
       if (existing.confidence !== "DECLARED") return NextResponse.json({ error: "Solo le informazioni confermate possono essere riconfermate." }, { status: 409 });
