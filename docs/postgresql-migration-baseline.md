@@ -17,3 +17,16 @@ Before any production migration:
 6. If it differs, prepare a separate additive reconciliation migration and test it against a disposable clone before scheduling any production change.
 
 No production data, schema, credentials or Neon settings are changed by this PR.
+
+## Controlled production sequence (not executed)
+The live schema has been compared with the current Prisma model through a read-only connection. The comparison found no destructive drift; the proposed temporal and decision models are additive. This is a preflight result, not authorization to write to production.
+
+Only after an explicit user approval and a verified backup:
+1. Use a dedicated direct PostgreSQL migration connection with the privileges required for the `pg_trgm` extension. Do not reuse the read-only inspector URL.
+2. Run `prisma migrate resolve --applied 20261204123000_postgresql_baseline` to record the already-existing schema as the baseline. This records migration history; it must not execute the baseline SQL.
+3. Review the command output and confirm the baseline row exists in `_prisma_migrations`.
+4. Run `prisma migrate deploy` to apply only the additive temporal-memory and decision-intelligence migrations.
+5. Verify the final schema using `prisma migrate diff --from-url "$DATABASE_URL_READONLY" --to-schema-datamodel prisma/schema.prisma --exit-code` and inspect the migration history.
+6. Stop on any unexpected diff, missing extension privilege, or failed migration. Do not automatically reset, push, roll back, or delete data.
+
+Never use `prisma db push` as a production migration substitute. A read-only schema comparison does not itself authorize the write sequence above.
