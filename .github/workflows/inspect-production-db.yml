@@ -52,6 +52,13 @@ jobs:
           FROM information_schema.columns
           WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
           ORDER BY table_schema, table_name, ordinal_position;
+          SELECT n.nspname AS table_schema, c.relname AS table_name, a.attname AS column_name,
+                 format_type(a.atttypid, a.atttypmod) AS formatted_type
+          FROM pg_attribute a
+          JOIN pg_class c ON c.oid = a.attrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relname = 'Note'
+            AND a.attname = 'embedding' AND a.attnum > 0 AND NOT a.attisdropped;
           SELECT schemaname AS table_schema, tablename AS table_name,
                  indexname AS index_name, indexdef AS index_definition
           FROM pg_indexes
