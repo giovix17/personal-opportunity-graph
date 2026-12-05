@@ -210,3 +210,10 @@ test("evidence cannot be assembled by joining separate USER messages", () => {
   assert.equal(findGroundedUserEvidence(transcript, stitched), null);
   assert.equal(evidenceIsGrounded(transcript, stitched), false);
 });
+
+test("legacy memory review excludes reference knowledge and temporal-fact nodes", () => {
+  const route = fs.readFileSync(path.resolve(__dirname, "../src/app/api/memory/route.ts"), "utf8");
+  assert.match(route, /type: \{ notIn: \["KNOWLEDGE", "OPPORTUNITY"\] \}/);
+  assert.match(route, /memoryFacts: \{ none: \{ archivedAt: null \} \}/);
+  assert.match(route, /db\.memoryFact\.findFirst/);
+});
