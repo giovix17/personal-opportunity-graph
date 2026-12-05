@@ -14,15 +14,28 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - name: Upgrade Next.js to maintained security line
-        run: npm install --package-lock-only --ignore-scripts --save-exact next@15.5.29
-      - name: Apply non-breaking dependency security fixes
-        run: npm audit fix --package-lock-only --ignore-scripts || true
+      - name: Upgrade to patched compatible dependency lines
+        run: npm install --package-lock-only --ignore-scripts --save-exact next@15.5.29 openai@5.23.3 zod@4.6.7
+      - name: Pin patched transitive dependencies
+        run: |
+          npm pkg set 'overrides.next.postcss=8.5.23'
+          npm pkg set 'overrides.tar=8.0.2'
+          npm install --package-lock-only --ignore-scripts
       - name: Verify clean install
         run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Run unit tests
+        run: npm test
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Production build
+        run: npm run build
       - name: Generate audit report
+        if: always()
         run: npm audit --json > npm-audit.json || true
       - name: Upload refreshed manifests and audit report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dependency-security-refresh
