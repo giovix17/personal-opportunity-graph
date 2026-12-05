@@ -106,7 +106,9 @@ export function findGroundedUserEvidence(transcript: string, evidence: string): 
 }
 
 export function evidenceIsGrounded(sourceText: string, evidence: string) {
-  return findGroundedUserEvidence(sourceText, evidence) !== null;
+  const quote = normalizeMemoryText(evidence);
+  const source = normalizeMemoryText(sourceText);
+  return quote.length >= 18 && source.includes(quote);
 }
 
 export function scoreMemoryCandidate(candidate: MemoryCandidate) {
