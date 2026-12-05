@@ -36,3 +36,28 @@ Every personal fact must retain, where available:
 
 ## Quality bar
 Every surfaced fact should explain its source, confidence, evidence excerpt, category rationale and what remains uncertain. Add tests for false attribution, duplicates, contradictions, temporal boundaries and empty USER content.
+
+## Exact source evidence (required)
+- Store the exact excerpt from one USER message, not a paraphrase and never a quote stitched across messages.
+- Persist source type, source note/conversation ID, source title snapshot, author role, zero-based USER-message index, and the literal evidence excerpt.
+- The evidence excerpt must be revalidated against the original source at ingestion time. If it cannot be located in one USER message, do not create a MemoryFact.
+- Store a context key only when that context is itself explicitly present in the evidence. A guessed context can hide real contradictions.
+- Use category-scoped property keys (for example `profile.location`, `preference.food`, `skill.excel`). The atomic value must be a literal substring of the source excerpt.
+- Imported facts start as `PROPOSED`; only an explicit user action can confirm them. Keep first-observed, first-confirmed, last-verified, valid-time, and source-time concepts distinct.
+
+## Retry and provider-cost safety
+- Check that the temporal-memory schema is available before starting archive analysis or calling an AI provider.
+- Persist structured extraction candidates before graph or memory indexing. A retry must reuse cached candidates and must not spend AI quota again.
+- If fact indexing fails, leave the source pending and retry deterministically from the cached candidate payload.
+- Do not call providers for empty or assistant-only chunks. Mark them as skipped with an explicit reason, without deleting their source.
+- Structured fact creation and evidence validation must work without embeddings or any provider call.
+
+## Historical supersession
+- When a user confirms a new fact as replacing an older one, close the older validity interval at the new fact's validFrom boundary, including historical corrections. Do not always use the wall-clock time.
+- Reject supersession when the new validity boundary would precede or equal the previous fact's start.
+- Keep source-added events for additional evidence even when the canonical fact is deduplicated.
+
+## Backup integrity
+- Export all application collections from one repeatable-read snapshot.
+- Include a versioned manifest with SHA-256 checksum and per-collection record counts.
+- Never claim a backup is restorable until an actual restore test has been completed.
