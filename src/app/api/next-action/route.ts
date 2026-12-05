@@ -4,6 +4,7 @@ import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
 import { PERSONAL_NOTE_WHERE } from "@/lib/note-filters";
 
+export const dynamic = "force-dynamic";
 type Candidate = {
   kind: "task" | "opportunity" | "project" | "skill" | "empty";
   id?: string;
