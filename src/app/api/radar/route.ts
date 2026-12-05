@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
 
+export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const recentNodes = await db.graphNode.findMany({ where: { confidence: { in: ["DECLARED", "VERIFIED", "MANUAL"] } }, take: 10, orderBy: { updatedAt: "desc" } });
