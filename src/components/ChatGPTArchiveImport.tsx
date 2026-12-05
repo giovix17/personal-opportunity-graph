@@ -88,6 +88,18 @@ async function sha256(value: string) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+
+type DatabaseDiagnostic = {
+  checkedAt: string;
+  counts: Record<string, number>;
+  archive: Record<string, number> | null;
+  graph: Record<string, number> | null;
+  migrationTracking: boolean;
+  extensions: string[];
+  tables: { present: string[]; missing: string[]; missingTemporal: string[] };
+  safety: { schemaMigrationRequired: boolean; temporalMemoryAvailable: boolean; note: string };
+};
+
 type ArchiveAuditSummary = {
   expectedConversations: number;
   completeConversations: number;
@@ -109,6 +121,9 @@ export function ChatGPTArchiveImport() {
   const [indexStats, setIndexStats] = useState({ total: 0, indexed: 0, pending: 0 });
   const [analysisStats, setAnalysisStats] = useState({ total: 0, pending: 0, extracted: 0 });
   const [auditSummary, setAuditSummary] = useState<ArchiveAuditSummary | null>(null);
+  const [databaseDiagnostic, setDatabaseDiagnostic] = useState<DatabaseDiagnostic | null>(null);
+  const [diagnosticLoading, setDiagnosticLoading] = useState(false);
+  const [diagnosticError, setDiagnosticError] = useState("");
   const [automatic, setAutomatic] = useState(false);
   const automaticStarted = useRef(false);
   const automaticRunning = useRef(false);
@@ -119,6 +134,21 @@ export function ChatGPTArchiveImport() {
       const response = await fetch("/api/import/chatgpt/index", { cache: "no-store" });
       if (response.ok) setIndexStats(await response.json());
     } catch { /* keep the last known progress */ }
+  };
+
+  const refreshDatabaseDiagnostic = async () => {
+    setDiagnosticLoading(true);
+    setDiagnosticError("");
+    try {
+      const response = await fetch("/api/diagnostics/database", { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Diagnostica non disponibile.");
+      setDatabaseDiagnostic(result);
+    } catch (error) {
+      setDiagnosticError(error instanceof Error ? error.message : "Errore durante la diagnostica.");
+    } finally {
+      setDiagnosticLoading(false);
+    }
   };
 
   const refreshAnalysisStats = async () => {
@@ -368,6 +398,46 @@ export function ChatGPTArchiveImport() {
         Le conversazioni vengono conservate come fonti consultabili. L'estrazione di profilo, conoscenze e opportunità sarà una fase separata, così da non confondere i messaggi originali con le informazioni elaborate dall'AI.
       </div>
       <input ref={inputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={event => importArchive(event.target.files?.[0])} />
+      <div className="flex items-center justify-between gap-3 mt-4 mb-2">
+        <div>
+          <p className="text-sm font-semibold">Stato reale del database</p>
+          <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Controllo autenticato e solo in lettura di tabelle, archivio, grafo e memoria temporale.</p>
+        </div>
+        <button type="button" onClick={refreshDatabaseDiagnostic} disabled={diagnosticLoading} className="shrink-0 px-3 py-2 rounded-lg text-xs font-medium border disabled:opacity-50" style={{ borderColor: "var(--border)" }}>
+          {diagnosticLoading ? "Verifica…" : "Verifica database"}
+        </button>
+      </div>
+      {diagnosticError && <p role="alert" className="text-xs text-red-500 mb-3">{diagnosticError}</p>}
+      {databaseDiagnostic && <div className="rounded-lg border p-3 mb-4 space-y-3 text-xs" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <strong>Diagnostica completata · sola lettura</strong>
+          <span style={{ color: "var(--text-muted)" }}>{new Date(databaseDiagnostic.checkedAt).toLocaleString("it-IT")}</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {[
+            ["Note", databaseDiagnostic.counts.Note],
+            ["Nodi grafo", databaseDiagnostic.graph?.nodes],
+            ["Relazioni", databaseDiagnostic.graph?.edges],
+            ["Competenze", databaseDiagnostic.counts.Skill],
+            ["Progetti", databaseDiagnostic.counts.Project],
+            ["Attività", databaseDiagnostic.counts.Task],
+            ["Opportunità", databaseDiagnostic.counts.Opportunity],
+            ["Parti archivio", databaseDiagnostic.archive?.conversation_chunks],
+            ["Da analizzare", databaseDiagnostic.archive?.pending_analysis],
+            ["Analizzate", databaseDiagnostic.archive?.analyzed_chunks],
+            ["Con embedding", databaseDiagnostic.archive?.embedded_chunks],
+            ["Embedding mancanti", databaseDiagnostic.archive?.pending_embeddings],
+          ].map(([label, value]) => <div key={String(label)} className="rounded-md p-2" style={{ background: "var(--card)" }}>
+            <div style={{ color: "var(--text-muted)" }}>{label}</div>
+            <div className="font-semibold tabular-nums mt-1">{typeof value === "number" ? value.toLocaleString("it-IT") : "—"}</div>
+          </div>)}
+        </div>
+        {!databaseDiagnostic.migrationTracking && <p className="text-amber-600">Cronologia Prisma _prisma_migrations assente: nessuna migrazione automatica deve essere applicata prima di una verifica dello schema.</p>}
+        {databaseDiagnostic.tables.missingTemporal.length > 0 && <p className="text-amber-600">Memoria temporale non disponibile: mancano {databaseDiagnostic.tables.missingTemporal.join(", ")}.</p>}
+        {databaseDiagnostic.graph && <p style={{ color: "var(--text-muted)" }}>Grafo: {databaseDiagnostic.graph.trusted_nodes ?? 0} affidabili · {databaseDiagnostic.graph.hypotheses ?? 0} ipotesi · {databaseDiagnostic.graph.rejected_nodes ?? 0} respinti · {databaseDiagnostic.graph.approved_edges ?? 0} relazioni approvate.</p>}
+        <p style={{ color: "var(--text-muted)" }}>{databaseDiagnostic.safety.note}</p>
+      </div>}
+
       <div className="mt-5 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
         <div className="flex items-center justify-between gap-3 mb-2">
           <div>
