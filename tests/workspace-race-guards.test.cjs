@@ -23,6 +23,7 @@ test("knowledge note editor communicates limits and labels fields", () => {
   assert.match(source, /htmlFor="knowledge-note-content"/);
   assert.match(source, /maxLength=\{20000\}/);
   assert.match(source, /20\.000 caratteri/);
+  assert.match(source, /aria-label="Cerca nelle note"/);
   assert.match(source, /aria-pressed=\{scope === "personal"\}/);
 });
 
@@ -40,6 +41,8 @@ test("project detail and command palette expose accessible dialog behavior", () 
   const palette = read("src/components/CommandPalette.tsx");
   assert.match(projects, /role="dialog" aria-modal="true" aria-labelledby="project-dialog-title"/);
   assert.match(projects, /event\.key === "Escape"/);
+  assert.match(projects, /event\.key !== "Tab"/);
+  assert.match(projects, /dialogRef\.current\?\.querySelectorAll/);
   assert.match(palette, /role="dialog" aria-modal="true"/);
   assert.match(palette, /event\.key === "Tab"/);
   assert.match(palette, /previousFocusRef\.current\.focus\(\)/);
