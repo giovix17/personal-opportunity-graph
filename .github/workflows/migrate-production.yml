@@ -72,8 +72,8 @@ jobs:
           node <<'NODE'
           const migration = new URL(process.env.DATABASE_URL);
           const inspection = new URL(process.env.DATABASE_URL_READONLY);
-          const normalizeHost = (host) => host.replace(/-pooler(?=\\.|$)/, "");
-          const database = (url) => decodeURIComponent(url.pathname.replace(/^\\//, ""));
+          const normalizeHost = (host) => host.replace("-pooler.", ".");
+          const database = (url) => decodeURIComponent(url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname);
           if (!["postgres:", "postgresql:"].includes(migration.protocol) ||
               !["postgres:", "postgresql:"].includes(inspection.protocol)) {
             throw new Error("Both database URLs must use PostgreSQL.");
@@ -122,12 +122,12 @@ jobs:
         run: |
           set -euo pipefail
           diff="$(npx prisma migrate diff --from-url "$DATABASE_URL_READONLY" --to-schema-datamodel prisma/schema.prisma --script)"
-          printf '%s\\n' "$diff"
+          printf '%s\n' "$diff"
           if printf '%s' "$diff" | grep -Eiq 'DROP|ALTER COLUMN|ALTER TYPE|RENAME|TRUNCATE|DELETE FROM|UPDATE '; then
             echo "::error::Unexpected destructive or mutating schema diff. No migration was executed."
             exit 1
           fi
-          unexpected="$(printf '%s\\n' "$diff" | grep -E '^[[:space:]]*(CREATE EXTENSION|CREATE TABLE|CREATE (UNIQUE )?INDEX|ALTER TABLE)' | grep -Ev 'CREATE EXTENSION IF NOT EXISTS "pg_trgm"|CREATE TABLE "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation|DecisionRecord)"|CREATE (UNIQUE )?INDEX "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation|DecisionRecord)_|ALTER TABLE "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation)" ADD CONSTRAINT' || true)"
+          unexpected="$(printf '%s\n' "$diff" | grep -E '^[[:space:]]*(CREATE EXTENSION|CREATE TABLE|CREATE (UNIQUE )?INDEX|ALTER TABLE)' | grep -Ev 'CREATE EXTENSION IF NOT EXISTS "pg_trgm"|CREATE TABLE "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation|DecisionRecord)"|CREATE (UNIQUE )?INDEX "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation|DecisionRecord)_|ALTER TABLE "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation)" ADD CONSTRAINT' || true)"
           if [ -n "$unexpected" ]; then
             printf '%s\\n' "$unexpected"
             echo "::error::Schema diff contains statements outside the reviewed additive allowlist."
