@@ -2,25 +2,37 @@
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { Sidebar } from "@/components/Sidebar";
-import { QuickAdd } from "@/components/QuickAdd";
-import { CommandPalette } from "@/components/CommandPalette";
 import { Overview } from "@/components/Overview";
-import { CreationHub } from "@/components/CreationHub";
-import { WorkHub } from "@/components/WorkHub";
-import { GrowthHub } from "@/components/GrowthHub";
-import { Opportunities } from "@/components/Opportunities";
-import { Knowledge } from "@/components/Knowledge";
-import { Chat } from "@/components/Chat";
-import { Market } from "@/components/Market";
-import { Insights } from "@/components/Insights";
-import { Settings } from "@/components/Settings";
 import { FocusTimer } from "@/components/FocusTimer";
-import { Nutrition } from "@/components/Nutrition";
-import { Thesis } from "@/components/Thesis";
 import { Toaster } from "sonner";
 import { Search, Plus, Menu, Command } from "lucide-react";
 
-const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.GraphView), { ssr: false });
+function WorkspaceLoading() {
+  return (
+    <div role="status" aria-live="polite" className="flex min-h-[220px] items-center justify-center gap-3 rounded-2xl border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-muted)", background: "var(--card)" }}>
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+      Caricamento area di lavoro…
+    </div>
+  );
+}
+
+// Workspaces are separate chunks and are fetched only after the user opens them.
+// This keeps the initial Mission Control bundle focused on the overview.
+const QuickAdd = dynamic(() => import("@/components/QuickAdd").then(m => m.QuickAdd), { ssr: false });
+const CommandPalette = dynamic(() => import("@/components/CommandPalette").then(m => m.CommandPalette), { ssr: false });
+const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.GraphView), { ssr: false, loading: WorkspaceLoading });
+const CreationHub = dynamic(() => import("@/components/CreationHub").then(m => m.CreationHub), { ssr: false, loading: WorkspaceLoading });
+const WorkHub = dynamic(() => import("@/components/WorkHub").then(m => m.WorkHub), { ssr: false, loading: WorkspaceLoading });
+const GrowthHub = dynamic(() => import("@/components/GrowthHub").then(m => m.GrowthHub), { ssr: false, loading: WorkspaceLoading });
+const Opportunities = dynamic(() => import("@/components/Opportunities").then(m => m.Opportunities), { ssr: false, loading: WorkspaceLoading });
+const Knowledge = dynamic(() => import("@/components/Knowledge").then(m => m.Knowledge), { ssr: false, loading: WorkspaceLoading });
+const Chat = dynamic(() => import("@/components/Chat").then(m => m.Chat), { ssr: false, loading: WorkspaceLoading });
+const Market = dynamic(() => import("@/components/Market").then(m => m.Market), { ssr: false, loading: WorkspaceLoading });
+const Insights = dynamic(() => import("@/components/Insights").then(m => m.Insights), { ssr: false, loading: WorkspaceLoading });
+const Settings = dynamic(() => import("@/components/Settings").then(m => m.Settings), { ssr: false, loading: WorkspaceLoading });
+const Nutrition = dynamic(() => import("@/components/Nutrition").then(m => m.Nutrition), { ssr: false, loading: WorkspaceLoading });
+const Thesis = dynamic(() => import("@/components/Thesis").then(m => m.Thesis), { ssr: false, loading: WorkspaceLoading });
+
 const TITLES: Record<string, string> = {
   overview: "Panoramica", graph: "Mappa personale", creation: "Cattura e idee", work: "Progetti e pianificazione", growth: "Competenze e crescita",
   opportunities: "Opportunità", nutrition: "Alimentazione", knowledge: "Note e conoscenza", thesis: "Tesi e ricerca",
@@ -32,7 +44,6 @@ export default function Home() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
-
 
   useEffect(() => {
     const handleShortcuts = (event: KeyboardEvent) => {
@@ -54,8 +65,8 @@ export default function Home() {
     <div className="app-shell">
       <Toaster position="top-right" richColors />
       <FocusTimer />
-      <QuickAdd isOpen={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
-      <CommandPalette isOpen={paletteOpen} onClose={() => setPaletteOpen(false)} onNavigate={setActive} onQuickAdd={() => setQuickAddOpen(true)} />
+      {quickAddOpen && <QuickAdd isOpen onClose={() => setQuickAddOpen(false)} />}
+      {paletteOpen && <CommandPalette isOpen onClose={() => setPaletteOpen(false)} onNavigate={setActive} onQuickAdd={() => setQuickAddOpen(true)} />}
       <Sidebar active={active} onChange={setActive} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <main className="app-main">
@@ -76,8 +87,6 @@ export default function Home() {
             <button onClick={() => setPaletteOpen(true)} aria-label="Apri ricerca" className="topbar-mobile-search"><Search size={18}/></button>
           </div>
         </header>
-
-
 
         <div className="app-content"><div className="app-content-inner animate-enter">
           {active === "overview" && <Overview onNavigate={setActive}/>}
