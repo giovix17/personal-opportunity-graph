@@ -23,6 +23,33 @@ const graphTypes: Record<string, string> = {
   profile: "PROFILE",
 };
 
+const TEMPORAL_CANDIDATES_MARKER = "<!-- POG_TEMPORAL_CANDIDATES_V1:";
+function parseCachedTemporalCandidates(content: string): any[] | null {
+  const start = content.indexOf(TEMPORAL_CANDIDATES_MARKER);
+  if (start < 0) return null;
+  const jsonStart = start + TEMPORAL_CANDIDATES_MARKER.length;
+  const end = content.indexOf(" -->", jsonStart);
+  if (end < 0) return null;
+  try {
+    const parsed = JSON.parse(content.slice(jsonStart, end));
+    return Array.isArray(parsed) ? parsed : null;
+  } catch { return null; }
+}
+function serializeTemporalCandidates(insights: any[]) {
+  const payload = insights.map(item => ({
+    category: item.category,
+    statement: item.statement,
+    property_key: item.property_key || null,
+    value: item.value || null,
+    context: item.context || null,
+    confidence: item.confidence || null,
+    evidence: item.evidence,
+    sourceMessageIndex: item.sourceMessageIndex,
+  }));
+  // Avoid terminating the HTML comment if an evidence quote contains a double hyphen.
+  return TEMPORAL_CANDIDATES_MARKER + JSON.stringify(payload).replace(/--/g, "\\u002d\\u002d") + " -->";
+}
+
 function cleanLabel(value: string) {
   const cleaned = value.trim().replace(/\s+/g, " ");
   return cleaned.length > 155 ? cleaned.slice(0, 152) + "..." : cleaned;
@@ -42,13 +69,8 @@ export async function GET() {
 export async function POST() {
   try {
     const sources = await db.note.findMany({ where: pendingWhere, orderBy: { createdAt: "asc" }, take: 3 });
-    if (!sources.length) return NextResponse.json({ processed: 0, extracted: 0, profileAdded: 0, opportunitiesAdded: 0, pending: 0, done: true });
+    if (!sources.length) return NextResponse.json({ processed:0, extracted:0, profileAdded:0, memoryFactsAdded:0, duplicateSourcesLinked:0, opportunitiesAdded:0, skippedNoUserText:0, pending:0, done:true });
     const userTranscripts = sources.map(source => extractUserMessages(source.content));
-    // Empty USER payloads cannot produce grounded insights: skip them before calling a provider.
-    // Keep the original archive note untouched and mark the skip explicitly for future parser improvements.
-    const sourcePayload = sources
-      .map((source, index) => ({ source_index: index, title: source.title, transcript: userTranscripts[index].slice(0, 12000) }))
-      .filter(item => item.transcript.trim().length > 0);
     for (let index = 0; index < sources.length; index++) {
       if (!userTranscripts[index].trim()) {
         await db.note.update({
@@ -57,24 +79,44 @@ export async function POST() {
         });
       }
     }
-    if (sourcePayload.length === 0) {
+    const skippedNoUserText = userTranscripts.filter(text => !text.trim()).length;
+    if (skippedNoUserText === sources.length) {
       const pending = await db.note.count({ where: pendingWhere });
-      return NextResponse.json({
-        processed: sources.length, extracted: 0, profileAdded: 0, opportunitiesAdded: 0,
-        skippedNoUserText: sources.length, pending, done: pending === 0,
-      });
+      return NextResponse.json({ processed:sources.length, extracted:0, profileAdded:0, memoryFactsAdded:0, duplicateSourcesLinked:0, opportunitiesAdded:0, skippedNoUserText, pending, done:pending===0 });
     }
-    const completion = await openai.chat.completions.create({
-      model: "automatic", response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: "Sei un curatore estremamente selettivo del PROFILO PERSONALE, non un riassuntore di conversazioni. Estrai esclusivamente segnali durevoli, distintivi e utili a comprendere la persona: interessi autentici, passioni, curiosità ricorrenti, abilità dimostrate, talenti potenziali supportati da comportamenti, obiettivi personali/professionali, progetti realmente intrapresi, idee proprie, preferenze personali, sfide ricorrenti e decisioni personali. REGOLA CRITICA: il fatto che un contenuto sia scritto dall utente NON significa che descriva l utente. Escludi tassativamente dal PROFILO PERSONALE appunti universitari, definizioni, teorie, modelli (es. Porter), elenchi di nozioni, riassunti di libri/lezioni, esercizi, risposte d esame, materiale copiato o riformulato per studiare e qualsiasi conoscenza disciplinare che l utente sta semplicemente apprendendo. Se questi contenuti hanno valore come materiale consultabile, classificali esclusivamente come knowledge: non rappresentano automaticamente ciò che la persona sa, padroneggia o considera un interesse. Non trasformare un argomento studiato in passione o competenza: studiare marketing non prova che il marketing sia una passione; conoscere una definizione non prova un abilità. Una skill è ammissibile solo se ci sono prove di applicazione, pratica, risultati o uso autonomo, non la semplice esposizione a contenuti didattici. Un interesse richiede segnali personali espliciti o ricorrenza volontaria, non la presenza in appunti. Le idee devono essere proposte o sviluppate dall utente, non esempi di lezione. Distingui fatti, ipotesi e informazioni datate; non dedurre che siano attuali. Se una fonte contiene prevalentemente studio, non produrre insight personali; puoi estrarre al massimo 4 elementi knowledge utili e distinti, solo quando esiste una citazione USER fedele e il concetto è chiaramente presente. Usa solo evidenze USER e citazioni fedeli. Categorie ammesse per il profilo personale: profile|interest|skill|goal|project|idea|preference|decision|open_loop. È ammessa anche la categoria knowledge esclusivamente per concetti disciplinari, appunti o nozioni presenti nei messaggi USER: salvali come materiale consultabile nella knowledge base, senza mai interpretarli come tratti personali, interessi o competenze. Le knowledge non devono essere trasformate in nodi del profilo. ESCLUDI anche richieste isolate e banali: una domanda su un prodotto, una traduzione, un calcolo, una ricerca web, una richiesta di spiegazione, una configurazione tecnica, un consiglio occasionale o un singolo prompt creativo NON sono automaticamente interessi, preferenze, abilità o obiettivi. Non registrare comportamenti ovvi o dettagli contingenti. Dai priorità a dichiarazioni autobiografiche esplicite, preferenze stabili, attività ricorrenti, progetti realmente avviati e obiettivi ancora rilevanti. Per interessi e passioni cerca continuità o coinvolgimento volontario; per competenze richiedi applicazione concreta, risultati o esperienza; per obiettivi e progetti richiedi intenzione personale e stato comprensibile. Una sola domanda non dimostra un tratto. Se il segnale è generico, ovvio, isolato, datato senza conferma, contraddittorio o poco utile tra sei mesi, ESCLUDILO. Ogni evidenza deve essere una citazione letterale e rintracciabile in un messaggio USER della fonte. Massimo 4 insight per fonte. Restituisci JSON valido nella forma {\"sources\":[{\"source_index\":0,\"insights\":[{\"category\":\"profile|interest|skill|goal|project|idea|preference|decision|open_loop|knowledge\",\"statement\":\"...\",\"property_key\":\"profile.location\",\"value\":\"Roma\",\"context\":\"\",\"confidence\":\"high|medium|low\",\"evidence\":\"breve citazione fedele del singolo messaggio USER\"}]}]}.. Se non emerge un segnale personale concreto, restituisci un array vuoto. Non inventare." },
-        { role: "user", content: JSON.stringify(sourcePayload) },
-      ],
+
+    // Fail before calling an AI provider if temporal memory is not ready. This prevents extracting
+    // and marking sources as analyzed while the durable fact store is unavailable.
+    try { await db.memoryFact.count(); }
+    catch {
+      return NextResponse.json({ error:"La memoria temporale non è ancora attiva. L'analisi non è partita e non sono state usate quote AI." }, { status:503 });
+    }
+
+    const existingDerivedNotes = await Promise.all(sources.map(source =>
+      db.note.findFirst({ where:{ tags:{ contains:"#source-"+source.id } }, select:{ id:true,content:true,tags:true } })
+    ));
+    const cachedByIndex = new Map<number, any[]>();
+    const sourcePayload = sources.flatMap((source,index) => {
+      if (!userTranscripts[index].trim()) return [];
+      const cached = existingDerivedNotes[index] ? parseCachedTemporalCandidates(existingDerivedNotes[index]!.content) : null;
+      if (cached) { cachedByIndex.set(index,cached); return []; }
+      return [{ source_index:index, title:source.title, transcript:userTranscripts[index].slice(0,12000) }];
     });
-    const raw = completion.choices?.[0]?.message?.content;
-    if (typeof raw !== "string") throw new Error("Risposta AI vuota.");
-    const parsed = JSON.parse(raw);
-    const byIndex = new Map<number, any[]>(Array.isArray(parsed.sources) ? parsed.sources.map((item: any) => [Number(item.source_index), Array.isArray(item.insights) ? item.insights : []] as [number, any[]]) : []);
+
+    let byIndex = new Map<number, any[]>();
+    if (sourcePayload.length > 0) {
+      const completion = await openai.chat.completions.create({
+        model: "automatic", response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: "Sei un curatore estremamente selettivo del PROFILO PERSONALE, non un riassuntore di conversazioni. Estrai esclusivamente segnali durevoli, distintivi e utili a comprendere la persona: interessi autentici, passioni, curiosità ricorrenti, abilità dimostrate, talenti potenziali supportati da comportamenti, obiettivi personali/professionali, progetti realmente intrapresi, idee proprie, preferenze personali, sfide ricorrenti e decisioni personali. REGOLA CRITICA: il fatto che un contenuto sia scritto dall utente NON significa che descriva l utente. Escludi tassativamente dal PROFILO PERSONALE appunti universitari, definizioni, teorie, modelli (es. Porter), elenchi di nozioni, riassunti di libri/lezioni, esercizi, risposte d esame, materiale copiato o riformulato per studiare e qualsiasi conoscenza disciplinare che l utente sta semplicemente apprendendo. Se questi contenuti hanno valore come materiale consultabile, classificali esclusivamente come knowledge: non rappresentano automaticamente ciò che la persona sa, padroneggia o considera un interesse. Non trasformare un argomento studiato in passione o competenza: studiare marketing non prova che il marketing sia una passione; conoscere una definizione non prova un abilità. Una skill è ammissibile solo se ci sono prove di applicazione, pratica, risultati o uso autonomo, non la semplice esposizione a contenuti didattici. Un interesse richiede segnali personali espliciti o ricorrenza volontaria, non la presenza in appunti. Le idee devono essere proposte o sviluppate dall utente, non esempi di lezione. Distingui fatti, ipotesi e informazioni datate; non dedurre che siano attuali. Se una fonte contiene prevalentemente studio, non produrre insight personali; puoi estrarre al massimo 4 elementi knowledge utili e distinti, solo quando esiste una citazione USER fedele e il concetto è chiaramente presente. Usa solo evidenze USER e citazioni fedeli. Categorie ammesse per il profilo personale: profile|interest|skill|goal|project|idea|preference|decision|open_loop. È ammessa anche la categoria knowledge esclusivamente per concetti disciplinari, appunti o nozioni presenti nei messaggi USER: salvali come materiale consultabile nella knowledge base, senza mai interpretarli come tratti personali, interessi o competenze. Le knowledge non devono essere trasformate in nodi del profilo. ESCLUDI anche richieste isolate e banali: una domanda su un prodotto, una traduzione, un calcolo, una ricerca web, una richiesta di spiegazione, una configurazione tecnica, un consiglio occasionale o un singolo prompt creativo NON sono automaticamente interessi, preferenze, abilità o obiettivi. Non registrare comportamenti ovvi o dettagli contingenti. Dai priorità a dichiarazioni autobiografiche esplicite, preferenze stabili, attività ricorrenti, progetti realmente avviati e obiettivi ancora rilevanti. Per interessi e passioni cerca continuità o coinvolgimento volontario; per competenze richiedi applicazione concreta, risultati o esperienza; per obiettivi e progetti richiedi intenzione personale e stato comprensibile. Una sola domanda non dimostra un tratto. Se il segnale è generico, ovvio, isolato, datato senza conferma, contraddittorio o poco utile tra sei mesi, ESCLUDILO. Ogni evidenza deve essere una citazione letterale e rintracciabile in un singolo messaggio USER. Per ogni insight personale devi produrre property_key stabile e specifica della categoria (es. profile.location, preference.food, skill.excel, goal.career, project.app), value atomico e letterale contenuto nell evidenza, e context solo se anch esso compare esplicitamente nell evidenza. Non inventare property_key, value o context; se value non è ricavabile letteralmente, non creare il fatto. Per knowledge lascia i campi strutturati vuoti. Massimo 4 insight per fonte. Restituisci JSON valido nella forma {\"sources\":[{\"source_index\":0,\"insights\":[{\"category\":\"profile|interest|skill|goal|project|idea|preference|decision|open_loop|knowledge\",\"statement\":\"...\",\"property_key\":\"profile.location\",\"value\":\"Roma\",\"context\":\"\",\"confidence\":\"high|medium|low\",\"evidence\":\"breve citazione fedele del singolo messaggio USER\"}]}]}. Se non emerge un segnale personale concreto, restituisci un array vuoto. Non inventare." },
+          { role: "user", content: JSON.stringify(sourcePayload) },
+        ],
+      });
+      const raw = completion.choices?.[0]?.message?.content;
+      if (typeof raw !== "string") throw new Error("Risposta AI vuota.");
+      const parsed = JSON.parse(raw);
+      byIndex = new Map<number, any[]>(Array.isArray(parsed.sources) ? parsed.sources.map((item:any)=>[Number(item.source_index),Array.isArray(item.insights)?item.insights:[]] as [number,any[]]) : []);
+    }
     let extracted = 0;
     let profileAdded = 0;
     let opportunitiesAdded = 0;
@@ -83,7 +125,8 @@ export async function POST() {
 
     for (let index = 0; index < sources.length; index++) {
       const source = sources[index];
-      const insights = (byIndex.get(index) || []).flatMap((item: any) => {
+      const rawInsights = cachedByIndex.get(index) ?? byIndex.get(index) ?? [];
+      const insights = rawInsights.flatMap((item: any) => {
         if (typeof item.statement !== "string" || !item.statement.trim()) return [];
         if (typeof item.evidence !== "string") return [];
         const grounded = findGroundedUserEvidence(source.content, item.evidence);
@@ -115,11 +158,12 @@ export async function POST() {
           ...(personalInsights.length ? ["PROFILO PERSONALE · ipotesi da verificare", ...renderItems(personalInsights), ""] : []),
           ...(knowledgeInsights.length ? ["KNOWLEDGE BASE · materiale/concetti emersi; NON costituisce prova di competenza personale", ...renderItems(knowledgeInsights)] : []),
         ];
-        const content = sections.join("\n");
+        const temporalMarker = serializeTemporalCandidates(insights);
+        const content = sections.join("\n") + "\n\n" + temporalMarker;
         const tag = "#chatgpt-insight #derived #source-" + source.id + (knowledgeInsights.length ? " #chatgpt-knowledge" : "");
-        let derivedNote = await db.note.findFirst({ where: { tags: { contains: "#source-" + source.id } }, select: { id: true } });
+        let derivedNote = existingDerivedNotes[index] ? { id: existingDerivedNotes[index]!.id } : null;
 
-        // Recover safely if a previous request saved the insight note but failed halfway through graph synchronization.
+        // Persist structured candidates before graph/memory indexing. Retries reuse this payload and do not spend AI quota again.
         if (!derivedNote) {
           const note = await db.note.create({ data: { title: "[Analisi AI] " + source.title.replace("[ChatGPT] ", "").slice(0, 140), content, tags: tag } });
           derivedNote = { id: note.id };
@@ -128,6 +172,8 @@ export async function POST() {
             const vectorString = "[" + embedding.join(",") + "]";
             await db.$executeRawUnsafe('UPDATE "Note" SET embedding = $1::vector WHERE id = $2', vectorString, note.id);
           } catch { console.warn("Derived archive insight saved without embedding."); }
+        } else {
+          await db.note.update({ where:{id:derivedNote.id}, data:{content,tags:appendUniqueTags(existingDerivedNotes[index]!.tags,tag)} });
         }
         extracted += insights.length;
 
@@ -169,23 +215,18 @@ export async function POST() {
               ? item.context.trim().slice(0, 160)
               : null;
             const confidenceScore = item.confidence === "high" ? 0.85 : item.confidence === "medium" ? 0.65 : 0.4;
-            try {
-              const ingested = await ingestImportedMemoryFact({
-                propertyKey,
-                value: factValue,
-                sourceId: source.id,
-                contextKey,
-                confidence: confidenceScore,
-                evidenceExcerpt: evidence,
-                sourceMessageIndex: Number.isInteger(item.sourceMessageIndex) ? item.sourceMessageIndex : 0,
-                graphNodeId: node.id,
-              });
-              if (ingested.created) memoryFactsAdded++;
-              else if (!ingested.duplicateSource) duplicateSourcesLinked++;
-            } catch (error) {
-              // Keep archive extraction and graph evidence available if the additive temporal migration is not active yet.
-              console.warn("Temporal memory ingestion deferred:", error instanceof Error ? error.message : "unknown error");
-            }
+            const ingested = await ingestImportedMemoryFact({
+              propertyKey,
+              value: factValue,
+              sourceId: source.id,
+              contextKey,
+              confidence: confidenceScore,
+              evidenceExcerpt: evidence,
+              sourceMessageIndex: Number.isInteger(item.sourceMessageIndex) ? item.sourceMessageIndex : 0,
+              graphNodeId: node.id,
+            });
+            if (ingested.created) memoryFactsAdded++;
+            else if (!ingested.duplicateSource) duplicateSourcesLinked++;
           }
 
           // Only explicit idea entries become draft opportunities; ordinary interests or problems are not promoted automatically.
