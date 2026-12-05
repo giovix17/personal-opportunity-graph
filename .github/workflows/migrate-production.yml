@@ -51,14 +51,15 @@ jobs:
           npm ci
           npx prisma generate
           npx prisma validate
-      - name: Prepare migration history safely
+      - name: Inspect existing migration history (read-only)
+        id: history
         shell: bash
         run: |
           set -euo pipefail
           present="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public._prisma_migrations') IS NOT NULL")"
           if [ "$present" != "t" ]; then
-            echo "No Prisma history exists; recording only the already-present schema baseline."
-            npx prisma migrate resolve --applied 20261204123000_postgresql_baseline
+            echo "baseline_missing=true" >> "$GITHUB_OUTPUT"
+            echo "No Prisma history exists; a baseline record will be added only after the schema diff passes."
           else
             baseline="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name='20261204123000_postgresql_baseline' AND finished_at IS NOT NULL AND rolled_back_at IS NULL")"
             unexpected="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name NOT IN ('20261204123000_postgresql_baseline','20261204130000_temporal_memory_v2','20261204140000_decision_intelligence')")"
@@ -67,7 +68,8 @@ jobs:
               echo "::error::Existing migration history is not in the expected safe state. Stop for manual review."
               exit 1
             fi
-            echo "The known baseline is already recorded; continuing idempotently."
+            echo "baseline_missing=false" >> "$GITHUB_OUTPUT"
+            echo "The known baseline is already recorded; the workflow can resume idempotently."
           fi
       - name: Review proposed production schema diff (read-only)
         shell: bash
@@ -81,6 +83,9 @@ jobs:
           fi
           echo "Preflight contains additive changes only."
       - name: Record the already-existing schema as the baseline
+        run: npx prisma migrate resolve --applied 20261204123000_postgresql_baseline
+      - name: Record baseline if missing
+        if: steps.history.outputs.baseline_missing == 'true'
         run: npx prisma migrate resolve --applied 20261204123000_postgresql_baseline
       - name: Apply additive migrations
         run: npx prisma migrate deploy
