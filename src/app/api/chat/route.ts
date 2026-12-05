@@ -5,6 +5,7 @@ import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
 import { getEmbedding } from "@/lib/embeddings";
 import { PERSONAL_NOTE_WHERE } from "@/lib/note-filters";
+import { formatArchiveContext, mergeArchiveSearchHits, type ArchiveSearchHit } from "@/lib/archive-retrieval";
 
 export const dynamic = "force-dynamic";
 const chatSchema = z.object({
@@ -42,20 +43,55 @@ export async function POST(req: Request) {
       db.message.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
     ]);
 
-    let archiveContext = "Nessuna conversazione dell’archivio semanticamente indicizzata.";
+    let archiveContext = "Nessuna conversazione dell'archivio recuperata.";
     try {
-      const queryEmbedding = await getEmbedding(content);
-      const vectorString = `[${queryEmbedding.join(",")}]`;
-      const archiveHits = await db.$queryRaw<Array<{ title: string; content: string; score: number }>>`
-        SELECT title, content, 1 - (embedding <=> ${vectorString}::vector) AS score
+      const archiveCount = await db.$queryRaw<Array<{ count: number; embedded: number }>>`
+        SELECT COUNT(*)::int AS count,
+          COUNT(*) FILTER (WHERE embedding IS NOT NULL)::int AS embedded
         FROM "Note"
-        WHERE embedding IS NOT NULL AND (tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%')
-        ORDER BY embedding <=> ${vectorString}::vector
-        LIMIT 5
+        WHERE tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%'
       `;
-      if (archiveHits.length) archiveContext = archiveHits.map((hit, index) => `[Fonte ${index + 1} · ${hit.title} · pertinenza ${Number(hit.score).toFixed(2)}]\\n${hit.content.slice(0, 1800)}`).join("\\n\\n");
-    } catch (error) {
-      console.warn("ChatGPT archive retrieval unavailable; continuing with workspace context.");
+      if (Number(archiveCount[0]?.count || 0) > 0) {
+        let semanticHits: ArchiveSearchHit[] = [];
+        if (Number(archiveCount[0]?.embedded || 0) > 0) {
+          try {
+            const queryEmbedding = await getEmbedding(content);
+            const vectorString = `[${queryEmbedding.join(",")}]`;
+            semanticHits = await db.$queryRaw<ArchiveSearchHit[]>`
+              SELECT id, title, content, 1 - (embedding <=> ${vectorString}::vector) AS score
+              FROM "Note"
+              WHERE embedding IS NOT NULL AND (tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%')
+              ORDER BY embedding <=> ${vectorString}::vector
+              LIMIT 5
+            `;
+          } catch {
+            console.warn("Semantic archive retrieval unavailable; using lexical full-text fallback.");
+          }
+        }
+
+        let lexicalHits: ArchiveSearchHit[] = [];
+        try {
+          lexicalHits = await db.$queryRaw<ArchiveSearchHit[]>`
+            SELECT id, title, content,
+              ts_rank_cd(
+                to_tsvector('italian', coalesce(title, '') || ' ' || coalesce(content, '')),
+                plainto_tsquery('italian', ${content})
+              )::float8 AS score
+            FROM "Note"
+            WHERE (tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%')
+              AND to_tsvector('italian', coalesce(title, '') || ' ' || coalesce(content, ''))
+                  @@ plainto_tsquery('italian', ${content})
+            ORDER BY score DESC, "createdAt" DESC
+            LIMIT 5
+          `;
+        } catch {
+          console.warn("Lexical archive retrieval unavailable; continuing with available workspace context.");
+        }
+
+        archiveContext = formatArchiveContext(mergeArchiveSearchHits(semanticHits, lexicalHits, 7));
+      }
+    } catch {
+      console.warn("Archive retrieval unavailable; continuing with workspace context.");
     }
 
     const edgesContext = edges.map(e => "[" + e.source.label + "] --(" + e.type + (e.approved ? "" : ", proposta AI") + ")--> [" + e.target.label + "]: " + (e.motivation || "nessuna motivazione")).join("\n");
