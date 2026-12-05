@@ -3,7 +3,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -36,8 +35,10 @@ jobs:
         run: npm ci
       - name: Generate Prisma client
         run: npx prisma generate
-      - name: Validate PostgreSQL schema on disposable database
-        run: npx prisma db push --skip-generate
+      - name: Validate PostgreSQL migrations on disposable database
+        run: npx prisma migrate deploy
+      - name: Verify migrations match Prisma schema
+        run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
       - name: Unit tests
         run: npm test
       - name: Type check

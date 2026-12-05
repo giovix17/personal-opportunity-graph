@@ -1,0 +1,169 @@
+name: Controlled production migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      audit_only:
+        description: "Run read-only schema and migration-history checks only. No database writes."
+        required: true
+        type: boolean
+        default: true
+      backup_verified:
+        description: "I verified a current Neon backup or PITR restore point. This is a manual attestation; the workflow does not create or restore backups."
+        required: true
+        type: boolean
+        default: false
+      confirm_baseline:
+        description: "I authorize recording the existing schema as the PostgreSQL baseline (baseline SQL will NOT be executed)."
+        required: true
+        type: boolean
+        default: false
+      confirm_additive_migrations:
+        description: "I authorize applying the additive temporal-memory and decision-intelligence migrations."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-opportunity-graph-production-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: ${{ inputs.audit_only || (inputs.backup_verified && inputs.confirm_baseline && inputs.confirm_additive_migrations) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL_MIGRATION }}
+      DATABASE_URL_READONLY: ${{ secrets.PRODUCTION_DATABASE_URL_READONLY }}
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Verify read-only connection
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL_READONLY:-}" || { echo "::error::Missing PRODUCTION_DATABASE_URL_READONLY."; exit 1; }
+          read_only="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT (NOT has_database_privilege(current_user, current_database(), 'CREATE')) AND (NOT has_schema_privilege(current_user, current_schema(), 'CREATE')) AND NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=current_schema() AND c.relkind IN ('r','p') AND (has_table_privilege(current_user,c.oid,'INSERT') OR has_table_privilege(current_user,c.oid,'UPDATE') OR has_table_privilege(current_user,c.oid,'DELETE') OR has_table_privilege(current_user,c.oid,'TRUNCATE')))")"
+          if [ "$read_only" != "t" ]; then
+            echo "::error::The inspection connection has write privileges or could not be verified as read-only. Stop."
+            exit 1
+          fi
+          echo "Read-only connection privilege check passed."
+
+      - name: Verify migration connection is the same direct database
+        if: ${{ !inputs.audit_only }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}" || { echo "::error::Missing PRODUCTION_DATABASE_URL_MIGRATION."; exit 1; }
+          node <<'NODE'
+          const migration = new URL(process.env.DATABASE_URL);
+          const inspection = new URL(process.env.DATABASE_URL_READONLY);
+          const normalizeHost = (host) => host.replace("-pooler.", ".");
+          const database = (url) => decodeURIComponent(url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname);
+          if (!["postgres:", "postgresql:"].includes(migration.protocol) ||
+              !["postgres:", "postgresql:"].includes(inspection.protocol)) {
+            throw new Error("Both database URLs must use PostgreSQL.");
+          }
+          if (migration.hostname.includes("-pooler")) {
+            throw new Error("The migration connection must use Neon direct connection, not a pooler.");
+          }
+          if (normalizeHost(migration.hostname) !== normalizeHost(inspection.hostname) ||
+              database(migration) !== database(inspection) ||
+              (migration.port || "5432") !== (inspection.port || "5432")) {
+            throw new Error("Migration and read-only URLs do not identify the same Neon endpoint and database.");
+          }
+          console.log("Direct migration and read-only inspection connections target the same database.");
+          NODE
+
+      - name: Install and validate Prisma model
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma validate
+
+      - name: Inspect existing migration history (read-only)
+        id: history
+        shell: bash
+        run: |
+          set -euo pipefail
+          present="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public._prisma_migrations') IS NOT NULL")"
+          if [ "$present" != "t" ]; then
+            echo "baseline_missing=true" >> "$GITHUB_OUTPUT"
+            echo "No Prisma history exists; a baseline record would be added only after the schema diff passes."
+          else
+            baseline="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name='20261204123000_postgresql_baseline' AND finished_at IS NOT NULL AND rolled_back_at IS NULL")"
+            unexpected="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name NOT IN ('20261204123000_postgresql_baseline','20261204130000_temporal_memory_v2','20261204140000_decision_intelligence')")"
+            failed="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL")"
+            if [ "$baseline" != "1" ] || [ "$unexpected" != "0" ] || [ "$failed" != "0" ]; then
+              echo "::error::Existing migration history is not in the expected safe state. Stop for manual review."
+              exit 1
+            fi
+            echo "baseline_missing=false" >> "$GITHUB_OUTPUT"
+            echo "Known baseline is recorded and migration history contains no unexpected entries."
+          fi
+
+      - name: Review proposed production schema diff (read-only)
+        id: schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          diff="$(npx prisma migrate diff --from-url "$DATABASE_URL_READONLY" --to-schema-datamodel prisma/schema.prisma --script)"
+          printf '%s\n' "$diff"
+          if printf '%s' "$diff" | grep -Eiq 'DROP|ALTER COLUMN|ALTER TYPE|RENAME|TRUNCATE|DELETE FROM|UPDATE '; then
+            echo "::error::Unexpected destructive or mutating schema diff. No migration was executed."
+            exit 1
+          fi
+            printf '%s\n' "$unexpected"
+          if [ -n "$unexpected" ]; then
+            printf '%s\n' "$unexpected"
+            echo "::error::Schema diff contains statements outside the reviewed additive allowlist."
+            exit 1
+          fi
+          if [ "${{ steps.history.outputs.baseline_missing }}" = "true" ]; then
+            for table in MemoryFact Contradiction MemoryEvent MemoryRelation DecisionRecord; do
+              if ! printf '%s' "$diff" | grep -Fq "CREATE TABLE \"$table\""; then
+                echo "::error::Expected new table $table is not absent from the current schema diff; stop for manual reconciliation."
+                exit 1
+              fi
+            done
+          fi
+          echo "Preflight contains only the reviewed additive temporal and decision schema."
+
+      - name: Finish read-only audit
+        if: ${{ inputs.audit_only }}
+        run: echo "Read-only audit completed. No database writes were performed."
+
+      - name: Record baseline if missing
+        if: ${{ !inputs.audit_only && steps.history.outputs.baseline_missing == 'true' }}
+        run: npx prisma migrate resolve --applied 20261204123000_postgresql_baseline
+
+      - name: Apply additive migrations
+        if: ${{ !inputs.audit_only }}
+        run: npx prisma migrate deploy
+
+      - name: Verify migration history and zero schema drift
+        if: ${{ !inputs.audit_only }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx prisma migrate diff --from-url "$DATABASE_URL_READONLY" --to-schema-datamodel prisma/schema.prisma --exit-code
+          applied="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL")"
+          failed="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL")"
+          test "$applied" = "3"
+          test "$failed" = "0"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SELECT migration_name, finished_at, rolled_back_at FROM public._prisma_migrations ORDER BY started_at"
+          echo "Production migrations completed and schema matches Prisma."
