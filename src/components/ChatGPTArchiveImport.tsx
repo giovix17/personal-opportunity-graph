@@ -131,7 +131,7 @@ export function ChatGPTArchiveImport() {
             throw new Error(message);
           }
           processedThisRound += result.processed || 0;
-          setStatus("Memoria in elaborazione: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nuovi elementi nell'ultimo lotto.");
+          setStatus("Memoria in elaborazione: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nodi aggiunti · " + (result.memoryFactsAdded || 0) + " fatti temporali proposti · " + (result.duplicateSourcesLinked || 0) + " fonti collegate.");
           if (result.done || !result.processed) break;
         }
         await refreshAnalysisStats();
