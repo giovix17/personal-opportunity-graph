@@ -87,6 +87,14 @@ jobs:
             echo "::error::Schema diff contains statements outside the reviewed additive allowlist."
             exit 1
           fi
+          if [ "${{ steps.history.outputs.baseline_missing }}" = "true" ]; then
+            for table in MemoryFact Contradiction MemoryEvent MemoryRelation DecisionRecord; do
+              if ! printf '%s' "$diff" | grep -q "CREATE TABLE \"$table\""; then
+                echo "::error::Expected new table $table is not absent from the current schema diff; stop for manual reconciliation."
+                exit 1
+              fi
+            done
+          fi
           echo "Preflight contains only the reviewed additive temporal and decision schema."
       - name: Record baseline if missing
         if: steps.history.outputs.baseline_missing == 'true'
