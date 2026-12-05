@@ -15,7 +15,7 @@ These are repository-local, project-specific agent instructions. They do not add
 | `knowledge-graph-opportunity` | Graph semantics and evidence-grounded opportunity discovery |
 | `ai-provider-resilience` | Free-tier provider routing, quota resilience and deterministic fallback |
 | `security-review` | Defensive source-first security review |
-| `netlify-release-safety` | Primary Netlify release discipline and secondary Vercel separation |
+| `deployment-release-safety` | Vercel-primary release discipline with Netlify retained as secondary |
 
 ## Upstream references
 
@@ -28,6 +28,10 @@ The skills incorporate project-specific guardrails and point to upstream materia
 - Cloudflare Security Audit Skill: https://github.com/cloudflare/security-audit-skill
 - Superpowers: https://github.com/obra/superpowers
 - UI/UX Pro Max: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+
+## Current deployment policy
+
+Vercel is the current primary production and working environment following the user's latest direction. Netlify remains connected as a secondary/alternative deployment and must not be deleted. Verify both independently; a successful Vercel release does not prove Netlify has updated.
 
 ## Compatibility policy
 
