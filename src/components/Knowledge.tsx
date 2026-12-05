@@ -118,7 +118,7 @@ export function Knowledge() {
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-3 text-zinc-500" />
-            <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && semanticSearch()} placeholder="Cerca per concetto (es. 'strategie di marketing')..." className="w-full pl-9 pr-4 py-2 rounded-lg border outline-none text-sm glass-panel" style={{ borderColor: "var(--border)" }} />
+            <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && semanticSearch()} aria-label="Cerca nelle note" placeholder="Cerca per concetto (es. 'strategie di marketing')..." className="w-full pl-9 pr-4 py-2 rounded-lg border outline-none text-sm glass-panel" style={{ borderColor: "var(--border)" }} />
           </div>
           <button type="button" onClick={semanticSearch} disabled={saving || searching} className="px-4 py-2 rounded-lg text-sm font-medium text-white shadow-sm flex items-center gap-2 disabled:opacity-50" style={{ background: "var(--accent)" }}><Sparkles size={16}/> {searching ? "Ricerca…" : "Cerca"}</button>
         </div>
