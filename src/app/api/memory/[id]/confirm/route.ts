@@ -34,7 +34,7 @@ export async function POST(request:Request,context:{params:{id:string}}) {
         where:{id:parsed.data.contradictionId,status:"OPEN",OR:[{factAId:id,factBId:previous.id},{factAId:previous.id,factBId:id}]},
       });
       if(!contradiction)return NextResponse.json({error:"La contraddizione non è aperta o non collega i due fatti selezionati."},{status:409});
-      const validityBoundary=requestedValidFrom??now;
+      const validityBoundary=requestedValidFrom??fact.validFrom??now;
       if(previous.validFrom&&validityBoundary.getTime()<=previous.validFrom.getTime())
         return NextResponse.json({error:"La nuova validità deve iniziare dopo l'inizio del fatto che viene superato."},{status:400});
 
