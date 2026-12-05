@@ -223,12 +223,13 @@ export function ChatGPTArchiveImport() {
   const importArchive = async (file?: File) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".zip")) {
-      toast.error("Seleziona il file ZIP originale dell'esportazione ChatGPT.");
+      toast.error("Seleziona il file ZIP originale dell’esportazione ChatGPT.");
       return;
     }
     setBusy(true);
     setFinished(false);
-    setStatus("Lettura dell'indice dell'archivio…");
+    setAuditSummary(null);
+    setStatus("Lettura dell’indice dell’archivio…");
     setProgress({ done: 0, total: 0, created: 0, updated: 0 });
     try {
       const tailStart = Math.max(0, file.size - 65557);
@@ -236,7 +237,7 @@ export function ChatGPTArchiveImport() {
       const entries = findZipEntries(tail, tailStart);
       const byName = new Map(entries.map(entry => [entry.name, entry]));
       const conversationFiles = [...byName.keys()].filter(name => /^conversations-\d+\.json$/i.test(name)).sort();
-      if (!conversationFiles.length) throw new Error("Non trovo i file conversations-000.json nell'archivio.");
+      if (!conversationFiles.length) throw new Error("Non trovo i file conversations-000.json nell’archivio.");
       const assetEntry = byName.get("conversation_asset_file_names.json");
       const summaryEntry = byName.get("conversation_summaries.json");
       const manifestEntry = byName.get("export_manifest.json");
@@ -246,41 +247,68 @@ export function ChatGPTArchiveImport() {
       const manifestText = manifestEntry ? new TextDecoder().decode(await extractZipEntry(file, manifestEntry)) : "";
       const conversations: any[] = [];
       for (const name of conversationFiles) {
-        setStatus(`Lettura ${name}…`);
+        setStatus("Lettura " + name + "…");
         const entry = byName.get(name)!;
         const parsed = JSON.parse(new TextDecoder().decode(await extractZipEntry(file, entry)));
         if (Array.isArray(parsed)) conversations.push(...parsed);
       }
-      setProgress({ done: 0, total: conversations.length, created: 0, updated: 0 });
+
+      const prepared = conversations.map((conversation: any) => {
+        const nodes = Object.values(conversation.mapping || {}) as any[];
+        const messages = nodes.filter(node => node?.message).map(node => node.message).sort((a, b) => (a.create_time || 0) - (b.create_time || 0));
+        const lines = messages.map(message => {
+          const role = message.author?.role || message.author?.name || "unknown";
+          const messageText = getText(message.content?.parts ?? message.content);
+          const attachmentRefs = JSON.stringify(message).match(/file-[A-Za-z0-9_-]+\.dat/g) || [];
+          const attachmentNames = [...new Set(attachmentRefs)].map(id => assetNames[id] ? id + " → " + assetNames[id] : id);
+          const attachments = attachmentNames.length ? "\n[Allegati: " + attachmentNames.join(", ") + "]" : "";
+          return messageText.trim() ? "[" + role.toUpperCase() + "] " + messageText.trim() + attachments : attachmentNames.length ? "[" + role.toUpperCase() + "] [Messaggio con allegato: " + attachmentNames.join(", ") + "]" : "";
+        }).filter(Boolean);
+        return {
+          id: String(conversation.conversation_id || conversation.id || ""),
+          title: String(conversation.title || "Conversazione senza titolo"),
+          createTime: conversation.create_time || null,
+          updateTime: conversation.update_time || null,
+          messageCount: messages.length,
+          transcript: lines.join("\n\n"),
+          metadata: { isArchived: !!conversation.is_archived, defaultModel: conversation.default_model_slug || null },
+        };
+      }).filter(item => item.id);
+      if (!prepared.length) throw new Error("L’archivio non contiene conversazioni importabili.");
+
+      setStatus("Verifica della completezza rispetto al database…");
+      const auditManifest = await Promise.all(prepared.map(async item => ({
+        id: item.id,
+        chunkHashes: await Promise.all(splitText(item.transcript).map(sha256)),
+      })));
+      const auditResponse = await fetch("/api/import/chatgpt/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversations: auditManifest }),
+      });
+      const audit = await auditResponse.json();
+      if (!auditResponse.ok) throw new Error(audit.error || "Verifica di completezza non riuscita.");
+      setAuditSummary({
+        expectedConversations: audit.expectedConversations,
+        completeConversations: audit.completeConversations,
+        incompleteConversations: audit.incompleteConversations,
+        expectedChunks: audit.expectedChunks,
+        presentChunks: audit.presentChunks,
+        missingChunks: audit.missingChunks,
+        mismatchedChunks: audit.mismatchedChunks,
+        extraChunks: audit.extraChunks,
+      });
+
+      const incompleteIds = new Set<string>(audit.incompleteIds || []);
+      const importQueue = prepared.filter(item => incompleteIds.has(item.id));
       let created = 0;
       let updated = 0;
+      const alreadyComplete = prepared.length - importQueue.length;
+      setProgress({ done: alreadyComplete, total: prepared.length, created: 0, updated: 0 });
+      setStatus("Verifica: " + alreadyComplete + " conversazioni complete, " + importQueue.length + " da recuperare. Importo solo quelle incomplete…");
       const batchSize = 2;
-      for (let start = 0; start < conversations.length; start += batchSize) {
-        const batch = conversations.slice(start, start + batchSize).map((conversation: any) => {
-          const nodes = Object.values(conversation.mapping || {}) as any[];
-          const messages = nodes
-            .filter(node => node?.message)
-            .map(node => node.message)
-            .sort((a, b) => (a.create_time || 0) - (b.create_time || 0));
-          const lines = messages.map(message => {
-            const role = message.author?.role || message.author?.name || "unknown";
-            const text = getText(message.content?.parts ?? message.content);
-            const metadata = message.metadata || {};
-            const attachmentRefs = JSON.stringify(message).match(/file-[A-Za-z0-9_-]+\.dat/g) || [];
-            const attachmentNames = [...new Set(attachmentRefs)].map(id => assetNames[id] ? `${id} → ${assetNames[id]}` : id);
-            const attachments = attachmentNames.length ? `\n[Allegati: ${attachmentNames.join(", ")}]` : "";
-            return text.trim() ? `[${role.toUpperCase()}] ${text.trim()}${attachments}` : attachmentNames.length ? `[${role.toUpperCase()}] [Messaggio con allegato: ${attachmentNames.join(", ")}]` : "";
-          }).filter(Boolean);
-          return {
-            id: String(conversation.conversation_id || conversation.id || ""),
-            title: String(conversation.title || "Conversazione senza titolo"),
-            createTime: conversation.create_time || null,
-            updateTime: conversation.update_time || null,
-            messageCount: messages.length,
-            transcript: lines.join("\n\n"),
-            metadata: { isArchived: !!conversation.is_archived, defaultModel: conversation.default_model_slug || null },
-          };
-        }).filter(item => item.id);
+      for (let start = 0; start < importQueue.length; start += batchSize) {
+        const batch = importQueue.slice(start, start + batchSize);
         const response = await fetch("/api/import/chatgpt", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -290,10 +318,11 @@ export function ChatGPTArchiveImport() {
         if (!response.ok) throw new Error(result.error || "Errore durante il salvataggio del lotto.");
         created += result.created || 0;
         updated += result.updated || 0;
-        const done = Math.min(start + batch.length, conversations.length);
-        setProgress({ done, total: conversations.length, created, updated });
-        setStatus(`Importate ${done} di ${conversations.length} conversazioni…`);
+        const done = alreadyComplete + Math.min(start + batch.length, importQueue.length);
+        setProgress({ done, total: prepared.length, created, updated });
+        setStatus("Recupero archivio: " + done.toLocaleString("it-IT") + " di " + prepared.length.toLocaleString("it-IT") + " conversazioni verificate…");
       }
+
       const auxiliaryRecords = [
         { id: "archive-conversation-summaries", title: "Riepiloghi memoria esportazione ChatGPT", transcript: summaryText },
         { id: "archive-asset-index", title: "Indice allegati esportazione ChatGPT", transcript: JSON.stringify(assetNames, null, 2) },
@@ -305,12 +334,17 @@ export function ChatGPTArchiveImport() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ conversations: auxiliaryRecords.map(record => ({ ...record, messageCount: 0 })) }),
         });
-        if (!response.ok) throw new Error("Conversazioni importate, ma non è stato possibile salvare gli indici ausiliari.");
+        if (!response.ok) throw new Error("Conversazioni verificate, ma non è stato possibile aggiornare gli indici ausiliari.");
       }
-      setStatus("Importazione completata. Le conversazioni sono ora consultabili nella sezione Conoscenza.");
+
+      const recovered = audit.incompleteConversations || 0;
+      const finalStatus = recovered
+        ? "Archivio riallineato: recuperate " + recovered + " conversazioni incomplete. Le fonti già analizzate e identiche sono state preservate."
+        : "Archivio già completo: nessuna conversazione è stata riscritta.";
+      setStatus(finalStatus);
       setFinished(true);
-      toast.success("Archivio ChatGPT importato. Avvio elaborazione automatica.");
-      void runAutomaticProcessing();
+      toast.success(recovered ? "Verifica completata: recuperate le parti mancanti." : "Archivio già completo: nessun duplicato creato.");
+      if (recovered) void runAutomaticProcessing();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Importazione non riuscita.";
       setStatus(message);
