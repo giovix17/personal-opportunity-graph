@@ -3,12 +3,14 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { confirmedFactPatch, supersededFactPatch } from "@/lib/memory-facts";
 import { readTemporalMemory, writeTemporalMemory } from "@/lib/temporal-memory";
+import { syncGraphNodeConfidence } from "@/lib/graph-memory-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 async function markGraphNodeConfirmed(tx:any, graphNodeId:string|null, now:Date) {
   if(!graphNodeId) return;
+  await syncGraphNodeConfidence(tx,graphNodeId,"DECLARED");
   const node=await tx.graphNode.findUnique({where:{id:graphNodeId},select:{id:true,description:true}});
   if(!node) return;
   const previous=readTemporalMemory(node.description);
@@ -59,10 +61,7 @@ export async function POST(request:Request,context:{params:{id:string}}) {
         });
         const superseded=await tx.memoryFact.update({where:{id:previous.id},data:supersededFactPatch(validityBoundary,id)});
         await markGraphNodeConfirmed(tx,fact.graphNodeId,now);
-        if(previous.graphNodeId) {
-          const otherActive=await tx.memoryFact.findFirst({where:{graphNodeId:previous.graphNodeId,id:{not:previous.id},status:"CONFIRMED",validTo:null,archivedAt:null},select:{id:true}});
-          if(!otherActive) await tx.graphNode.updateMany({where:{id:previous.graphNodeId},data:{confidence:"SUPERSEDED"}});
-        }
+        await syncGraphNodeConfidence(tx,previous.graphNodeId,"SUPERSEDED");
         await tx.contradiction.update({where:{id:contradiction.id},data:{status:"RESOLVED",resolution:"MANUAL_CONFIRMATION",resolvedAt:now}});
         await tx.memoryEvent.create({data:{
           factId:id,eventType:"confirmed",actor:"USER",
