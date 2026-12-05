@@ -66,6 +66,15 @@ export async function POST(request: Request) {
       }
 
       const chunks = splitText(raw.transcript);
+      const existingNotes = await db.note.findMany({
+        where: { tags: { contains: "chatgpt_" + archiveId + "_part_" } },
+        select: { id: true, title: true, content: true, tags: true },
+      });
+      const existingByMarker = new Map<string, typeof existingNotes[number]>();
+      for (const note of existingNotes) {
+        const markerToken = note.tags.split(/\\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\\d+$/.test(tag));
+        if (markerToken && markerToken.startsWith("chatgpt_" + archiveId + "_part_")) existingByMarker.set(markerToken, note);
+      }
       for (let index = 0; index < chunks.length; index++) {
         const marker = `chatgpt_${archiveId}_part_${index + 1}`;
         const titleBase = normalizeDatabaseText(raw.title || "Conversazione senza titolo").slice(0, 130);
@@ -80,10 +89,7 @@ export async function POST(request: Request) {
           "",
           chunks[index],
         ].join("\n");
-        const existing = await db.note.findFirst({
-          where: { tags: { contains: marker } },
-          select: { id: true, title: true, content: true, tags: true },
-        });
+        const existing = existingByMarker.get(marker);
         if (existing) {
           if (existing.content === content && existing.title === title) {
             unchanged++;
@@ -101,8 +107,10 @@ export async function POST(request: Request) {
             data: { title, content, tags: preservedTags.join(" ") },
           });
           updated++;
+          existingByMarker.set(marker, { ...existing, title, content, tags: preservedTags.join(" ") });
         } else {
-          await db.note.create({ data: { title, content, tags: "#chatgpt-archive #conversation " + marker } });
+          const createdNote = await db.note.create({ data: { title, content, tags: "#chatgpt-archive #conversation " + marker }, select: { id: true, title: true, content: true, tags: true } });
+          existingByMarker.set(marker, createdNote);
           created++;
         }
       }
