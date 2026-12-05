@@ -1,8 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Sparkles, ArrowRight, Target, ShieldAlert, Lightbulb } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "sonner";
+
+const OpportunityIntelligencePanel = dynamic(() => import("@/components/OpportunityIntelligence").then(m => m.OpportunityIntelligence), { ssr: false });
 
 export function Opportunities() {
   const [items, setItems] = useState<any[]>([]);
@@ -73,6 +76,7 @@ export function Opportunities() {
   return (
     <div className="workspace-page animate-enter opportunity-studio">
       <SectionHeader eyebrow="Ideazione e valutazione" title="Opportunità" description="Individua possibilità coerenti con il tuo profilo, valuta le ipotesi e trasforma quelle promettenti in progetti." icon={<Lightbulb size={20}/>} actions={<button onClick={generate} disabled={busy} className="topbar-create">{busy ? <Sparkles className="animate-spin" size={16}/> : <Sparkles size={16}/>}<span>{busy ? "Analisi in corso…" : "Genera opportunità"}</span></button>}/>
+      <OpportunityIntelligencePanel />
       <section className="opportunity-studio-intro">
         <div className="opportunity-studio-copy"><span className="opportunity-studio-kicker"><Sparkles size={13}/> OPPORTUNITY INTELLIGENCE</span><h2>Le idee migliori meritano <span>un piano concreto.</span></h2><p>Esplora possibilità costruite sui tuoi segnali personali, confronta il loro potenziale e valida le ipotesi prima di investire tempo.</p></div>
         <div className="opportunity-studio-orbit" aria-hidden="true"><div/><div/><div/><Sparkles size={25}/></div>
