@@ -12,7 +12,7 @@
     "@dagrejs/dagre": "^3.1.4",
     "@google/generative-ai": "^0.24.1",
     "@hello-pangea/dnd": "^18.0.1",
-    "@prisma/client": "^5.20.0",
+    "@prisma/client": "^7.10.1",
     "@xyflow/react": "^12.3.0",
     "cheerio": "^1.2.0",
     "lucide-react": "^1.85.0",
