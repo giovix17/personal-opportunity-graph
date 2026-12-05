@@ -49,8 +49,8 @@ export function Sidebar({ active, onChange, isOpen, onClose }: {
 
   return (
     <>
-      {isOpen && <button type="button" aria-label="Chiudi menu" className="sidebar-backdrop fixed inset-0 bg-black/55 backdrop-blur-sm z-40 md:hidden" onClick={onClose} />}
-      <aside aria-label="Navigazione principale" className={`app-sidebar fixed md:static inset-y-0 left-0 z-50 flex flex-col transition-transform duration-300 ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
+      {isOpen && <button type="button" aria-label="Chiudi menu" className="sidebar-backdrop fixed inset-0 bg-black/55 backdrop-blur-sm z-40 min-[761px]:hidden" onClick={onClose} />}
+      <aside aria-label="Navigazione principale" className={`app-sidebar fixed min-[761px]:static inset-y-0 left-0 z-50 flex flex-col transition-transform duration-300 ${isOpen ? "translate-x-0" : "-translate-x-full min-[761px]:translate-x-0"}`}
         style={{ background: "var(--sidebar)", borderRight: "1px solid var(--border)" }}>
         <div className="sidebar-inner flex flex-col h-full overflow-y-auto overscroll-contain">
           <div className="sidebar-brand flex items-center justify-between shrink-0">
@@ -63,7 +63,7 @@ export function Sidebar({ active, onChange, isOpen, onClose }: {
                 <div className="text-[10px] uppercase tracking-[.15em] mt-0.5" style={{ color: "var(--text-muted)" }}>Il tuo spazio di lavoro</div>
               </div>
             </div>
-            <button type="button" onClick={onClose} aria-label="Chiudi menu" className="sidebar-close md:hidden p-2 rounded-lg hover:bg-white/5" style={{ color: "var(--text-muted)" }}><X size={18}/></button>
+            <button type="button" onClick={onClose} aria-label="Chiudi menu" className="sidebar-close min-[761px]:hidden p-2 rounded-lg hover:bg-white/5" style={{ color: "var(--text-muted)" }}><X size={18}/></button>
           </div>
 
           <nav className="sidebar-nav" aria-label="Sezioni">
