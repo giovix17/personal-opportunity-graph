@@ -61,19 +61,33 @@ export function Projects() {
     setTasks([]);
     setSmartContext({ nodes: [], notes: [] });
     try {
-      const [taskResponse, searchResponse] = await Promise.all([
+      const [taskResult, searchResult] = await Promise.allSettled([
         fetch(`/api/tasks?projectId=${encodeURIComponent(p.id)}`),
         fetch(`/api/search?q=${encodeURIComponent(p.name)}`),
       ]);
-      const [taskData, searchData] = await Promise.all([taskResponse.json(), searchResponse.json()]);
       if (requestId !== projectRequestRef.current || activeProjectIdRef.current !== p.id) return;
+      if (taskResult.status === "rejected") throw taskResult.reason;
+      const taskResponse = taskResult.value;
+      const taskData = await taskResponse.json();
       if (!taskResponse.ok) throw new Error(taskData.error || "Attività non disponibili.");
-      if (!searchResponse.ok) throw new Error(searchData.error || "Contesto correlato non disponibile.");
+
+      let searchData: any = {};
+      let searchAvailable = false;
+      if (searchResult.status === "fulfilled" && searchResult.value.ok) {
+        try {
+          searchData = await searchResult.value.json();
+          searchAvailable = true;
+        } catch {
+          searchAvailable = false;
+        }
+      }
+      if (requestId !== projectRequestRef.current || activeProjectIdRef.current !== p.id) return;
       setTasks(Array.isArray(taskData.items) ? taskData.items : []);
       setSmartContext({
-        nodes: Array.isArray(searchData.nodes) ? searchData.nodes : [],
-        notes: Array.isArray(searchData.notes) ? searchData.notes : [],
+        nodes: searchAvailable && Array.isArray(searchData.nodes) ? searchData.nodes : [],
+        notes: searchAvailable && Array.isArray(searchData.notes) ? searchData.notes : [],
       });
+      if (!searchAvailable) toast.info("Attività caricate; il contesto correlato non è disponibile al momento.");
     } catch (error) {
       if (requestId === projectRequestRef.current && activeProjectIdRef.current === p.id) {
         toast.error(error instanceof Error ? error.message : "Errore nel caricamento del progetto.");
