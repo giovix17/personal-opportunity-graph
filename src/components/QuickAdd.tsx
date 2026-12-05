@@ -33,7 +33,7 @@ export function QuickAdd({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
         </div>
         <div className="p-4">
           <textarea autoFocus value={content} onChange={e => setContent(e.target.value)} onKeyDown={e => { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSave(); } }} placeholder="Scrivi un pensiero, un'idea o incolla un link…" rows={5} maxLength={5000} aria-label="Contenuto da catturare" aria-describedby="quick-capture-hint" className="w-full p-3 rounded-lg border outline-none resize-none text-sm" style={{ background: "var(--bg)", borderColor: "var(--border)" }} />
-          <div className="flex justify-between items-center mt-4">
+          <div className="flex flex-wrap justify-between items-center gap-2 mt-4">
             <span id="quick-capture-hint" className="text-xs" style={{ color: "var(--text-muted)" }}>Invio per salvare · Shift + Invio per andare a capo</span>
             <span className="text-[10px] tabular-nums" aria-live="polite" style={{ color: "var(--text-muted)" }}>{content.length.toLocaleString("it-IT")} / 5.000</span>
             <button onClick={handleSave} className="px-4 py-2 rounded-lg font-medium text-white flex items-center gap-2 shadow-sm disabled:opacity-50" disabled={saving || !content.trim()} style={{ background: "var(--accent)" }}>{saving ? "Salvataggio…" : <><Send size={16}/> Salva pensiero</>}</button>
