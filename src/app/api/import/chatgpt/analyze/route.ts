@@ -4,6 +4,7 @@ import { openai } from "@/lib/openai";
 import { getEmbedding } from "@/lib/embeddings";
 import { appendUniqueTags, extractUserMessages, findGroundedUserEvidence, normalizeMemoryText, scoreMemoryCandidate } from "@/lib/memory-quality";
 import { ingestImportedMemoryFact } from "@/lib/memory-fact-ingestion";
+import { parseCachedTemporalCandidates, serializeTemporalCandidates } from "@/lib/temporal-candidate-cache";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -22,33 +23,6 @@ const graphTypes: Record<string, string> = {
   open_loop: "OPEN_LOOP",
   profile: "PROFILE",
 };
-
-const TEMPORAL_CANDIDATES_MARKER = "<!-- POG_TEMPORAL_CANDIDATES_V1:";
-function parseCachedTemporalCandidates(content: string): any[] | null {
-  const start = content.indexOf(TEMPORAL_CANDIDATES_MARKER);
-  if (start < 0) return null;
-  const jsonStart = start + TEMPORAL_CANDIDATES_MARKER.length;
-  const end = content.indexOf(" -->", jsonStart);
-  if (end < 0) return null;
-  try {
-    const parsed = JSON.parse(content.slice(jsonStart, end));
-    return Array.isArray(parsed) ? parsed : null;
-  } catch { return null; }
-}
-function serializeTemporalCandidates(insights: any[]) {
-  const payload = insights.map(item => ({
-    category: item.category,
-    statement: item.statement,
-    property_key: item.property_key || null,
-    value: item.value || null,
-    context: item.context || null,
-    confidence: item.confidence || null,
-    evidence: item.evidence,
-    sourceMessageIndex: item.sourceMessageIndex,
-  }));
-  // Avoid terminating the HTML comment if an evidence quote contains a double hyphen.
-  return TEMPORAL_CANDIDATES_MARKER + JSON.stringify(payload).replace(/--/g, "\\u002d\\u002d") + " -->";
-}
 
 function cleanLabel(value: string) {
   const cleaned = value.trim().replace(/\s+/g, " ");
