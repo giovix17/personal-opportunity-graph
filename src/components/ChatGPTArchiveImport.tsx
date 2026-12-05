@@ -407,6 +407,14 @@ export function ChatGPTArchiveImport() {
         {progress.total > 0 && <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--bg)" }}><div className="h-full rounded-full" style={{ width: `${percent}%`, background: "var(--accent)" }} /></div>}
         {progress.total > 0 && <p className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>{progress.done.toLocaleString("it-IT")} / {progress.total.toLocaleString("it-IT")} conversazioni · {progress.created.toLocaleString("it-IT")} nuove parti · {progress.updated.toLocaleString("it-IT")} aggiornate</p>}
       </div>}
+      {auditSummary && <div className="mt-4 rounded-lg border p-3 text-xs space-y-2" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-semibold">Verifica completezza archivio</span>
+          <span className="font-semibold tabular-nums">{auditSummary.completeConversations.toLocaleString("it-IT")} / {auditSummary.expectedConversations.toLocaleString("it-IT")} conversazioni complete</span>
+        </div>
+        <p style={{ color: "var(--text-muted)" }}>{auditSummary.presentChunks.toLocaleString("it-IT")} / {auditSummary.expectedChunks.toLocaleString("it-IT")} parti verificate · {auditSummary.missingChunks.toLocaleString("it-IT")} mancanti · {auditSummary.mismatchedChunks.toLocaleString("it-IT")} da aggiornare</p>
+        {auditSummary.extraChunks > 0 && <p style={{ color: "var(--text-muted)" }}>{auditSummary.extraChunks.toLocaleString("it-IT")} parti aggiuntive non presenti nell’esportazione corrente: conservate, non eliminate.</p>}
+      </div>}
       {finished && <p className="text-sm mt-3 flex items-center gap-2 text-emerald-600"><CheckCircle2 size={16} /> Importazione completata.</p>}
       {!busy && status && !finished && <p className="text-sm mt-3 flex items-center gap-2 text-red-500"><XCircle size={16} /> Puoi riprovare: i lotti già salvati non verranno duplicati.</p>}
     </section>
