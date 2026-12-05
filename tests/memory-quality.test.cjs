@@ -189,7 +189,7 @@ test("grounded evidence preserves the exact quote and USER message index", () =>
     "[USER] Prima frase senza rilevanza.",
     "[ASSISTANT] Risposta non utilizzabile come fonte.",
     "[USER]  Mi piace davvero costruire prodotti digitali.  ",
-  ].join("\\n\\n");
+  ].join("\n\n");
   const match = findGroundedUserEvidence(transcript, "mi piace davvero costruire prodotti digitali");
   assert.ok(match);
   assert.equal(match.sourceAuthor, "USER");
@@ -203,7 +203,7 @@ test("evidence cannot be assembled by joining separate USER messages", () => {
     "[USER] I really enjoy building small digital products",
     "[ASSISTANT] An unrelated response.",
     "[USER] and learning how to validate them",
-  ].join("\\n\\n");
+  ].join("\n\n");
   const stitched = "small digital products and learning how to validate";
   assert.equal(findGroundedUserEvidence(transcript, stitched), null);
   assert.equal(evidenceIsGrounded(transcript, stitched), false);
