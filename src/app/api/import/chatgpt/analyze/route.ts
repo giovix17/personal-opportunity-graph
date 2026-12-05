@@ -43,7 +43,7 @@ export async function GET() {
 export async function POST() {
   try {
     const sources = await db.note.findMany({ where: pendingWhere, orderBy: { createdAt: "asc" }, take: 3 });
-    if (!sources.length) return NextResponse.json({ processed:0, extracted:0, profileAdded:0, memoryFactsAdded:0, duplicateSourcesLinked:0, opportunitiesAdded:0, skippedNoUserText:0, pending:0, done:true });
+    if (!sources.length) return NextResponse.json({ processed:0, extracted:0, profileAdded:0, memoryFactsAdded:0, duplicateSourcesLinked:0, ideaCandidates:0, skippedNoUserText:0, pending:0, done:true });
     const userTranscripts = sources.map(source => extractUserMessages(source.content));
     for (let index = 0; index < sources.length; index++) {
       if (!userTranscripts[index].trim()) {
@@ -56,7 +56,7 @@ export async function POST() {
     const skippedNoUserText = userTranscripts.filter(text => !text.trim()).length;
     if (skippedNoUserText === sources.length) {
       const pending = await db.note.count({ where: pendingWhere });
-      return NextResponse.json({ processed:sources.length, extracted:0, profileAdded:0, memoryFactsAdded:0, duplicateSourcesLinked:0, opportunitiesAdded:0, skippedNoUserText, pending, done:pending===0 });
+      return NextResponse.json({ processed:sources.length, extracted:0, profileAdded:0, memoryFactsAdded:0, duplicateSourcesLinked:0, ideaCandidates:0, skippedNoUserText, pending, done:pending===0 });
     }
 
     // Fail before calling an AI provider if temporal memory is not ready. This prevents extracting
@@ -93,7 +93,7 @@ export async function POST() {
     }
     let extracted = 0;
     let profileAdded = 0;
-    let opportunitiesAdded = 0;
+    let ideaCandidates = 0;
     let memoryFactsAdded = 0;
     let duplicateSourcesLinked = 0;
 
@@ -205,35 +205,9 @@ export async function POST() {
             else if (!ingested.duplicateSource) duplicateSourcesLinked++;
           }
 
-          // Only explicit idea entries become draft opportunities; ordinary interests or problems are not promoted automatically.
-          if (item.category === "idea" && ["high", "medium"].includes(item.confidence)) {
-            const opportunityName = cleanLabel(item.statement);
-            const opportunityMarker = "[Fonte archivio: " + source.id + "]";
-            const alreadyExists = await db.opportunity.findFirst({
-              where: { OR: [{ name: { equals: opportunityName, mode: "insensitive" } }, { description: { contains: opportunityMarker } }] },
-              select: { id: true },
-            });
-            if (!alreadyExists) {
-              const scores = { interest: 2, fun: 2, utility: 2, originality: 2, feasibility: 2, learning: 2, commercial: 1 };
-              await db.opportunity.create({
-                data: {
-                  name: opportunityName.slice(0, 120),
-                  description: ("Idea emersa da una conversazione precedente. Da validare: non è una decisione né un progetto approvato.\n\n" + evidence + "\n\n" + opportunityMarker).slice(0, 1200),
-                  problem: "Da chiarire attraverso una verifica con l'utente.",
-                  target: "Da definire.",
-                  solution: item.statement.trim().slice(0, 800),
-                  mvpFeatures: JSON.stringify(["Chiarire il bisogno", "Verificare che il problema sia ancora attuale"]),
-                  difficulty: 3,
-                  mvpTimeWeeks: null,
-                  scores: JSON.stringify(scores),
-                  weightedScore: 1.9,
-                  status: "NEW",
-                  linkedNodeIds: JSON.stringify([node.id]),
-                },
-              });
-              opportunitiesAdded++;
-            }
-          }
+          // Ideas remain evidence-backed graph hypotheses; conversion to Opportunity requires an explicit user action.
+          if (item.category === "idea") ideaCandidates++;
+
         }
       }
       await db.note.update({
@@ -243,7 +217,7 @@ export async function POST() {
     }
     const pending = await db.note.count({ where: pendingWhere });
     return NextResponse.json({
-      processed: sources.length, extracted, profileAdded, memoryFactsAdded, duplicateSourcesLinked, opportunitiesAdded,
+      processed: sources.length, extracted, profileAdded, memoryFactsAdded, duplicateSourcesLinked, ideaCandidates,
       skippedNoUserText: userTranscripts.filter(text => !text.trim()).length,
       pending, done: pending === 0,
     });
