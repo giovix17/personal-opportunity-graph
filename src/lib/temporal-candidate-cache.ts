@@ -36,10 +36,10 @@ export function serializeTemporalCandidates(insights: TemporalCandidate[]) {
   const payload = insights.map(item => ({
     category: item.category,
     statement: item.statement,
-    property_key: item.property_key || null,
-    value: item.value || null,
-    context: item.context || null,
-    confidence: item.confidence || null,
+    ...(item.property_key ? { property_key: item.property_key } : {}),
+    ...(item.value ? { value: item.value } : {}),
+    ...(item.context ? { context: item.context } : {}),
+    ...(item.confidence ? { confidence: item.confidence } : {}),
     evidence: item.evidence,
     sourceMessageIndex: item.sourceMessageIndex,
   }));
