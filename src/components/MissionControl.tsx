@@ -40,6 +40,7 @@ export function MissionControl({ onNavigate }: { onNavigate: (destination: strin
   const [profile, setProfile] = useState<Profile | null>(null);
   const [nextAction, setNextAction] = useState<NextAction | null>(null);
   const [radar, setRadar] = useState<Radar>(null);
+  const [radarBusy, setRadarBusy] = useState(false);
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -58,13 +59,11 @@ export function MissionControl({ onNavigate }: { onNavigate: (destination: strin
     const requests = await Promise.allSettled([
       fetch("/api/intelligence/profile", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject()),
       fetch("/api/next-action", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject()),
-      fetch("/api/radar", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject()),
       fetch("/api/decisions", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject()),
     ]);
     if (requests[0].status === "fulfilled") setProfile(requests[0].value.profile || null);
     if (requests[1].status === "fulfilled") setNextAction(requests[1].value);
-    if (requests[2].status === "fulfilled") setRadar(requests[2].value.radar || null);
-    if (requests[3].status === "fulfilled") setDecisions(requests[3].value.items || []);
+    if (requests[2].status === "fulfilled") setDecisions(requests[2].value.items || []);
     setLoading(false);
   }, []);
 
@@ -81,6 +80,22 @@ export function MissionControl({ onNavigate }: { onNavigate: (destination: strin
     if (profile.totals.openOpportunities === 0) items.push({ title: "Il radar delle opportunità è da alimentare", detail: "Collega interessi, competenze e problemi per generare nuove possibilità.", kind: "opportunity" });
     return items.slice(0, 3);
   }, [profile]);
+
+  const generateRadar = async () => {
+    if (radarBusy) return;
+    setRadarBusy(true);
+    try {
+      const response = await fetch("/api/radar", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Radar temporaneamente non disponibile.");
+      setRadar(data.radar || null);
+      if (!data.radar) toast.info("Non ci sono ancora abbastanza segnali confermati per generare una proposta.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Non è stato possibile aggiornare il radar.");
+    } finally {
+      setRadarBusy(false);
+    }
+  };
 
   const createDecision = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -162,7 +177,21 @@ export function MissionControl({ onNavigate }: { onNavigate: (destination: strin
         </article>
         <article className="rounded-3xl border p-5 md:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
           <div className="flex items-center gap-2"><div className="rounded-xl p-2" style={{ background: "var(--surface-soft)", color: "var(--accent)" }}><Telescope size={17}/></div><div><h3 className="text-sm font-semibold">Opportunity radar</h3><p className="text-[11px]" style={{ color: "var(--text-muted)" }}>Possibilità collegate a segnali confermati</p></div></div>
-          {radar ? <div className="mt-5 rounded-2xl p-4" style={{ background: "var(--surface-soft)" }}><h4 className="text-base font-semibold">{radar.title || "Segnale da esplorare"}</h4><p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>{radar.description}</p><p className="mt-3 text-xs"><strong>Primo esperimento:</strong> {radar.action}</p></div> : <div className="mt-5 rounded-2xl p-4" style={{ background: "var(--surface-soft)" }}><p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>Il radar non ha restituito un segnale verificabile in questo momento. Puoi comunque esplorare le opportunità già registrate.</p><button onClick={() => onNavigate("opportunities")} className="mt-3 text-xs font-semibold" style={{ color: "var(--accent)" }}>Apri opportunità <ArrowRight size={13} className="inline"/></button></div>}
+          {radar ? <div className="mt-5 rounded-2xl p-4" style={{ background: "var(--surface-soft)" }}>
+            <h4 className="text-base font-semibold">{radar.title || "Segnale da esplorare"}</h4>
+            <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>{radar.description}</p>
+            <p className="mt-3 text-xs"><strong>Primo esperimento:</strong> {radar.action}</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <button onClick={generateRadar} disabled={radarBusy} className="text-xs font-semibold disabled:opacity-50" style={{ color: "var(--accent)" }}>{radarBusy ? "Generazione…" : "Aggiorna radar"}</button>
+              <button onClick={() => onNavigate("opportunities")} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>Apri opportunità <ArrowRight size={13} className="inline"/></button>
+            </div>
+          </div> : <div className="mt-5 rounded-2xl p-4" style={{ background: "var(--surface-soft)" }}>
+            <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>Il radar AI non viene eseguito automaticamente quando apri Mission Control. Avvialo soltanto quando vuoi consumare una richiesta del provider gratuito configurato.</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <button onClick={generateRadar} disabled={radarBusy} className="text-xs font-semibold disabled:opacity-50" style={{ color: "var(--accent)" }}>{radarBusy ? "Generazione…" : "Genera radar"}</button>
+              <button onClick={() => onNavigate("opportunities")} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>Apri opportunità <ArrowRight size={13} className="inline"/></button>
+            </div>
+          </div>}
         </article>
       </section>
 
