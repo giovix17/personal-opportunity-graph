@@ -124,3 +124,13 @@ test("archive analysis does not start automatically when the importer workspace 
   assert.doesNotMatch(initialEffect, /runAutomaticProcessing\(\)/);
   assert.match(importer, /non parte quando apri questa schermata/);
 });
+
+test("archive import never launches AI analysis automatically after upload", () => {
+  const importer = read("src/components/ChatGPTArchiveImport.tsx");
+  const importStart = importer.indexOf("const importArchive");
+  const importEnd = importer.indexOf("const percent", importStart);
+  const importFlow = importer.slice(importStart, importEnd);
+  assert.doesNotMatch(importFlow, /void runAutomaticProcessing\(\)/);
+  assert.match(importFlow, /refreshAnalysisStats\(\)/);
+  assert.match(importFlow, /Avvia l'analisi quando vuoi/);
+});
