@@ -72,7 +72,6 @@ export function ChatGPTArchiveImport() {
   const [indexStats, setIndexStats] = useState({ total: 0, indexed: 0, pending: 0 });
   const [analysisStats, setAnalysisStats] = useState({ total: 0, pending: 0, extracted: 0 });
   const [automatic, setAutomatic] = useState(false);
-  const automaticStarted = useRef(false);
   const stopAutomatic = useRef(false);
 
   const refreshIndexStats = async () => {
@@ -87,13 +86,9 @@ export function ChatGPTArchiveImport() {
   };
 
   useEffect(() => {
-    void (async () => {
-      await Promise.all([refreshIndexStats(), refreshAnalysisStats()]);
-      if (automaticStarted.current) return;
-      automaticStarted.current = true;
-      void runAutomaticProcessing();
-    })();
+    void Promise.all([refreshIndexStats(), refreshAnalysisStats()]);
   }, []);
+
 
   const runAutomaticProcessing = async () => {
     if (automatic) return;
@@ -282,7 +277,7 @@ export function ChatGPTArchiveImport() {
       </p>
       <div className="flex items-start gap-2 text-xs mb-4" style={{ color: "var(--text-muted)" }}>
         <ShieldCheck size={16} className="shrink-0 mt-0.5 text-emerald-500" />
-        Le conversazioni vengono conservate come fonti consultabili. L'estrazione di profilo, conoscenze e opportunità sarà una fase separata, così da non confondere i messaggi originali con le informazioni elaborate dall'AI.
+        L'archivio viene conservato come fonte consultabile. L'estrazione è separata dall'importazione: non parte quando apri questa schermata, così puoi decidere quando usare la quota del provider gratuito.
       </div>
       <input ref={inputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={event => importArchive(event.target.files?.[0])} />
       <div className="mt-5 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
@@ -312,7 +307,7 @@ export function ChatGPTArchiveImport() {
           </div>
           <div className="flex gap-2 shrink-0">
             <button onClick={() => { stopAutomatic.current = true; }} disabled={!automatic} className="px-3 py-2 rounded-lg text-xs font-medium border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>Pausa</button>
-            <button onClick={runAutomaticProcessing} disabled={automatic || analysisStats.pending === 0} className="px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
+            <button onClick={runAutomaticProcessing} disabled={busy || automatic || analysisStats.pending === 0} className="px-3 py-2 rounded-lg text-xs font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
               {automatic ? "Elaborazione…" : "Avvia / riprendi"}
             </button>
           </div>
