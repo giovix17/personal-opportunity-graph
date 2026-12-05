@@ -253,10 +253,10 @@ export function ChatGPTArchiveImport() {
         });
         if (!response.ok) throw new Error("Conversazioni importate, ma non è stato possibile salvare gli indici ausiliari.");
       }
-      setStatus("Importazione completata. Le conversazioni sono ora consultabili nella sezione Conoscenza.");
+      await Promise.all([refreshIndexStats(), refreshAnalysisStats()]);
+      setStatus("Importazione completata. Le conversazioni sono consultabili; l'analisi AI resta in pausa finché non la avvii.");
       setFinished(true);
-      toast.success("Archivio ChatGPT importato. Avvio elaborazione automatica.");
-      void runAutomaticProcessing();
+      toast.success("Archivio ChatGPT importato. Avvia l'analisi quando vuoi.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Importazione non riuscita.";
       setStatus(message);
