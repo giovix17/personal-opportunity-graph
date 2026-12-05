@@ -53,18 +53,20 @@ export async function POST(req: Request) {
       `;
       if (Number(archiveCount[0]?.count || 0) > 0) {
         let semanticHits: ArchiveSearchHit[] = [];
-        if (Number(archiveCount[0]?.embedded || 0) > 0) try {
-          const queryEmbedding = await getEmbedding(content);
-          const vectorString = `[${queryEmbedding.join(",")}]`;
-          semanticHits = await db.$queryRaw<ArchiveSearchHit[]>`
-            SELECT id, title, content, 1 - (embedding <=> ${vectorString}::vector) AS score
-            FROM "Note"
-            WHERE embedding IS NOT NULL AND (tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%')
-            ORDER BY embedding <=> ${vectorString}::vector
-            LIMIT 5
-          `;
-        } catch {
-          console.warn("Semantic archive retrieval unavailable; using lexical full-text fallback.");
+        if (Number(archiveCount[0]?.embedded || 0) > 0) {
+          try {
+            const queryEmbedding = await getEmbedding(content);
+            const vectorString = `[${queryEmbedding.join(",")}]`;
+            semanticHits = await db.$queryRaw<ArchiveSearchHit[]>`
+              SELECT id, title, content, 1 - (embedding <=> ${vectorString}::vector) AS score
+              FROM "Note"
+              WHERE embedding IS NOT NULL AND (tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%')
+              ORDER BY embedding <=> ${vectorString}::vector
+              LIMIT 5
+            `;
+          } catch {
+            console.warn("Semantic archive retrieval unavailable; using lexical full-text fallback.");
+          }
         }
 
         let lexicalHits: ArchiveSearchHit[] = [];
