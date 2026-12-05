@@ -44,6 +44,6 @@ test("project detail and command palette expose accessible dialog behavior", () 
   assert.match(projects, /event\.key !== "Tab"/);
   assert.match(projects, /dialogRef\.current\?\.querySelectorAll/);
   assert.match(palette, /role="dialog" aria-modal="true"/);
-  assert.match(palette, /event\.key === "Tab"/);
+  assert.match(palette, /event\.key !== "Tab"/);
   assert.match(palette, /previousFocusRef\.current\.focus\(\)/);
 });
