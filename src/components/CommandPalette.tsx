@@ -25,6 +25,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -41,7 +42,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
 
   useEffect(() => {
     const normalized = query.trim();
-    if (normalized.length < 2) { setResults([]); setLoading(false); return; }
+    if (normalized.length < 2) { setResults([]); setLoading(false); setSearchError(false); return; }
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setLoading(true);
@@ -50,6 +51,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
         if (!response.ok) throw new Error("Ricerca non disponibile");
         const data = await response.json();
         if (controller.signal.aborted) return;
+        setSearchError(false);
         setResults([
           ...(data.nodes || []).map((item: any) => ({ id: item.id, label: item.label, section: "graph", kind: "node" })),
           ...(data.projects || []).map((item: any) => ({ id: item.id, label: item.name, section: "work", kind: "project" })),
@@ -57,7 +59,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
         ]);
         setActiveIndex(0);
       } catch {
-        if (!controller.signal.aborted) setResults([]);
+        if (!controller.signal.aborted) { setResults([]); setSearchError(true); }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -78,6 +80,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
   }, [commands, onClose, onNavigate, onQuickAdd, query, results]);
 
   useEffect(() => { setActiveIndex(0); }, [query]);
+  useEffect(() => { setActiveIndex(index => Math.min(index, Math.max(entries.length - 1, 0))); }, [entries.length]);
   if (!isOpen) return null;
 
   return (
@@ -87,23 +90,23 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
         <div className="flex items-center gap-3 px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
           <Search size={19} style={{ color: "var(--accent)" }}/>
           <input ref={inputRef} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => {
-            if (event.key === "ArrowDown") { event.preventDefault(); setActiveIndex(index => Math.min(index + 1, entries.length - 1)); }
-            else if (event.key === "ArrowUp") { event.preventDefault(); setActiveIndex(index => Math.max(index - 1, 0)); }
+            if (event.key === "ArrowDown") { event.preventDefault(); if (entries.length) setActiveIndex(index => Math.min(index + 1, entries.length - 1)); }
+            else if (event.key === "ArrowUp") { event.preventDefault(); if (entries.length) setActiveIndex(index => Math.max(index - 1, 0)); }
             else if (event.key === "Enter") { event.preventDefault(); entries[activeIndex]?.action(); }
             else if (event.key === "Escape") { event.preventDefault(); onClose(); }
-          }} placeholder="Cerca contenuti o digita un'area da aprire…" className="min-w-0 flex-1 bg-transparent outline-none text-sm" aria-label="Cerca o naviga"/>
+          }} placeholder="Cerca contenuti o digita un'area da aprire…" className="min-w-0 flex-1 bg-transparent outline-none text-sm" aria-label="Cerca o naviga" aria-controls="command-results" aria-activedescendant={entries[activeIndex] ? `command-result-${activeIndex}` : undefined}/>
           {loading && <LoaderCircle size={16} className="animate-spin" style={{ color: "var(--text-muted)" }}/>}
           <kbd className="hidden sm:inline-flex rounded-md border px-2 py-1 text-[10px]" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>ESC</kbd>
           <button type="button" onClick={onClose} aria-label="Chiudi" className="rounded-lg p-1.5 hover:bg-white/5"><X size={17}/></button>
         </div>
-        <div className="max-h-[min(60vh,520px)] overflow-y-auto p-2">
+        <div id="command-results" role="listbox" aria-label="Risultati di ricerca" className="max-h-[min(60vh,520px)] overflow-y-auto p-2">
           <div className="px-3 py-2 text-[10px] font-semibold uppercase tracking-[.16em]" style={{ color: "var(--text-muted)" }}>{query.trim().length >= 2 ? "Risultati e destinazioni" : "Azioni e aree di lavoro"}</div>
-          {entries.map((entry, index) => { const Icon = entry.icon; return <button key={entry.key} type="button" onMouseEnter={() => setActiveIndex(index)} onClick={entry.action} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors" style={{ background: activeIndex === index ? "var(--surface-soft)" : "transparent" }}>
+          {entries.map((entry, index) => { const Icon = entry.icon; return <button key={entry.key} id={`command-result-${index}`} role="option" aria-selected={activeIndex === index} type="button" onMouseEnter={() => setActiveIndex(index)} onClick={entry.action} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors" style={{ background: activeIndex === index ? "var(--surface-soft)" : "transparent" }}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: "color-mix(in srgb, var(--accent) 12%, transparent)", color: "var(--accent)" }}><Icon size={17}/></span>
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{entry.label}</span><span className="block truncate text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{entry.hint}</span></span>
             {activeIndex === index ? <ArrowRight size={16} style={{ color: "var(--accent)" }}/> : <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>↵</span>}
           </button>; })}
-          {!entries.length && !loading && <p className="px-3 py-8 text-center text-sm" style={{ color: "var(--text-muted)" }}>Nessun risultato. Prova con un altro termine.</p>}
+          {!entries.length && !loading && <p className="px-3 py-8 text-center text-sm" style={{ color: "var(--text-muted)" }}>{searchError ? "Ricerca temporaneamente non disponibile. Puoi comunque aprire una sezione." : "Nessun risultato. Prova con un altro termine."}</p>}
         </div>
         <div className="flex items-center justify-between gap-3 border-t px-5 py-3 text-[10px]" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
           <span>↑ ↓ per muoverti · Invio per aprire</span><span className="hidden sm:inline">CTRL / ⌘ + K</span>
