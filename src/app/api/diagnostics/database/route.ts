@@ -86,9 +86,9 @@ export async function GET(request: Request) {
     let target: { host: string; database: string; fingerprint: string } | null = null;
     try {
       const connection = new URL(process.env.DATABASE_URL || "");
-      const identity = connection.hostname + connection.pathname;
+      const identity = connection.host + connection.pathname;
       target = {
-        host: connection.hostname,
+        host: connection.host,
         database: connection.pathname.startsWith("/") ? connection.pathname.slice(1) : connection.pathname,
         fingerprint: createHash("sha256").update(identity).digest("hex").slice(0, 12),
       };
