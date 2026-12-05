@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
 const createSchema = z.object({
   projectId: z.string().trim().min(1).max(128),
   title: z.string().trim().min(1).max(240),
