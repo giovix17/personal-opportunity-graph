@@ -43,7 +43,7 @@ export async function POST(request:Request) {
         target:"Da validare con un piccolo esperimento",
         solution:candidate.experiment,
         scores:JSON.stringify({evidenceScore:candidate.score,explanation:candidate.scoreExplanation,evidenceStrength:candidate.evidenceStrength}),
-        weightedScore:candidate.score,status:"NEW",linkedNodeIds:JSON.stringify(candidate.evidence.map(signal=>signal.id)),
+        weightedScore:candidate.score/20,status:"NEW",linkedNodeIds:JSON.stringify(candidate.evidence.map(signal=>signal.id)),
       }});
     });
     if(!item) return NextResponse.json({error:"Esiste già un'opportunità con questo titolo."},{status:409});
