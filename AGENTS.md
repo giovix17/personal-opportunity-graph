@@ -8,9 +8,9 @@
 
 ## Source of truth and release hierarchy
 - GitHub `main` is the code source of truth.
-- Vercel is the current primary production and working environment, following the user's latest explicit direction.
-- Netlify is retained as a secondary/alternative deployment and must not be deleted or disconnected.
-- Verify each platform independently; never infer Netlify's live commit from Vercel metadata or vice versa.
+- Netlify is the only authorized development and preview environment until the user explicitly says Vercel deployments are available again.
+- Do not manually deploy to Vercel, change Vercel settings, or treat an automatic Vercel bot preview as the development source of truth.
+- Verify the exact Netlify Deploy Preview commit independently; do not infer it from GitHub or Vercel metadata.
 - Do not deploy unless the user explicitly requests a release and the release gate below passes.
 
 ## Non-negotiable data and cost safety
