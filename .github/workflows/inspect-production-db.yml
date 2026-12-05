@@ -57,8 +57,8 @@ jobs:
           FROM pg_attribute a
           JOIN pg_class c ON c.oid = a.attrelid
           JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = 'public' AND c.relname = 'Note'
-            AND a.attname = 'embedding' AND a.attnum > 0 AND NOT a.attisdropped;
+          WHERE n.nspname = 'public' AND a.attnum > 0 AND NOT a.attisdropped
+          ORDER BY c.relname, a.attnum;
           SELECT schemaname AS table_schema, tablename AS table_name,
                  indexname AS index_name, indexdef AS index_definition
           FROM pg_indexes
