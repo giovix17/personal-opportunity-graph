@@ -44,14 +44,14 @@ export async function GET() {
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Decision records load failed:", error);
-    return NextResponse.json({ error: "Registro decisionale temporaneamente non disponibile." }, { status: 500 });
+    return NextResponse.json({ error: "Registro decisionale temporaneamente non disponibile." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
 
 export async function POST(request: Request) {
   try {
     const parsed = createSchema.safeParse(await request.json());
-    if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Decisione non valida." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Decisione non valida." }, { status: 400, headers: { "Cache-Control": "no-store" } });
     const data = parsed.data;
     const item = await db.decisionRecord.create({
       data: {
@@ -64,17 +64,17 @@ export async function POST(request: Request) {
         reviewAt: data.reviewAt ? new Date(data.reviewAt) : null,
       },
     });
-    return NextResponse.json({ item: { ...item, reviewDue: false, options: data.options } }, { status: 201 });
+    return NextResponse.json({ item: { ...item, reviewDue: false, options: data.options } }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Decision record creation failed:", error);
-    return NextResponse.json({ error: "Non è stato possibile registrare la decisione." }, { status: 500 });
+    return NextResponse.json({ error: "Non è stato possibile registrare la decisione." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
 
 export async function PATCH(request: Request) {
   try {
     const parsed = reviewSchema.safeParse(await request.json());
-    if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Revisione non valida." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Revisione non valida." }, { status: 400, headers: { "Cache-Control": "no-store" } });
     const item = await db.decisionRecord.update({
       where: { id: parsed.data.id },
       data: {
@@ -84,9 +84,9 @@ export async function PATCH(request: Request) {
         reviewedAt: new Date(),
       },
     });
-    return NextResponse.json({ item });
+    return NextResponse.json({ item }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Decision review failed:", error);
-    return NextResponse.json({ error: "Non è stato possibile salvare la revisione." }, { status: 500 });
+    return NextResponse.json({ error: "Non è stato possibile salvare la revisione." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
