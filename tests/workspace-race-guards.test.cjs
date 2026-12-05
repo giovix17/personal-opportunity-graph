@@ -131,3 +131,16 @@ test("archive analysis progress excludes auxiliary export metadata", () => {
   assert.match(source, /const conversationWhere = \{ AND:/);
   assert.match(source, /db\.note\.count\(\{ where: conversationWhere \}\)/);
 });
+
+test("database diagnostics require a valid session and remain read-only", () => {
+  const route = read("src/app/api/diagnostics/database/route.ts");
+  const component = read("src/components/ChatGPTArchiveImport.tsx");
+  assert.match(route, /verifyAuthToken/);
+  assert.match(route, /information_schema\.tables/);
+  assert.match(route, /migrationTracking/);
+  assert.match(route, /missingTemporalTables/);
+  assert.match(route, /readOnly: true/);
+  assert.doesNotMatch(route, /INSERT INTO|UPDATE\s+public\.|DELETE FROM|ALTER TABLE|DROP TABLE/i);
+  assert.match(component, /fetch\("\/api\/diagnostics\/database"/);
+  assert.match(component, /Verifica database/);
+});
