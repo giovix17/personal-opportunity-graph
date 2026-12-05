@@ -19,6 +19,7 @@ export async function POST(request:Request,context:{params:{id:string}}) {
     if(!fact)return NextResponse.json({error:"Fatto non trovato."},{status:404});
     if(fact.archivedAt||fact.status==="ARCHIVED"||fact.status==="SUPERSEDED")return NextResponse.json({error:"Un fatto archiviato o superato non può essere riconfermato."},{status:409});
     const now=new Date(),requestedValidFrom=parsed.data.validFrom?new Date(parsed.data.validFrom):undefined;
+    const iso=(value:Date|null|undefined)=>value?value.toISOString():null;
     if(requestedValidFrom&&requestedValidFrom.getTime()>now.getTime())return NextResponse.json({error:"La data di validità non può essere nel futuro."},{status:400});
 
     if(parsed.data.contradictionId||parsed.data.supersedesFactId) {
@@ -47,14 +48,14 @@ export async function POST(request:Request,context:{params:{id:string}}) {
         await tx.contradiction.update({where:{id:contradiction.id},data:{status:"RESOLVED",resolution:"MANUAL_CONFIRMATION",resolvedAt:now}});
         await tx.memoryEvent.create({data:{
           factId:id,eventType:"confirmed",actor:"USER",
-          previousState:{status:fact.status,validFrom:fact.validFrom,validTo:fact.validTo},
-          nextState:{status:"CONFIRMED",validFrom:requestedValidFrom??fact.validFrom??now,confirmedAt:fact.confirmedAt??now,lastVerifiedAt:now},
-          metadata:{contradictionId:contradiction.id,supersedesFactId:previous.id,validityBoundary},
+          previousState:{status:fact.status,validFrom:iso(fact.validFrom),validTo:iso(fact.validTo)},
+          nextState:{status:"CONFIRMED",validFrom:iso(requestedValidFrom??fact.validFrom??now),confirmedAt:iso(fact.confirmedAt??now),lastVerifiedAt:iso(now)},
+          metadata:{contradictionId:contradiction.id,supersedesFactId:previous.id,validityBoundary:validityBoundary.toISOString()},
         }});
         await tx.memoryEvent.create({data:{
           factId:previous.id,eventType:"contradicted",actor:"USER",
-          previousState:{status:previous.status,validFrom:previous.validFrom,validTo:previous.validTo},
-          nextState:{status:"SUPERSEDED",validTo:validityBoundary,supersededById:id},
+          previousState:{status:previous.status,validFrom:iso(previous.validFrom),validTo:iso(previous.validTo)},
+          nextState:{status:"SUPERSEDED",validTo:validityBoundary.toISOString(),supersededById:id},
           metadata:{contradictionId:contradiction.id,confirmedFactId:id},
         }});
         return {fact:updated,superseded,contradictionId:contradiction.id};
@@ -69,7 +70,7 @@ export async function POST(request:Request,context:{params:{id:string}}) {
       });
       await tx.memoryEvent.create({data:{
         factId:id,eventType:"confirmed",actor:"USER",
-        previousState:{status:fact.status,validFrom:fact.validFrom,lastVerifiedAt:fact.lastVerifiedAt},
+        previousState:{status:fact.status,validFrom:iso(fact.validFrom),lastVerifiedAt:iso(fact.lastVerifiedAt)},
         nextState:{status:"CONFIRMED",validFrom:requestedValidFrom??fact.validFrom??now,confirmedAt:fact.confirmedAt??now,lastVerifiedAt:now},
         metadata:{action:fact.status==="CONFIRMED"?"reconfirmed":"confirmed"},
       }});
