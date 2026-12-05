@@ -1,0 +1,89 @@
+name: Controlled production migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_verified:
+        description: "I verified a current, restorable backup exists."
+        required: true
+        type: boolean
+        default: false
+      confirm_baseline:
+        description: "I authorize recording the existing schema as the PostgreSQL baseline (no baseline SQL execution)."
+        required: true
+        type: boolean
+        default: false
+      confirm_additive_migrations:
+        description: "I authorize applying the additive temporal-memory and decision-intelligence migrations."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-opportunity-graph-production-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: ${{ inputs.backup_verified && inputs.confirm_baseline && inputs.confirm_additive_migrations }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL_MIGRATION }}
+      DATABASE_URL_READONLY: ${{ secrets.PRODUCTION_DATABASE_URL_READONLY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Verify required connection secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}" || { echo "::error::Missing PRODUCTION_DATABASE_URL_MIGRATION (direct DDL-capable connection)."; exit 1; }
+          test -n "${DATABASE_URL_READONLY:-}" || { echo "::error::Missing PRODUCTION_DATABASE_URL_READONLY."; exit 1; }
+      - name: Install and validate Prisma model
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma validate
+      - name: Confirm baseline is not already registered
+        shell: bash
+        run: |
+          set -euo pipefail
+          present="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public._prisma_migrations') IS NOT NULL")"
+          if [ "$present" = "t" ]; then
+            echo "::error::The Prisma migration history table already exists. Stop and inspect it; do not re-baseline."
+            exit 1
+          fi
+          echo "No Prisma migration history table is present."
+      - name: Review proposed production schema diff (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          diff="$(npx prisma migrate diff --from-url "$DATABASE_URL_READONLY" --to-schema-datamodel prisma/schema.prisma --script)"
+          printf '%s\n' "$diff"
+          if printf '%s' "$diff" | grep -Eiq 'DROP TABLE|DROP COLUMN|DROP INDEX|ALTER TABLE .* DROP|ALTER COLUMN .* TYPE'; then
+            echo "::error::Unexpected destructive schema diff. No migration was executed."
+            exit 1
+          fi
+          echo "Preflight contains additive changes only."
+      - name: Record the already-existing schema as the baseline
+        run: npx prisma migrate resolve --applied 20261204123000_postgresql_baseline
+      - name: Apply additive migrations
+        run: npx prisma migrate deploy
+      - name: Verify migration history and zero schema drift
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx prisma migrate diff --from-url "$DATABASE_URL_READONLY" --to-schema-datamodel prisma/schema.prisma --exit-code
+          applied="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL")"
+          failed="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL")"
+          test "$applied" = "3"
+          test "$failed" = "0"
+          psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -c "SELECT migration_name, finished_at, rolled_back_at FROM public._prisma_migrations ORDER BY started_at"
+          echo "Production migrations completed and schema matches Prisma."
