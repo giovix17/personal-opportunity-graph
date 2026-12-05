@@ -89,7 +89,7 @@ test("database-backed and provider-backed GET APIs are request-time only", () =>
 test("hybrid archive retrieval falls back to lexical hits and deduplicates sources", () => {
   const retrieval = read("src/lib/archive-retrieval.ts");
   const route = read("src/app/api/chat/route.ts");
-  assert.match(retrieval, /existing\\.method = "ibrida"/);
+  assert.match(retrieval, /existing\.method = "ibrida"/);
   assert.match(retrieval, /method: "testuale"/);
   assert.match(route, /plainto_tsquery\('italian'/);
   assert.match(route, /mergeArchiveSearchHits\(semanticHits, lexicalHits, 7\)/);
