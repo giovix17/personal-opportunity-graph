@@ -18,6 +18,8 @@ description: Use when changing AI provider routing, Gemini/OpenAI integrations, 
 - Validate structured output with schemas before use; reject unsupported or ungrounded claims.
 - Do not repeatedly retry permanent quota/auth/configuration failures.
 - Do not call providers for empty or assistant-only archive chunks.
+- Build-time rendering and static generation must never trigger provider calls. Provider-backed `GET` Route Handlers must opt into request-time execution with `dynamic = "force-dynamic"` in Next.js 14.
+- Keep network diagnostics behind explicit user actions; a build, health GET, import preview, or ordinary page render must not spend provider quota.
 
 ## Diagnostics
 - Configuration/status checks should be network-free by default and must not consume quota.
