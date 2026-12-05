@@ -17,7 +17,7 @@ jobs:
       - name: Upgrade Next.js to maintained security line
         run: npm install --package-lock-only --ignore-scripts --save-exact next@15.5.29
       - name: Apply non-breaking dependency security fixes
-        run: npm audit fix --package-lock-only --ignore-scripts
+        run: npm audit fix --package-lock-only --ignore-scripts || true
       - name: Verify clean install
         run: npm ci
       - name: Generate audit report
