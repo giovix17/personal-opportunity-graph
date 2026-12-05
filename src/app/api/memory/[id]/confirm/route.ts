@@ -86,7 +86,7 @@ export async function POST(request:Request,context:{params:{id:string}}) {
         where:{id},
         data:{...confirmedFactPatch(now,requestedValidFrom??fact.validFrom,fact.confirmedAt),supersededById:null},
       });
-      if(fact.graphNodeId) await tx.graphNode.updateMany({where:{id:fact.graphNodeId},data:{confidence:"DECLARED"}});
+      await markGraphNodeConfirmed(tx,fact.graphNodeId,now);
       await tx.memoryEvent.create({data:{
         factId:id,eventType:"confirmed",actor:"USER",
         previousState:{status:fact.status,validFrom:iso(fact.validFrom),lastVerifiedAt:iso(fact.lastVerifiedAt)},
