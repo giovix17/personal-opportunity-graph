@@ -19,6 +19,8 @@ Before any production migration:
 No production data, schema, credentials or Neon settings are changed by this PR.
 
 ## Controlled production sequence (not executed)
+
+The manual workflow now defaults to `audit_only=true`. This mode uses only the read-only connection, verifies that the inspector role lacks write privileges, checks migration history and reviews the proposed schema diff. It does not create `_prisma_migrations`, mark a baseline, or apply DDL. The migration mode requires all three explicit confirmation inputs and a manual backup/PITR attestation.
 The live schema has been compared with the current Prisma model through a read-only connection. The comparison found no destructive drift; the proposed temporal and decision models are additive. This is a preflight result, not authorization to write to production.
 
 Only after an explicit user approval and a verified backup:
