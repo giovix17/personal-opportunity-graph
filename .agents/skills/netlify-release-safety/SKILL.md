@@ -7,9 +7,9 @@ description: Use when preparing, verifying, troubleshooting, or documenting rele
 
 ## Environment hierarchy
 - GitHub `main`: source code of truth.
-- Vercel: current primary production and working environment, per the user's latest explicit direction.
-- Netlify: retained secondary/alternative deployment; never delete or disconnect it.
-- Verify both platforms independently. Never infer one platform's live commit from the other's deployment metadata.
+- Netlify Deploy Preview: the only authorized development and preview environment until the user explicitly reauthorizes Vercel.
+- Do not manually deploy to Vercel, alter its settings, or treat its automatic bot previews as the development source of truth.
+- Verify the exact Netlify preview commit independently; never infer it from Vercel metadata.
 
 ## Release process
 1. Verify current `main` SHA and all relevant open/stacked PRs.
