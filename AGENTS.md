@@ -8,8 +8,9 @@
 
 ## Source of truth and release hierarchy
 - GitHub `main` is the code source of truth.
-- Netlify is the primary production target. Vercel is secondary.
-- Never infer Netlify's live commit from Vercel deployment metadata.
+- Vercel is the current primary production and working environment, following the user's latest explicit direction.
+- Netlify is retained as a secondary/alternative deployment and must not be deleted or disconnected.
+- Verify each platform independently; never infer Netlify's live commit from Vercel metadata or vice versa.
 - Do not deploy unless the user explicitly requests a release and the release gate below passes.
 
 ## Non-negotiable data and cost safety
@@ -45,7 +46,7 @@
 - Keep advanced analysis behind progressive disclosure without removing destinations or data.
 
 ## Release gate
-- No automatic deployment from skill installation or documentation-only changes.
-- Primary release is Netlify; verify its exact production commit independently.
-- Vercel is secondary and must not be used as a proxy for Netlify state.
+- Do not manually trigger production deployments for skill installation or documentation-only changes; account for the repository's existing Git-based auto-deploy behavior when merging.
+- Primary release is Vercel; verify its exact production commit independently.
+- Netlify remains available as a secondary/alternative deployment; do not change its settings or treat it as synchronized without independent verification.
 - A production release requires green relevant CI, reviewed diff, verified runtime compatibility, and database safety confirmation where applicable.

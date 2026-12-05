@@ -1,15 +1,15 @@
 ---
-name: netlify-release-safety
+description: Use when preparing, verifying, troubleshooting, or documenting releases and deployments for this repository.
 description: Use when preparing, verifying, troubleshooting, or documenting releases and deployments for this repository.
 ---
 
-# Release safety
+# Deployment release safety
 
 ## Environment hierarchy
 - GitHub `main`: source code of truth.
-- Netlify: primary production deployment.
-- Vercel: secondary distribution/preview only.
-- Never use Vercel's deployment status or commit as evidence of what Netlify currently serves.
+- Vercel: current primary production and working environment, per the user's latest explicit direction.
+- Netlify: retained secondary/alternative deployment; never delete or disconnect it.
+- Verify both platforms independently. Never infer one platform's live commit from the other's deployment metadata.
 
 ## Release process
 1. Verify current `main` SHA and all relevant open/stacked PRs.
@@ -17,12 +17,14 @@ description: Use when preparing, verifying, troubleshooting, or documenting rele
 3. Inspect the exact diff and ensure no secrets, local artifacts or unexpected dependencies are included.
 4. Determine whether the change alters schema, environment variables, auth, routing or external services.
 5. For database-related releases, stop until the Neon migration safety requirements are satisfied.
-6. Confirm the Netlify site, production branch, build settings and exact live commit independently.
+6. Confirm the Vercel project, production branch, build settings and exact live commit independently.
 7. Deploy only when the user explicitly requested deployment and all gates pass.
-8. After release, verify the exact Netlify deployment and a minimal safe application flow; do not infer success from a successful GitHub merge.
+8. After release, verify the exact Vercel production deployment and a minimal safe application flow; do not infer success from a successful GitHub merge.
+9. If Netlify also auto-deploys from `main`, treat it as a separate deployment and verify its state independently.
 
 ## Guardrails
-- Documentation/skill installation does not justify a production deployment.
+- Do not manually trigger a production deployment solely for documentation/skill installation; account for the repository's existing Git-based auto-deploy behavior when merging.
 - Do not change Netlify/Vercel settings, environment variables, domains, secrets or quotas during a code-only task.
-- Never claim production is updated when only a PR or Vercel deployment was verified.
+- Never remove or disconnect Netlify as part of switching the primary workflow to Vercel.
+- Never claim Netlify production is updated when only a Vercel deployment was verified.
 - Report platform-specific unknowns explicitly.
