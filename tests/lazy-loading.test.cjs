@@ -115,3 +115,12 @@ test("Mission Control does not consume AI radar quota automatically on open", ()
   assert.match(mission, /onClick=\{generateRadar\}/);
   assert.doesNotMatch(mission, /fetch\("\/api\/radar", \{ cache: "no-store" \}\)\.then/);
 });
+
+test("archive analysis does not start automatically when the importer workspace opens", () => {
+  const importer = read("src/components/ChatGPTArchiveImport.tsx");
+  const effectStart = importer.indexOf("useEffect(() => {");
+  const effectEnd = importer.indexOf("const runAutomaticProcessing", effectStart);
+  const initialEffect = importer.slice(effectStart, effectEnd);
+  assert.doesNotMatch(initialEffect, /runAutomaticProcessing\(\)/);
+  assert.match(importer, /non parte quando apri questa schermata/);
+});
