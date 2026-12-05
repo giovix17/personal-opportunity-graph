@@ -164,3 +164,11 @@ test("opening archive settings performs diagnostics only, not background AI writ
   assert.doesNotMatch(recoveryFlow, /runAutomaticProcessing/);
   assert.match(source, /onClick=\{runAutomaticProcessing\}/);
 });
+
+test("archive importer matches exact chunk marker tokens, not substring part numbers", () => {
+  const importer = read("src/app/api/import/chatgpt/route.ts");
+  assert.match(importer, /existingNotes = await db\.note\.findMany/);
+  assert.match(importer, /const markerToken = note\.tags\.split\(/);
+  assert.match(importer, /existingByMarker\.get\(marker\)/);
+  assert.doesNotMatch(importer, /findFirst\(\{\s*where: \{ tags: \{ contains: marker \}/);
+});
