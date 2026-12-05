@@ -10,7 +10,7 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
       take: 100,
       include: {
-        factA: { select: { id:true,value:true,status:true,validFrom:true,validTo:true,sourceType:true,sourceId:true,sourceAuthor:true,sourceMessageIndex:true,evidenceExcerpt:true,observedAt:true,contextKey:true } },
+        factA: { select: { id:true,value:true,status:true,validFrom:true,validTo:true,sourceType:true,sourceId:true,sourceTitle:true,sourceAuthor:true,sourceMessageIndex:true,evidenceExcerpt:true,observedAt:true,contextKey:true } },
         factB: { select: { id:true,value:true,status:true,validFrom:true,validTo:true,sourceType:true,sourceId:true,sourceAuthor:true,sourceMessageIndex:true,evidenceExcerpt:true,observedAt:true,contextKey:true } },
       },
     });
