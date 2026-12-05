@@ -56,14 +56,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          present="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public._prisma_migrations') IS NOT NULL")"
+          present="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('public._prisma_migrations') IS NOT NULL")"
           if [ "$present" != "t" ]; then
             echo "baseline_missing=true" >> "$GITHUB_OUTPUT"
             echo "No Prisma history exists; a baseline record will be added only after the schema diff passes."
           else
-            baseline="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name='20261204123000_postgresql_baseline' AND finished_at IS NOT NULL AND rolled_back_at IS NULL")"
-            unexpected="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name NOT IN ('20261204123000_postgresql_baseline','20261204130000_temporal_memory_v2','20261204140000_decision_intelligence')")"
-            failed="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL")"
+            baseline="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name='20261204123000_postgresql_baseline' AND finished_at IS NOT NULL AND rolled_back_at IS NULL")"
+            unexpected="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE migration_name NOT IN ('20261204123000_postgresql_baseline','20261204130000_temporal_memory_v2','20261204140000_decision_intelligence')")"
+            failed="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL")"
             if [ "$baseline" != "1" ] || [ "$unexpected" != "0" ] || [ "$failed" != "0" ]; then
               echo "::error::Existing migration history is not in the expected safe state. Stop for manual review."
               exit 1
@@ -100,9 +100,9 @@ jobs:
         run: |
           set -euo pipefail
           npx prisma migrate diff --from-url "$DATABASE_URL_READONLY" --to-schema-datamodel prisma/schema.prisma --exit-code
-          applied="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL")"
-          failed="$(psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL")"
+          applied="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL")"
+          failed="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL")"
           test "$applied" = "3"
           test "$failed" = "0"
-          psql "$DATABASE_URL_READONLY" -v ON_ERROR_STOP=1 -c "SELECT migration_name, finished_at, rolled_back_at FROM public._prisma_migrations ORDER BY started_at"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SELECT migration_name, finished_at, rolled_back_at FROM public._prisma_migrations ORDER BY started_at"
           echo "Production migrations completed and schema matches Prisma."
