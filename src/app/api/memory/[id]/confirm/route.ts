@@ -71,7 +71,7 @@ export async function POST(request:Request,context:{params:{id:string}}) {
       await tx.memoryEvent.create({data:{
         factId:id,eventType:"confirmed",actor:"USER",
         previousState:{status:fact.status,validFrom:iso(fact.validFrom),lastVerifiedAt:iso(fact.lastVerifiedAt)},
-        nextState:{status:"CONFIRMED",validFrom:requestedValidFrom??fact.validFrom??now,confirmedAt:fact.confirmedAt??now,lastVerifiedAt:now},
+        nextState:{status:"CONFIRMED",validFrom:iso(requestedValidFrom??fact.validFrom??now),confirmedAt:iso(fact.confirmedAt??now),lastVerifiedAt:iso(now)},
         metadata:{action:fact.status==="CONFIRMED"?"reconfirmed":"confirmed"},
       }});
       return result;
