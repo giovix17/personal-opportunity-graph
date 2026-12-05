@@ -135,7 +135,6 @@ export function ChatGPTArchiveImport() {
   const [pendingRecoveryCount, setPendingRecoveryCount] = useState(0);
   const pendingRecoveryRef = useRef<PendingArchiveRecovery | null>(null);
   const [automatic, setAutomatic] = useState(false);
-  const automaticStarted = useRef(false);
   const automaticRunning = useRef(false);
   const stopAutomatic = useRef(false);
 
@@ -166,12 +165,7 @@ export function ChatGPTArchiveImport() {
   };
 
   useEffect(() => {
-    void (async () => {
-      await Promise.all([refreshIndexStats(), refreshAnalysisStats(), refreshDatabaseDiagnostic()]);
-      if (automaticStarted.current) return;
-      automaticStarted.current = true;
-      void runAutomaticProcessing();
-    })();
+    void Promise.all([refreshIndexStats(), refreshAnalysisStats(), refreshDatabaseDiagnostic()]);
   }, []);
 
   const runAutomaticProcessing = async () => {
@@ -408,13 +402,13 @@ export function ChatGPTArchiveImport() {
         if (!response.ok) throw new Error("Conversazioni recuperate, ma non è stato possibile aggiornare gli indici ausiliari.");
       }
 
-      setStatus("Recupero completato: " + pending.importQueue.length + " conversazioni riallineate. Le fonti identiche già analizzate sono state preservate.");
+      setStatus("Recupero completato: " + pending.importQueue.length + " conversazioni riallineate. Le fonti identiche già analizzate sono state preservate. L’estrazione AI resta separata e può essere avviata quando vuoi.");
       setFinished(true);
       setAuditReady(false);
       setPendingRecoveryCount(0);
       pendingRecoveryRef.current = null;
       toast.success("Archivio riallineato senza duplicare le fonti esistenti.");
-      void runAutomaticProcessing();
+      await Promise.all([refreshIndexStats(), refreshAnalysisStats(), refreshDatabaseDiagnostic()]);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Recupero archivio non riuscito.";
       setStatus(message + " Puoi riprovare: le parti già salvate sono idempotenti.");
