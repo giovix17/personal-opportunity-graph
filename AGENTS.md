@@ -3,8 +3,8 @@
 ## Product and stack
 - This is a private, single-player Personal Opportunity Graph / Personal Intelligence OS.
 - Preserve the existing product model and all working capabilities. Prefer progressive disclosure and a compact, understandable interface over feature removal.
-- Current verified stack on `main`: Next.js 14.2.x, React 18.3.x, TypeScript 5.6.x, Tailwind CSS 3.4.x, Prisma 5.x (package constraint `^5.20.0`; build resolved Prisma Client 5.22.0), PostgreSQL with pgvector.
-- Do not introduce React 19, Next.js 15/16, Tailwind 4, Prisma 6/7/8 APIs, or version upgrades unless a separately reviewed migration explicitly requires them.
+- Current manifest constraints on `main`: Next.js `^16.5.0`, React/React DOM `^19.2.6`, TypeScript `^5.6.2`, Tailwind CSS `^3.4.13`, and Prisma/Prisma Client `^5.20.0`; PostgreSQL with pgvector. Keep implementation compatible with the lockfile-resolved versions.
+- Do not introduce further framework or ORM major upgrades (including Next.js 17, React 20, Tailwind 4, or Prisma 6+) without a separately reviewed migration.
 
 ## Source of truth and release hierarchy
 - GitHub `main` is the code source of truth.
