@@ -194,6 +194,7 @@ export async function POST() {
               propertyKey,
               value: factValue,
               sourceId: source.id,
+              sourceTitle: source.title,
               contextKey,
               confidence: confidenceScore,
               evidenceExcerpt: evidence,
