@@ -5,6 +5,7 @@ import { openai } from "@/lib/openai";
 import { getEmbedding } from "@/lib/embeddings";
 import { withRetry } from "@/lib/retry";
 
+export const dynamic = "force-dynamic";
 const noteSchema = z.object({
   title: z.string().trim().min(1).max(180),
   content: z.string().trim().min(1).max(20000),

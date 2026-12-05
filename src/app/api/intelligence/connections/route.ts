@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
 
+export const dynamic = "force-dynamic";
 const generateSchema = z.object({ limit: z.number().int().min(1).max(8).optional().default(5) });
 const decisionSchema = z.object({ id: z.string().min(1), approved: z.boolean() });
 const TRUSTED_CONFIDENCE = ["DECLARED", "VERIFIED", "MANUAL"];

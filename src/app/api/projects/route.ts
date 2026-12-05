@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
 const updateSchema = z.object({
   id: z.string().trim().min(1).max(128),
   status: z.enum(["IDEA", "RESEARCH", "DEVELOPMENT", "COMPLETED"]),

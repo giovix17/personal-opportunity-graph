@@ -1,0 +1,84 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const read = relative => fs.readFileSync(path.resolve(__dirname, "..", relative), "utf8");
+
+test("secondary workspaces are split into on-demand chunks", () => {
+  const page = read("src/app/page.tsx");
+  const workspaces = [
+    "GraphView", "CreationHub", "WorkHub", "GrowthHub", "Opportunities",
+    "Knowledge", "Chat", "Market", "Insights", "Settings", "Nutrition", "Thesis",
+  ];
+
+  for (const name of workspaces) {
+    assert.match(page, new RegExp(`dynamic\\(\\(\\) => import\\("@/components/${name}"\\)`), `${name} should be dynamically imported`);
+    assert.doesNotMatch(page, new RegExp(`import \\{ ${name} \\} from "@/components/${name}"`), `${name} should not be eagerly imported`);
+  }
+});
+
+test("global overlays are loaded only when opened", () => {
+  const page = read("src/app/page.tsx");
+  assert.match(page, /dynamic\(\(\) => import\("@\/components\/QuickAdd"\)/);
+  assert.match(page, /dynamic\(\(\) => import\("@\/components\/CommandPalette"\)/);
+  assert.match(page, /quickAddOpen && <QuickAdd/);
+  assert.match(page, /paletteOpen && <CommandPalette/);
+});
+
+test("dashboard chart library is isolated from the initial overview chunk", () => {
+  const overview = read("src/components/Overview.tsx");
+  const chart = read("src/components/ProfileCompositionChart.tsx");
+  assert.match(overview, /dynamic\(/);
+  assert.match(overview, /import\("@\/components\/ProfileCompositionChart"\)/);
+  assert.doesNotMatch(overview, /from "recharts"/);
+  assert.match(chart, /from "recharts"/);
+  assert.match(overview, /<ProfileCompositionChart data=\{chartData\}/);
+});
+
+test("below-the-fold intelligence panels mount only near the viewport", () => {
+  const overview = read("src/components/Overview.tsx");
+  const deferred = read("src/components/DeferredMount.tsx");
+  for (const panel of ["NextAction", "IntelligencePanel", "WeeklyReview", "MemoryReview", "ProfileReadiness"]) {
+    assert.match(overview, new RegExp(`dynamic\\(\\(\\) => import\\("@/components/${panel}"\\)`), `${panel} should be loaded dynamically`);
+  }
+  assert.match(overview, /<DeferredMount/);
+  assert.match(deferred, /IntersectionObserver/);
+  assert.match(deferred, /observer\.disconnect\(\)/);
+  assert.match(deferred, /shouldMount\s*\?\s*children/);
+});
+
+test("database-backed and provider-backed GET APIs are request-time only", () => {
+  const routes = [
+    "src/app/api/ai/health/route.ts",
+    "src/app/api/chat/route.ts",
+    "src/app/api/export/route.ts",
+    "src/app/api/export/markdown/route.ts",
+    "src/app/api/graph/route.ts",
+    "src/app/api/growth/roadmap/route.ts",
+    "src/app/api/ideas/route.ts",
+    "src/app/api/import/chatgpt/analyze/route.ts",
+    "src/app/api/import/chatgpt/index/route.ts",
+    "src/app/api/intelligence/connections/route.ts",
+    "src/app/api/intelligence/profile/route.ts",
+    "src/app/api/memory/route.ts",
+    "src/app/api/next-action/route.ts",
+    "src/app/api/notes/route.ts",
+    "src/app/api/nutrition/route.ts",
+    "src/app/api/opportunities/route.ts",
+    "src/app/api/projects/route.ts",
+    "src/app/api/radar/route.ts",
+    "src/app/api/resurface/route.ts",
+    "src/app/api/roadmap/route.ts",
+    "src/app/api/search/route.ts",
+    "src/app/api/skills/route.ts",
+    "src/app/api/snapshot/route.ts",
+    "src/app/api/tasks/route.ts",
+    "src/app/api/thesis/route.ts",
+  ];
+
+  for (const routePath of routes) {
+    const source = read(routePath);
+    assert.match(source, /export const dynamic = ["']force-dynamic["']/, `${routePath} must not be statically generated or cached`);
+  }
+});

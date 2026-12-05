@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAIProviderConfiguration, runAIProviderDiagnostics } from "@/lib/openai";
 
+export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 

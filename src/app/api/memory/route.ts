@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { scoreMemoryCandidate } from "@/lib/memory-quality";
 import { getMemoryFreshness, readTemporalMemory, writeTemporalMemory } from "@/lib/temporal-memory";
 
+export const dynamic = "force-dynamic";
 const decisionSchema = z.object({
   nodeId: z.string().min(1),
   decision: z.enum(["confirm", "reject", "reconfirm"]),
