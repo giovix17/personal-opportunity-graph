@@ -109,6 +109,7 @@ model MemoryFact {
   lastVerifiedAt  DateTime?
   sourceType      String   @default("UNKNOWN")
   sourceId        String?
+  sourceTitle     String?
   confidence      Float    @default(0.5)
   status          String   @default("PROPOSED")
   supersededById  String?
