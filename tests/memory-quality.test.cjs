@@ -145,7 +145,7 @@ test("AI settings use quota-safe GET for configuration and explicit POST for liv
   assert.match(settings, /fetch\("\/api\/ai\/health", \{ cache: "no-store" \}\)/);
   assert.match(settings, /fetch\("\/api\/ai\/health", \{ method: "POST", cache: "no-store" \}\)/);
   assert.match(settings, /providerConfig\.providers/);
-  assert.match(settings, /attualmente Netlify/);
+  assert.match(settings, /attualmente Vercel/);
 });
 
 
