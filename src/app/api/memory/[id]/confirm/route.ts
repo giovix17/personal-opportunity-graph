@@ -45,6 +45,11 @@ export async function POST(request:Request,context:{params:{id:string}}) {
           data:{...confirmedFactPatch(now,requestedValidFrom??fact.validFrom,fact.confirmedAt),supersededById:null},
         });
         const superseded=await tx.memoryFact.update({where:{id:previous.id},data:supersededFactPatch(validityBoundary,id)});
+        if(fact.graphNodeId) await tx.graphNode.updateMany({where:{id:fact.graphNodeId},data:{confidence:"DECLARED"}});
+        if(previous.graphNodeId) {
+          const otherActive=await tx.memoryFact.findFirst({where:{graphNodeId:previous.graphNodeId,id:{not:previous.id},status:"CONFIRMED",validTo:null,archivedAt:null},select:{id:true}});
+          if(!otherActive) await tx.graphNode.updateMany({where:{id:previous.graphNodeId},data:{confidence:"SUPERSEDED"}});
+        }
         await tx.contradiction.update({where:{id:contradiction.id},data:{status:"RESOLVED",resolution:"MANUAL_CONFIRMATION",resolvedAt:now}});
         await tx.memoryEvent.create({data:{
           factId:id,eventType:"confirmed",actor:"USER",
@@ -68,6 +73,7 @@ export async function POST(request:Request,context:{params:{id:string}}) {
         where:{id},
         data:{...confirmedFactPatch(now,requestedValidFrom??fact.validFrom,fact.confirmedAt),supersededById:null},
       });
+      if(fact.graphNodeId) await tx.graphNode.updateMany({where:{id:fact.graphNodeId},data:{confidence:"DECLARED"}});
       await tx.memoryEvent.create({data:{
         factId:id,eventType:"confirmed",actor:"USER",
         previousState:{status:fact.status,validFrom:iso(fact.validFrom),lastVerifiedAt:iso(fact.lastVerifiedAt)},
