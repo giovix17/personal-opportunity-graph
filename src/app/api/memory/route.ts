@@ -25,6 +25,7 @@ function categoryForType(type: string) {
   const map: Record<string, string> = {
     INTEREST: "interest", SKILL: "skill", GOAL: "goal", PROJECT: "project",
     OPPORTUNITY: "opportunity", PROBLEM: "open_loop", CURIOSITY: "interest", KNOWLEDGE: "knowledge", IDEA: "idea",
+    PROFILE: "profile", PREFERENCE: "preference", DECISION: "decision", OPEN_LOOP: "open_loop",
   };
   return map[type] || "profile";
 }
