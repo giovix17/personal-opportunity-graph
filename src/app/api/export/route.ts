@@ -32,7 +32,7 @@ export async function GET() {
         tx.memoryRelation.findMany({orderBy:[{createdAt:"asc"},{id:"asc"}]}),
       ]);
       return {nodes,edges,opportunities,projects,tasks,notes,skills,messages,ideas,thesisSections,snapshots,decisionRecords,memoryFacts,memoryEvents,contradictions,memoryRelations};
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 10000, timeout: 30000 });
 
     const backup = {
       format: "personal-opportunity-graph-backup",
