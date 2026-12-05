@@ -5,6 +5,7 @@ import { Activity, ArrowRight, BrainCircuit, CalendarClock, CheckCircle2, Compas
 import { toast } from "sonner";
 import { DecisionLearningIntelligence } from "@/components/DecisionLearningIntelligence";
 import { TemporalMemoryReview } from "@/components/TemporalMemoryReview";
+import { ExecutionIntelligence } from "@/components/ExecutionIntelligence";
 
 type Decision = {
   id: string;
@@ -201,6 +202,7 @@ export function MissionControl({ onNavigate }: { onNavigate: (destination: strin
         {[{ icon: Lightbulb, title: "Opportunity Engine", detail: "Individua possibilità combinando interessi, competenze e problemi reali.", target: "opportunities" }, { icon: TrendingUp, title: "Skill Intelligence", detail: "Trasforma i gap di competenza in percorsi di apprendimento concreti.", target: "growth" }, { icon: CheckCircle2, title: "Execution Planner", detail: "Converti la prossima priorità in blocchi di lavoro realistici.", target: "work" }].map(item => <button key={item.title} onClick={() => onNavigate(item.target)} className="rounded-2xl border p-4 text-left transition hover:-translate-y-0.5" style={{ borderColor: "var(--border)", background: "var(--card)" }}><item.icon size={18} style={{ color: "var(--accent)" }}/><h4 className="mt-3 text-sm font-semibold">{item.title}</h4><p className="mt-1 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>{item.detail}</p><span className="mt-3 inline-flex items-center gap-1 text-[10px] font-semibold" style={{ color: "var(--accent)" }}>Apri modulo <ArrowRight size={12}/></span></button>)}
       </section>
       <section className="space-y-5">
+        <ExecutionIntelligence onNavigate={onNavigate}/>
         <DecisionLearningIntelligence onNavigate={onNavigate}/>
         <div className="rounded-3xl border p-5 md:p-6" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
           <div className="mb-4"><h3 className="text-sm font-semibold">Memoria temporale e provenienza</h3><p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>Verifica le informazioni proposte, risolvi le contraddizioni e riconferma i fatti nel tempo.</p></div>
