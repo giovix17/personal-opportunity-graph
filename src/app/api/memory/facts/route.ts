@@ -53,7 +53,7 @@ export async function GET(request: Request) {
       ? await db.note.findMany({ where: { id: { in: sourceIds } }, select: { id: true, title: true } })
       : [];
     const titles = new Map(notes.map(note => [note.id, note.title]));
-    const items = facts.map(fact => ({ ...fact, sourceNoteTitle: fact.sourceId ? titles.get(fact.sourceId) || null : null }));
+    const items = facts.map(fact => ({ ...fact, sourceNoteTitle: fact.sourceTitle || (fact.sourceId ? titles.get(fact.sourceId) || null : null) }));
     return NextResponse.json({
       facts: items,
       total,
@@ -74,6 +74,7 @@ export async function POST(request: Request) {
     const contextKey = input.contextKey || null;
     const sourceId = input.sourceId || null;
     let sourceAuthor = "USER";
+    let sourceTitle: string | null = null;
     let sourceMessageIndex: number | null = null;
     let evidenceExcerpt = (input.evidenceExcerpt || input.value).trim().slice(0, 400);
 
@@ -83,6 +84,7 @@ export async function POST(request: Request) {
       }
       const note = await db.note.findUnique({ where: { id: sourceId }, select: { id: true, content: true, tags: true } });
       if (!note || !note.tags.includes("#chatgpt-archive")) return NextResponse.json({ error: "La fonte archivio non è disponibile." }, { status: 404 });
+      sourceTitle = note.title;
       const grounded = findGroundedUserEvidence(note.content, input.evidenceExcerpt);
       if (!grounded || grounded.sourceMessageIndex !== input.sourceMessageIndex) {
         return NextResponse.json({ error: "L'estratto non corrisponde al messaggio USER indicato." }, { status: 400 });
@@ -115,7 +117,7 @@ export async function POST(request: Request) {
     }
 
     const actor = input.sourceType === "CHATGPT_ARCHIVE" ? "IMPORT" : "USER";
-    const sourceMetadata = { sourceAuthor, sourceMessageIndex, evidenceExcerpt, contextKey };
+    const sourceMetadata = { sourceAuthor, sourceMessageIndex, evidenceExcerpt, sourceTitle, contextKey };
     if (duplicates.length && input.duplicateAction) {
       const selected = duplicates.find(item => item.id === input.relatedFactId);
       if (!selected) return NextResponse.json({ error: "Seleziona uno dei fatti simili proposti." }, { status: 400 });
