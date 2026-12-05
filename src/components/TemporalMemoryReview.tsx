@@ -14,6 +14,7 @@ type Fact = {
   sourceMessageIndex?: number | null;
   evidenceExcerpt?: string | null;
   sourceNoteTitle?: string | null;
+  sourceTitle?: string | null;
   propertyKey?: string;
   contextKey?: string | null;
   confidence?: number;
