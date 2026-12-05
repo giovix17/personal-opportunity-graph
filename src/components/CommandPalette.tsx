@@ -99,13 +99,15 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
           <kbd className="hidden sm:inline-flex rounded-md border px-2 py-1 text-[10px]" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>ESC</kbd>
           <button type="button" onClick={onClose} aria-label="Chiudi" className="rounded-lg p-1.5 hover:bg-white/5"><X size={17}/></button>
         </div>
-        <div id="command-results" role="listbox" aria-label="Risultati di ricerca" className="max-h-[min(60vh,520px)] overflow-y-auto p-2">
+        <div className="max-h-[min(60vh,520px)] overflow-y-auto p-2">
+          <div id="command-results" role="listbox" aria-label="Risultati di ricerca">
           <div className="px-3 py-2 text-[10px] font-semibold uppercase tracking-[.16em]" style={{ color: "var(--text-muted)" }}>{query.trim().length >= 2 ? "Risultati e destinazioni" : "Azioni e aree di lavoro"}</div>
           {entries.map((entry, index) => { const Icon = entry.icon; return <button key={entry.key} id={`command-result-${index}`} role="option" aria-selected={activeIndex === index} type="button" onMouseEnter={() => setActiveIndex(index)} onClick={entry.action} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors" style={{ background: activeIndex === index ? "var(--surface-soft)" : "transparent" }}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: "color-mix(in srgb, var(--accent) 12%, transparent)", color: "var(--accent)" }}><Icon size={17}/></span>
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{entry.label}</span><span className="block truncate text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{entry.hint}</span></span>
             {activeIndex === index ? <ArrowRight size={16} style={{ color: "var(--accent)" }}/> : <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>↵</span>}
           </button>; })}
+          </div>
           {!entries.length && !loading && <p className="px-3 py-8 text-center text-sm" style={{ color: "var(--text-muted)" }}>{searchError ? "Ricerca temporaneamente non disponibile. Puoi comunque aprire una sezione." : "Nessun risultato. Prova con un altro termine."}</p>}
         </div>
         <div className="flex items-center justify-between gap-3 border-t px-5 py-3 text-[10px]" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
