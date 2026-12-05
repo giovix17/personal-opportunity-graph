@@ -23,6 +23,7 @@ model GraphNode {
   updatedAt   DateTime @updatedAt
   outgoing    GraphEdge[] @relation("SourceNode")
   incoming    GraphEdge[] @relation("TargetNode")
+  memoryFacts MemoryFact[]
 }
 
 model GraphEdge {
@@ -108,15 +109,21 @@ model MemoryFact {
   lastVerifiedAt  DateTime?
   sourceType      String   @default("UNKNOWN")
   sourceId        String?
+  sourceTitle     String?
   confidence      Float    @default(0.5)
   status          String   @default("PROPOSED")
   supersededById  String?
   archivedAt      DateTime?
   archivedReason  String?
-  graphNodeId     String?  @unique
-  embedding       Unsupported("vector(1536)")?
+  graphNodeId     String?
+  sourceAuthor    String?
+  sourceMessageIndex Int?
+  evidenceExcerpt String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  graphNode       GraphNode? @relation(fields: [graphNodeId], references: [id], onDelete: SetNull)
+  supersededBy    MemoryFact? @relation("FactSupersession", fields: [supersededById], references: [id], onDelete: SetNull)
+  supersedes      MemoryFact[] @relation("FactSupersession")
   events          MemoryEvent[]
   contradictionsA Contradiction[] @relation("ContradictionFactA")
   contradictionsB Contradiction[] @relation("ContradictionFactB")
@@ -126,6 +133,9 @@ model MemoryFact {
   @@index([validTo, status])
   @@index([lastVerifiedAt])
   @@index([sourceType, sourceId])
+  @@index([sourceId, sourceMessageIndex])
+  @@index([graphNodeId])
+  @@index([supersededById])
 }
 
 model Contradiction {
