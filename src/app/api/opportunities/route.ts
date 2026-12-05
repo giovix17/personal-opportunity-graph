@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
 
+export const dynamic = "force-dynamic";
 const WEIGHTS: Record<string, number> = { interest: 0.20, fun: 0.20, utility: 0.15, originality: 0.15, feasibility: 0.10, learning: 0.10, commercial: 0.10 };
 const scoreSchema = z.object({
   interest: z.number().min(1).max(5), fun: z.number().min(1).max(5),
