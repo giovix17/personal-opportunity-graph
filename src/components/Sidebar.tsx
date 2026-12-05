@@ -103,7 +103,7 @@ export function Sidebar({ active, onChange, isOpen, onClose }: {
           <div className="sidebar-footer shrink-0">
             <button type="button" onClick={() => navigate("settings")} aria-current={active === "settings" ? "page" : undefined}
               className={`sidebar-utility ${active === "settings" ? "is-active" : ""}`}><Settings size={16}/><span>Impostazioni</span></button>
-            <button type="button" onClick={() => setDark(!dark)} className="sidebar-utility">
+            <button type="button" onClick={() => setDark(!dark)} className="sidebar-utility" aria-label={dark ? "Passa al tema chiaro" : "Passa al tema scuro"} aria-pressed={!dark}>
               {dark ? <Sun size={16}/> : <Moon size={16}/>}<span>{dark ? "Tema chiaro" : "Tema scuro"}</span>
               <span className="sidebar-theme-state">{dark ? "Scuro" : "Chiaro"}</span>
             </button>
