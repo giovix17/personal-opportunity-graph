@@ -132,7 +132,7 @@ export function Settings() {
           </div>
         )}
         <p className="text-xs mt-4" style={{ color: "var(--text-muted)" }}>
-          Le chiavi GEMINI_API_KEY, GROQ_API_KEY e OPENROUTER_API_KEY vanno configurate nelle variabili d’ambiente del servizio che ospita questa app (attualmente Netlify; Vercel solo se usi anche quella distribuzione). OPENAI_API_KEY non viene utilizzata. Il sistema non include provider API a pagamento. Non inserire mai le chiavi in questa schermata o nel codice.
+          Le chiavi GEMINI_API_KEY, GROQ_API_KEY e OPENROUTER_API_KEY vanno configurate nelle variabili d’ambiente del servizio che ospita questa app (attualmente Vercel; Netlify resta come ambiente alternativo). OPENAI_API_KEY non viene utilizzata. Il sistema non include provider API a pagamento. Non inserire mai le chiavi in questa schermata o nel codice.
         </p>
       </section>
 
