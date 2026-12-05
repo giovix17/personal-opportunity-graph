@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { ArrowUpRight, BrainCircuit, Compass, Lightbulb, Link2, Network, Sparkles, Target, TrendingUp, Zap, Plus, FolderKanban, BookOpen, GraduationCap } from "lucide-react";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { toast } from "sonner";
+
+const ProfileCompositionChart = dynamic(
+  () => import("@/components/ProfileCompositionChart").then(module => module.ProfileCompositionChart),
+  { ssr: false, loading: () => <div className="command-chart-wrap animate-pulse" aria-label="Caricamento composizione del profilo" style={{ background: "var(--surface-soft)" }} /> },
+);
 import { NextAction } from "@/components/NextAction";
 import { IntelligencePanel } from "@/components/IntelligencePanel";
 import { WeeklyReview } from "@/components/WeeklyReview";
 import { MemoryReview } from "@/components/MemoryReview";
 import { ProfileReadiness } from "@/components/ProfileReadiness";
-
-const COLORS: Record<string, string> = { INTEREST: "#a78bfa", SKILL: "#34d399", KNOWLEDGE: "#60a5fa", PROBLEM: "#fb7185", PROJECT: "#fbbf24", OPPORTUNITY: "#c084fc", GOAL: "#f472b6", CURIOSITY: "#22d3ee" };
-const TYPE_LABELS: Record<string, string> = { INTEREST: "Interessi", SKILL: "Competenze", KNOWLEDGE: "Conoscenze", PROBLEM: "Problemi", PROJECT: "Progetti", OPPORTUNITY: "Opportunità", GOAL: "Obiettivi", CURIOSITY: "Curiosità" };
 
 export function Overview({ onNavigate }: { onNavigate: (destination: string) => void }) {
   const [stats, setStats] = useState({ nodes: 0, edges: 0, opportunities: 0 });
@@ -127,8 +129,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         </article>
         <article className="command-profile">
           <div className="command-card-top"><div className="command-card-title"><span className="command-card-icon profile-icon"><Compass size={17}/></span><div><h3>La tua composizione</h3><p>Come si distribuisce il tuo profilo</p></div></div><button onClick={() => onNavigate("graph")} className="command-icon-link" aria-label="Apri mappa"><ArrowUpRight size={16}/></button></div>
-          {chartData.length ? <div className="command-chart-wrap"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={62} outerRadius={88} paddingAngle={4} stroke="none">{chartData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[entry.name] || "#8884d8"}/>)}</Pie><Tooltip contentStyle={{ background: "var(--card)", borderColor: "var(--border)", borderRadius: 12, color: "var(--text)", fontSize: 12 }} formatter={(value: any, name: any) => [value, TYPE_LABELS[name] || name]}/></PieChart></ResponsiveContainer><div className="command-chart-center"><strong>{stats.nodes}</strong><span>ELEMENTI</span></div></div> : <div className="command-chart-empty"><Network size={24}/><span>La tua mappa prende forma con ogni nuova idea.</span></div>}
-          <div className="command-legend">{chartData.slice(0,5).map(item => <span key={item.name}><i style={{ background: COLORS[item.name] || "#8884d8" }}/>{TYPE_LABELS[item.name] || item.name}</span>)}</div>
+          {chartData.length ? <ProfileCompositionChart data={chartData} total={stats.nodes}/> : <div className="command-chart-empty"><Network size={24}/><span>La tua mappa prende forma con ogni nuova idea.</span></div>}
         </article>
       </section>
 
