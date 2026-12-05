@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       backup_verified:
-        description: "I verified a current backup and its SHA-256 manifest; I understand a restore test has not been performed unless separately confirmed."
+        description: "I verified a current backup file exists and understand it includes a SHA-256 manifest; no restore test is claimed."
         required: true
         type: boolean
         default: false
