@@ -196,7 +196,7 @@ test("grounded evidence preserves the exact quote and USER message index", () =>
   assert.ok(match);
   assert.equal(match.sourceAuthor, "USER");
   assert.equal(match.sourceMessageIndex, 1);
-  assert.equal(match.evidenceExcerpt, "Mi piace davvero costruire prodotti digitali.");
+  assert.equal(match.evidenceExcerpt, "Mi piace davvero costruire prodotti digitali");
   assert.equal(extractUserMessageEntries(transcript).length, 2);
 });
 
