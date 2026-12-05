@@ -120,11 +120,16 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         })}
       </section>
 
+      <div className="command-section-label"><div><span className="command-section-index">02</span><span>Il tuo prossimo passo</span></div><span className="command-section-hint">Una direzione concreta per trasformare le idee in azione</span></div>
+      <DeferredMount placeholderHeight={145} rootMargin="220px">
+        <NextAction onNavigate={onNavigate}/>
+      </DeferredMount>
+
       <DeferredMount placeholderHeight={150} rootMargin="180px">
         <ProfileReadiness />
       </DeferredMount>
 
-      <div className="command-section-label"><div><span className="command-section-index">02</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
+      <div className="command-section-label"><div><span className="command-section-index">03</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
       <section className="command-intelligence-grid">
         <article className="command-briefing">
           <div className="command-card-top"><div className="command-card-title"><span className="command-card-icon"><BrainCircuit size={17}/></span><div><h3>Il tuo briefing</h3><p>Una lettura strategica del tuo momento</p></div></div><span className={`command-status ${hasGenerated ? "is-ready" : ""}`}><i/>{hasGenerated ? "AGGIORNATO" : "IN ATTESA"}</span></div>
@@ -152,10 +157,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         ].map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => onNavigate(item.id)} className="command-launch-item"><span className={`command-launch-icon ${item.color}`}><Icon size={18}/></span><span><strong>{item.title}</strong><small>{item.text}</small></span><ArrowUpRight size={15} className="command-launch-arrow"/></button>; })}
       </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">04</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
-      <DeferredMount placeholderHeight={180}>
-        <NextAction onNavigate={onNavigate}/>
-      </DeferredMount>
+      <div className="command-section-label"><div><span className="command-section-index">05</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
       <DeferredMount placeholderHeight={220}>
         <IntelligencePanel/>
       </DeferredMount>
