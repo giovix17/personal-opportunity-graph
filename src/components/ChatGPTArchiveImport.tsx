@@ -361,7 +361,7 @@ export function ChatGPTArchiveImport() {
     <section className="p-6 rounded-xl border shadow-sm" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
       <h2 className="font-bold text-lg mb-2 flex items-center gap-2"><Archive size={20} className="text-indigo-500" /> Importa archivio ChatGPT</h2>
       <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>
-        Importa le conversazioni direttamente dal file ZIP. L'archivio viene letto nel browser: i file binari originali non vengono caricati in blocco sul server. Le conversazioni vengono salvate in lotti ripetibili, senza duplicarle se ripeti l'importazione.
+        Importa le conversazioni direttamente dal file ZIP. L'archivio viene letto nel browser: i file binari originali non vengono caricati in blocco sul server. Prima del salvataggio, identificativi e checksum verificano quali parti mancano o sono cambiate; le fonti identiche già analizzate non vengono riscritte.
       </p>
       <div className="flex items-start gap-2 text-xs mb-4" style={{ color: "var(--text-muted)" }}>
         <ShieldCheck size={16} className="shrink-0 mt-0.5 text-emerald-500" />
