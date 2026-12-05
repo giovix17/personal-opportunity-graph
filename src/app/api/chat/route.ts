@@ -6,6 +6,7 @@ import { withRetry } from "@/lib/retry";
 import { getEmbedding } from "@/lib/embeddings";
 import { PERSONAL_NOTE_WHERE } from "@/lib/note-filters";
 
+export const dynamic = "force-dynamic";
 const chatSchema = z.object({
   content: z.string().trim().min(1).max(6000),
   mode: z.enum(["default", "analyst", "strategist", "advisor", "socratic", "curator", "researcher", "project_manager", "learning_coach"]).default("default"),
