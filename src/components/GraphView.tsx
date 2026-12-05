@@ -60,7 +60,7 @@ export function GraphView() {
     const filteredIds = new Set(filteredNodes.map(n => n.id));
     let rfNodes = filteredNodes.map((n: any) => ({
       id: n.id, position: { x: n.x || 0, y: n.y || 0 }, data: { label: n.label, ...n },
-      style: { background: COLORS[n.type] || "#6366f1", color: "#fff", borderRadius: 8, padding: 8, fontSize: 12 },
+      style: { background: COLORS[n.type] || "#6366f1", color: "#fff", borderRadius: 8, padding: 8, fontSize: 12, opacity: n.confidence === "SUPERSEDED" || n.confidence === "REJECTED" ? 0.42 : 1, border: n.confidence === "SUPERSEDED" ? "1px dashed rgba(255,255,255,.65)" : "1px solid transparent" },
     }));
     let rfEdges = allEdges.filter(e => filteredIds.has(e.sourceId) && filteredIds.has(e.targetId)).map((e: any) => ({
       id: e.id, source: e.sourceId, target: e.targetId, label: e.approved ? "" : "AI",
