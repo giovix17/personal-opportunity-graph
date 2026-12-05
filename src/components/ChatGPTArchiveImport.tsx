@@ -488,7 +488,7 @@ export function ChatGPTArchiveImport() {
       </div>
       <button onClick={() => inputRef.current?.click()} disabled={busy} className="px-4 py-2 rounded-lg font-medium text-white flex items-center gap-2 disabled:opacity-60" style={{ background: "var(--accent)" }}>
         {busy ? <Loader2 size={16} className="animate-spin" /> : <FileUp size={16} />}
-        {busy ? "Importazione in corso…" : "Seleziona archivio ZIP"}
+        {busy ? "Verifica / recupero in corso…" : "Verifica archivio ZIP"}
       </button>
       {auditReady && pendingRecoveryCount > 0 && <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
         <div className="text-xs">
