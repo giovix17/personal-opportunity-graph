@@ -6,6 +6,7 @@ type ImportedFactInput = {
   propertyKey: string;
   value: string;
   sourceId: string;
+  sourceTitle: string;
   contextKey?: string | null;
   confidence: number;
   evidenceExcerpt: string;
@@ -22,6 +23,7 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
   const evidenceExcerpt = input.evidenceExcerpt.slice(0, 400);
   const eventMetadata = {
     importedValue: input.value,
+    sourceTitle: input.sourceTitle,
     confidence: input.confidence,
     sourceAuthor,
     sourceMessageIndex: input.sourceMessageIndex,
@@ -36,12 +38,13 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
       return await db.$transaction(async tx => {
         const sourceFacts = await tx.memoryFact.findMany({
           where: { subjectKey, propertyKey: input.propertyKey, contextKey, sourceType, sourceId: input.sourceId, archivedAt: null },
-          select: { id: true, value: true, graphNodeId: true, evidenceExcerpt: true },
+          select: { id: true, value: true, graphNodeId: true, evidenceExcerpt: true, sourceTitle: true },
         });
         const alreadyImported = sourceFacts.find(item => normalizeFactValue(item.value) === normalizeFactValue(input.value));
         if (alreadyImported) {
-          const patch: { graphNodeId?: string; evidenceExcerpt?: string; sourceAuthor?: string; sourceMessageIndex?: number } = {};
+          const patch: { graphNodeId?: string; evidenceExcerpt?: string; sourceAuthor?: string; sourceMessageIndex?: number; sourceTitle?: string } = {};
           if (!alreadyImported.graphNodeId && input.graphNodeId) patch.graphNodeId = input.graphNodeId;
+          if (!alreadyImported.sourceTitle) patch.sourceTitle = input.sourceTitle;
           if (!alreadyImported.evidenceExcerpt) {
             patch.evidenceExcerpt = evidenceExcerpt;
             patch.sourceAuthor = sourceAuthor;
@@ -78,7 +81,7 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
           data: {
             subjectKey, propertyKey: input.propertyKey, value: input.value,
             contextKey, sourceType, sourceId: input.sourceId, sourceAuthor,
-            sourceMessageIndex: input.sourceMessageIndex, evidenceExcerpt,
+            sourceMessageIndex: input.sourceMessageIndex, evidenceExcerpt, sourceTitle: input.sourceTitle,
             graphNodeId: input.graphNodeId || null,
             confidence: input.confidence, status: "PROPOSED",
             observedAt: new Date(), validFrom: null, confirmedAt: null, lastVerifiedAt: null,
