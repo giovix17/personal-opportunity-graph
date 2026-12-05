@@ -46,7 +46,7 @@
 - Keep advanced analysis behind progressive disclosure without removing destinations or data.
 
 ## Release gate
-- No automatic deployment from skill installation or documentation-only changes.
+- Do not manually trigger production deployments for skill installation or documentation-only changes; account for the repository's existing Git-based auto-deploy behavior when merging.
 - Primary release is Vercel; verify its exact production commit independently.
 - Netlify remains available as a secondary/alternative deployment; do not change its settings or treat it as synchronized without independent verification.
 - A production release requires green relevant CI, reviewed diff, verified runtime compatibility, and database safety confirmation where applicable.
