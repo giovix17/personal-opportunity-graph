@@ -68,7 +68,8 @@ function normalizeWithOffsets(value: string) {
     const character = String.fromCodePoint(point);
     const end = index + character.length;
     const expanded = character.normalize("NFKC").toLocaleLowerCase("it").replace(/[’‘]/g, "'");
-    for (const unit of expanded) {
+    for (let unitIndex = 0; unitIndex < expanded.length; unitIndex++) {
+      const unit = expanded[unitIndex];
       if (/\\s/.test(unit)) {
         if (!normalized || normalized.endsWith(" ")) continue;
         normalized += " ";
