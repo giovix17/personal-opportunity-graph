@@ -157,7 +157,7 @@ export function ChatGPTArchiveImport() {
 
   useEffect(() => {
     void (async () => {
-      await Promise.all([refreshIndexStats(), refreshAnalysisStats()]);
+      await Promise.all([refreshIndexStats(), refreshAnalysisStats(), refreshDatabaseDiagnostic()]);
       if (automaticStarted.current) return;
       automaticStarted.current = true;
       void runAutomaticProcessing();
