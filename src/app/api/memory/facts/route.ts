@@ -82,7 +82,7 @@ export async function POST(request: Request) {
       if (!sourceId || input.sourceMessageIndex === undefined || !input.evidenceExcerpt) {
         return NextResponse.json({ error: "Per una fonte d'archivio servono ID della conversazione, messaggio USER ed estratto letterale." }, { status: 400 });
       }
-      const note = await db.note.findUnique({ where: { id: sourceId }, select: { id: true, content: true, tags: true } });
+      const note = await db.note.findUnique({ where: { id: sourceId }, select: { id: true, title: true, content: true, tags: true } });
       if (!note || !note.tags.includes("#chatgpt-archive")) return NextResponse.json({ error: "La fonte archivio non è disponibile." }, { status: 404 });
       sourceTitle = note.title;
       const grounded = findGroundedUserEvidence(note.content, input.evidenceExcerpt);
