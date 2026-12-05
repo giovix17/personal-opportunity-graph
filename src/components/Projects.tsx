@@ -93,7 +93,7 @@ export function Projects() {
       if (requestId !== planRequestRef.current || activeProjectIdRef.current !== projectId) return;
       let previous: any = {};
       try { previous = JSON.parse(activeProject.blueprint || "{}"); } catch {}
-      setActiveProject(current => current?.id === projectId ? { ...current, blueprint: JSON.stringify({ ...previous, ...data.plan }) } : current);
+      setActiveProject((current: any) => current?.id === projectId ? { ...current, blueprint: JSON.stringify({ ...previous, ...data.plan }) } : current);
       setTasks(Array.isArray(data.tasks) ? data.tasks : []);
       toast.success(`Piano operativo creato: ${data.tasksAdded || 0} nuove attività.`);
     } catch (error) {
