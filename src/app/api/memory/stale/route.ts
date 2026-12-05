@@ -40,6 +40,10 @@ export async function POST(request:Request) {
     const validTo=fact.validTo??now;
     const result=await db.$transaction(async tx=>{
       const updated=await tx.memoryFact.update({where:{id:fact.id},data:{archivedAt:now,archivedReason:reason,validTo,status:"ARCHIVED"}});
+      if(fact.graphNodeId) {
+        const otherActive=await tx.memoryFact.findFirst({where:{graphNodeId:fact.graphNodeId,id:{not:fact.id},status:"CONFIRMED",validTo:null,archivedAt:null},select:{id:true}});
+        if(!otherActive) await tx.graphNode.updateMany({where:{id:fact.graphNodeId},data:{confidence:fact.status==="PROPOSED"?"REJECTED":"SUPERSEDED"}});
+      }
       await tx.memoryEvent.create({data:{
         factId:fact.id,eventType:"archived",actor:"USER",
         previousState:{status:fact.status,validTo:fact.validTo?.toISOString()??null,archivedAt:fact.archivedAt?.toISOString()??null},
