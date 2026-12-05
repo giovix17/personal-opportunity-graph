@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       select: { tags: true, content: true },
     });
     const byMarker = new Map<string, string>();
-    const markerPattern = /(?:^|\\s)(chatgpt_[a-z0-9_-]+_part_\\d+)(?=\\s|$)/g;
+    const markerPattern = /(?:^|\s)(chatgpt_[a-z0-9_-]+_part_\d+)(?=\s|$)/g;
     for (const note of existing) {
       for (const match of note.tags.matchAll(markerPattern)) {
         if (!byMarker.has(match[1])) byMarker.set(match[1], note.content);
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
         }
         const partHeader = `Parte: ${index + 1}/${item.chunkHashes.length}`;
         const headerIndex = stored.indexOf(partHeader);
-        const separatorIndex = headerIndex >= 0 ? stored.indexOf("\\n\\n", headerIndex) : -1;
+        const separatorIndex = headerIndex >= 0 ? stored.indexOf("\n\n", headerIndex) : -1;
         const storedChunk = separatorIndex >= 0 ? stored.slice(separatorIndex + 2) : null;
         if (storedChunk === null || sha256(storedChunk) !== item.chunkHashes[index]) {
           mismatchedChunks++;
