@@ -89,7 +89,7 @@ export async function POST(request: Request) {
             continue;
           }
           const contentChanged = existing.content !== content;
-          const preservedTags = existing.tags.split(/\\s+/).filter(tag =>
+          const preservedTags = existing.tags.split(/\s+/).filter(tag =>
             tag && !(contentChanged && (tag === "#chatgpt-analyzed" || tag === "#chatgpt-no-user-text"))
           );
           for (const tag of ["#chatgpt-archive", "#conversation", marker]) {
