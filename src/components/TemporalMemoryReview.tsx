@@ -99,7 +99,7 @@ export function TemporalMemoryReview() {
       const response = await fetch("/api/memory/stale", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ factId: fact.id, reason: "Archiviato dall'utente durante la revisione delle informazioni obsolete." }),
+        body: JSON.stringify({ factId: fact.id, reason: "Archiviato dall'utente durante la revisione della memoria." }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Archiviazione non riuscita.");
