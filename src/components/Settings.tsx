@@ -141,7 +141,7 @@ export function Settings() {
           <Download size={20} className="text-emerald-500" /> Dati e Backup <span className="text-[10px] rounded-full px-2 py-1" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>v4 · SHA-256</span>
         </h2>
         <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>
-          Scarica uno snapshot coerente di tutti i dati, inclusi fatti temporali, contraddizioni, cronologia e decisioni. Il manifest SHA-256 e i conteggi per collezione aiutano a verificare l’integrità del file.
+          Scarica uno snapshot coerente di tutti i dati, inclusi fatti temporali, contraddizioni, cronologia e decisioni. Il manifest SHA-256 e i conteggi per collezione aiutano a verificare l’integrità del file. Gli embedding vettoriali sono dati derivati: non sono inclusi e possono essere rigenerati.
         </p>
         <button onClick={exportData} className="px-4 py-2 rounded-lg font-medium text-white flex items-center gap-2" style={{ background: "var(--accent)" }}>
           <Download size={16} /> Esporta tutti i dati
