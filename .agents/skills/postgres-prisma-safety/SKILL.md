@@ -8,7 +8,7 @@ description: Use for Prisma schema changes, PostgreSQL queries, pgvector, indexe
 References: https://github.com/microsoft/postgres-skills and https://github.com/prisma/skills
 
 ## Exact project profile
-- Prisma ORM and client 5.20.x; PostgreSQL; pgvector; Neon managed PostgreSQL.
+- Prisma ORM 5.x (package constraint `^5.20.0`; build resolved Prisma Client 5.22.0); PostgreSQL; pgvector; Neon managed PostgreSQL.
 - Validate recipes against Prisma 5. Do not apply Prisma 6/7/8 APIs or migration assumptions.
 - The production database is valuable and may predate the current Prisma migration history.
 
