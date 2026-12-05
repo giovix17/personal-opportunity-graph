@@ -496,6 +496,16 @@ export function ChatGPTArchiveImport() {
         {busy ? <Loader2 size={16} className="animate-spin" /> : <FileUp size={16} />}
         {busy ? "Importazione in corso…" : "Seleziona archivio ZIP"}
       </button>
+      {auditReady && pendingRecoveryCount > 0 && <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
+        <div className="text-xs">
+          <p className="font-semibold">{pendingRecoveryCount.toLocaleString("it-IT")} conversazioni da recuperare</p>
+          <p className="mt-1" style={{ color: "var(--text-muted)" }}>La verifica non ha modificato il database. Il recupero scriverà soltanto le parti mancanti o diverse dall’archivio.</p>
+        </div>
+        <button type="button" onClick={applyArchiveRecovery} disabled={busy} className="px-3 py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
+          {busy ? "Recupero…" : "Conferma recupero"}
+        </button>
+      </div>}
+      {auditReady && pendingRecoveryCount === 0 && <p className="mt-3 text-xs text-emerald-600">Archivio completo: non è necessario scrivere altri dati.</p>}
       <div className="mt-5 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
         <div className="flex items-center justify-between gap-3 mb-2">
           <div>
@@ -514,7 +524,7 @@ export function ChatGPTArchiveImport() {
       {(busy || status) && <div className="mt-4">
         <div className="flex justify-between text-xs mb-2"><span>{status}</span>{progress.total > 0 && <span>{percent}%</span>}</div>
         {progress.total > 0 && <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--bg)" }}><div className="h-full rounded-full" style={{ width: `${percent}%`, background: "var(--accent)" }} /></div>}
-        {progress.total > 0 && <p className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>{progress.done.toLocaleString("it-IT")} / {progress.total.toLocaleString("it-IT")} conversazioni · {progress.created.toLocaleString("it-IT")} nuove parti · {progress.updated.toLocaleString("it-IT")} aggiornate</p>}
+        {progress.total > 0 && <p className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>{progress.done.toLocaleString("it-IT")} / {progress.total.toLocaleString("it-IT")} {auditReady ? "conversazioni verificate" : "conversazioni importate"} · {progress.created.toLocaleString("it-IT")} nuove parti · {progress.updated.toLocaleString("it-IT")} aggiornate</p>}
       </div>}
       {auditSummary && <div className="mt-4 rounded-lg border p-3 text-xs space-y-2" style={{ borderColor: "var(--border)", background: "var(--bg)" }}>
         <div className="flex items-center justify-between gap-3">
@@ -524,7 +534,7 @@ export function ChatGPTArchiveImport() {
         <p style={{ color: "var(--text-muted)" }}>{auditSummary.presentChunks.toLocaleString("it-IT")} / {auditSummary.expectedChunks.toLocaleString("it-IT")} parti verificate · {auditSummary.missingChunks.toLocaleString("it-IT")} mancanti · {auditSummary.mismatchedChunks.toLocaleString("it-IT")} da aggiornare</p>
         {auditSummary.extraChunks > 0 && <p style={{ color: "var(--text-muted)" }}>{auditSummary.extraChunks.toLocaleString("it-IT")} parti aggiuntive non presenti nell’esportazione corrente: conservate, non eliminate.</p>}
       </div>}
-      {finished && <p className="text-sm mt-3 flex items-center gap-2 text-emerald-600"><CheckCircle2 size={16} /> Importazione completata.</p>}
+      {finished && <p className="text-sm mt-3 flex items-center gap-2 text-emerald-600"><CheckCircle2 size={16} /> {auditSummary && auditSummary.incompleteConversations === 0 ? "Archivio verificato: già completo." : "Recupero completato."}</p>}
       {!busy && status && !finished && <p className="text-sm mt-3 flex items-center gap-2 text-red-500"><XCircle size={16} /> Puoi riprovare: i lotti già salvati non verranno duplicati.</p>}
     </section>
   );
