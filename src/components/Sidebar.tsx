@@ -78,7 +78,7 @@ export function Sidebar({ active, onChange, isOpen, onClose }: {
                 const isOpenGroup = expanded === group.id;
                 const hasActive = group.items.some(item => item.id === active);
                 return <section key={group.id} className="sidebar-group">
-                  <button type="button" aria-expanded={isOpenGroup} aria-controls={`sidebar-group-${group.id}`}
+                  <button type="button" aria-expanded={isOpenGroup} aria-controls={isOpenGroup ? `sidebar-group-${group.id}` : undefined}
                     onClick={() => setExpanded(isOpenGroup ? null : group.id)}
                     className={`sidebar-group-trigger ${hasActive ? "has-active" : ""}`}>
                     <Icon size={16} strokeWidth={1.9}/>
