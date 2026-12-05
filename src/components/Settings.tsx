@@ -64,14 +64,17 @@ export function Settings() {
     try {
       const r = await fetch("/api/export");
       if (!r.ok) throw new Error("Esportazione non riuscita");
+      const version = r.headers.get("X-Backup-Version");
+      const integrity = r.headers.get("X-Backup-Integrity");
+      if (version !== "4" || integrity !== "sha256") throw new Error("Il server non ha restituito un backup integro v4.");
       const blob = await r.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "pog_backup.json";
+      a.download = "pog_backup_v4.json";
       a.click();
       window.URL.revokeObjectURL(url);
-      toast.success("Backup scaricato!");
+      toast.success("Backup v4 scaricato con manifest SHA-256.");
     } catch {
       toast.error("Non è stato possibile creare il backup.");
     }
@@ -135,10 +138,10 @@ export function Settings() {
 
       <section className="p-6 rounded-xl border shadow-sm" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
         <h2 className="font-bold text-lg mb-3 flex items-center gap-2">
-          <Download size={20} className="text-emerald-500" /> Dati e Backup
+          <Download size={20} className="text-emerald-500" /> Dati e Backup <span className="text-[10px] rounded-full px-2 py-1" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>v4 · SHA-256</span>
         </h2>
         <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>
-          Scarica una copia JSON dei dati salvati nell'app, così da poterli conservare o ripristinare in futuro.
+          Scarica uno snapshot coerente di tutti i dati, inclusi fatti temporali, contraddizioni, cronologia e decisioni. Il manifest SHA-256 e i conteggi per collezione aiutano a verificare l’integrità del file.
         </p>
         <button onClick={exportData} className="px-4 py-2 rounded-lg font-medium text-white flex items-center gap-2" style={{ background: "var(--accent)" }}>
           <Download size={16} /> Esporta tutti i dati
