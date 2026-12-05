@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowUpRight, BrainCircuit, Compass, Lightbulb, Link2, Network, Sparkles, Target, TrendingUp, Zap, Plus, FolderKanban, BookOpen, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
+import { DeferredMount } from "@/components/DeferredMount";
 
 const ProfileCompositionChart = dynamic(
   () => import("@/components/ProfileCompositionChart").then(module => module.ProfileCompositionChart),
   { ssr: false, loading: () => <div className="command-chart-wrap animate-pulse" aria-label="Caricamento composizione del profilo" style={{ background: "var(--surface-soft)" }} /> },
 );
-import { DeferredMount } from "@/components/DeferredMount";
 
 const NextAction = dynamic(() => import("@/components/NextAction").then(module => module.NextAction), { ssr: false });
 const IntelligencePanel = dynamic(() => import("@/components/IntelligencePanel").then(module => module.IntelligencePanel), { ssr: false });
