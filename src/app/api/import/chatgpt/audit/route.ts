@@ -41,7 +41,12 @@ export async function POST(request: Request) {
     }
 
     const existing = await db.note.findMany({
-      where: { tags: { contains: "#chatgpt-archive" } },
+      where: { AND: [
+        { tags: { contains: "#chatgpt-archive" } },
+        { title: { not: { contains: "Indice allegati" } } },
+        { title: { not: { contains: "Riepiloghi memoria" } } },
+        { title: { not: { contains: "Manifest archivio" } } },
+      ] },
       select: { tags: true, content: true },
     });
     const byMarker = new Map<string, string>();
