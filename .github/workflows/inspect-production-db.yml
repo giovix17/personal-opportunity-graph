@@ -21,6 +21,7 @@ jobs:
       # Add this repository secret only after creating a dedicated SELECT-only DB role.
       DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL_READONLY }}
     steps:
+      - uses: actions/checkout@v4
       - name: Verify secret is configured
         shell: bash
         run: |
@@ -30,6 +31,17 @@ jobs:
           fi
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Compare live schema with current Prisma model (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          diff="$(npx --yes prisma@5.22.0 migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script)"
+          if [ -n "$(printf '%s' "$diff" | sed '/^[[:space:]]*--/d' | tr -d '[:space:]')" ]; then
+            printf '%s\n' "$diff"
+            echo "::error::The live database differs from the current Prisma schema."
+            exit 1
+          fi
+          echo "No schema drift: the live PostgreSQL structure matches prisma/schema.prisma."
       - name: Inspect database metadata in a read-only transaction
         shell: bash
         run: |
