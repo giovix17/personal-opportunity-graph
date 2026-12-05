@@ -21,6 +21,6 @@ export async function GET() {
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Decision learning analysis failed:", error);
-    return NextResponse.json({ error: "Analisi del ciclo di apprendimento non disponibile." }, { status: 503 });
+    return NextResponse.json({ error: "Analisi del ciclo di apprendimento non disponibile." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
