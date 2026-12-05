@@ -144,3 +144,13 @@ test("database diagnostics require a valid session and remain read-only", () => 
   assert.match(component, /fetch\("\/api\/diagnostics\/database"/);
   assert.match(component, /Verifica database/);
 });
+
+test("archive audit is read-only until the user explicitly confirms recovery", () => {
+  const source = read("src/components/ChatGPTArchiveImport.tsx");
+  const auditFlow = source.slice(source.indexOf("const importArchive"), source.indexOf("const applyArchiveRecovery"));
+  const recoveryFlow = source.slice(source.indexOf("const applyArchiveRecovery"), source.indexOf("const percent"));
+  assert.match(auditFlow, /fetch\("\/api\/import\/chatgpt\/audit"/);
+  assert.doesNotMatch(auditFlow, /fetch\("\/api\/import\/chatgpt"/);
+  assert.match(recoveryFlow, /fetch\("\/api\/import\/chatgpt"/);
+  assert.match(source, /Conferma recupero/);
+});
