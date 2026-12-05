@@ -211,8 +211,9 @@ export async function POST() {
           const factValue = typeof item.value === "string" ? item.value.trim().slice(0, 2000) : "";
           const valueIsGrounded = Boolean(factValue) && normalizeMemoryText(evidence).includes(normalizeMemoryText(factValue));
           if (propertyKey && factValue && valueIsGrounded) {
-            const contextKey = typeof item.context === "string" && item.context.trim()
-              ? item.context.trim().slice(0, 160)
+            const contextCandidate = typeof item.context === "string" ? item.context.trim() : "";
+            const contextKey = contextCandidate && normalizeMemoryText(evidence).includes(normalizeMemoryText(contextCandidate))
+              ? contextCandidate.slice(0, 160)
               : null;
             const confidenceScore = item.confidence === "high" ? 0.85 : item.confidence === "medium" ? 0.65 : 0.4;
             const ingested = await ingestImportedMemoryFact({
