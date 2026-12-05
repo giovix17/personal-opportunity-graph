@@ -155,7 +155,7 @@ test("archive analyzer skips provider calls when no USER-authored text exists", 
   assert.match(route, /filter\(item => item\.transcript\.trim\(\)\.length > 0\)/);
   assert.match(route, /#chatgpt-no-user-text/);
   assert.match(route, /if \(sourcePayload\.length === 0\)/);
-  assert.match(route, /skippedNoUserText/);
+  assert.match(route, /skippedNoUserText/);\n  assert.match(route, /db\\.memoryFact\\.count\\(\\)/);\n  assert.match(route, /parseCachedTemporalCandidates/);\n  assert.match(route, /serializeTemporalCandidates/);
 });
 
 
