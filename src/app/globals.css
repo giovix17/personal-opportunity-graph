@@ -875,3 +875,9 @@ button:disabled { opacity:.55; }
   .workspace-loading-spinner { animation:none; }
   .sidebar-overview,.sidebar-group-trigger,.sidebar-item,.sidebar-utility,.login-form button { transition:none; }
 }
+
+
+/* Sidebar width overrides the earlier legacy selector without changing its layout behavior. */
+aside[aria-label="Navigazione principale"] { width:228px!important;flex:0 0 228px; }
+@media(max-width:900px) { aside[aria-label="Navigazione principale"] { width:218px!important;flex-basis:218px; } }
+@media(max-width:760px) { aside[aria-label="Navigazione principale"] { width:min(286px,88vw)!important;flex-basis:auto; } }
