@@ -12,7 +12,7 @@ export async function GET() {
       db.project.count(),db.task.count(),
     ]);
     const result=buildPortfolioIntelligence(projects,tasks);
-    return NextResponse.json({...result,coverage:{projectsAnalyzed:projects.length,tasksAnalyzed:tasks.length,truncated:{projects:projectCount>projects.length,tasks:taskCount>tasks.length}}},{headers:{"Cache-Control":"no-store"}});
+    const projectsTruncated=projectCount>projects.length;\n    if(projectsTruncated) result.totals.orphanTasks=0;\n    return NextResponse.json({...result,coverage:{projectsAnalyzed:projects.length,tasksAnalyzed:tasks.length,truncated:{projects:projectsTruncated,tasks:taskCount>tasks.length},orphanDetectionComplete:!projectsTruncated}},{headers:{"Cache-Control":"no-store"}});
   } catch(error) {
     console.error("Portfolio intelligence failed:",error);
     return NextResponse.json({error:"Analisi del portafoglio non disponibile."},{status:503,headers:{"Cache-Control":"no-store"}});
