@@ -37,12 +37,13 @@ export async function POST(request:Request) {
     if(!fact)return NextResponse.json({error:"Fatto non trovato."},{status:404});
     if(fact.archivedAt||fact.status==="ARCHIVED")return NextResponse.json({error:"Il fatto è già archiviato."},{status:409});
     const now=new Date(),reason=parsed.data.reason||"Archiviato manualmente dall'utente.";
+    const validTo=fact.validTo??now;
     const result=await db.$transaction(async tx=>{
-      const updated=await tx.memoryFact.update({where:{id:fact.id},data:{archivedAt:now,archivedReason:reason,validTo:fact.validTo??now,status:"ARCHIVED"}});
+      const updated=await tx.memoryFact.update({where:{id:fact.id},data:{archivedAt:now,archivedReason:reason,validTo,status:"ARCHIVED"}});
       await tx.memoryEvent.create({data:{
         factId:fact.id,eventType:"archived",actor:"USER",
-        previousState:{status:fact.status,validTo:fact.validTo,archivedAt:fact.archivedAt},
-        nextState:{status:"ARCHIVED",validTo:fact.validTo??now,archivedAt:now,reason},
+        previousState:{status:fact.status,validTo:fact.validTo?.toISOString()??null,archivedAt:fact.archivedAt?.toISOString()??null},
+        nextState:{status:"ARCHIVED",validTo:validTo.toISOString(),archivedAt:now.toISOString(),reason},
       }});
       return updated;
     });
