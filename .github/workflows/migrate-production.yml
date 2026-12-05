@@ -127,15 +127,15 @@ jobs:
             echo "::error::Unexpected destructive or mutating schema diff. No migration was executed."
             exit 1
           fi
-          unexpected="$(printf '%s\n' "$diff" | grep -E '^[[:space:]]*(CREATE EXTENSION|CREATE TABLE|CREATE (UNIQUE )?INDEX|ALTER TABLE)' | grep -Ev 'CREATE EXTENSION IF NOT EXISTS "pg_trgm"|CREATE TABLE "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation|DecisionRecord)"|CREATE (UNIQUE )?INDEX "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation|DecisionRecord)_|ALTER TABLE "(MemoryFact|Contradiction|MemoryEvent|MemoryRelation)" ADD CONSTRAINT' || true)"
+            printf '%s\n' "$unexpected"
           if [ -n "$unexpected" ]; then
-            printf '%s\\n' "$unexpected"
+            printf '%s\n' "$unexpected"
             echo "::error::Schema diff contains statements outside the reviewed additive allowlist."
             exit 1
           fi
           if [ "${{ steps.history.outputs.baseline_missing }}" = "true" ]; then
             for table in MemoryFact Contradiction MemoryEvent MemoryRelation DecisionRecord; do
-              if ! printf '%s' "$diff" | grep -q "CREATE TABLE \\"$table\\""; then
+              if ! printf '%s' "$diff" | grep -Fq "CREATE TABLE \"$table\""; then
                 echo "::error::Expected new table $table is not absent from the current schema diff; stop for manual reconciliation."
                 exit 1
               fi
