@@ -149,15 +149,17 @@ test("AI settings use quota-safe GET for configuration and explicit POST for liv
 });
 
 
-test("archive analyzer skips provider calls when no USER-authored text exists", () => {
+test("archive analyzer skips provider calls when no USER-authored text exists and reuses cached candidates", () => {
   const routePath = path.resolve(__dirname, "../src/app/api/import/chatgpt/analyze/route.ts");
   const route = fs.readFileSync(routePath, "utf8");
-  assert.match(route, /filter\(item => item\.transcript\.trim\(\)\.length > 0\)/);
+  assert.match(route, /if \(!userTranscripts\[index\]\.trim\(\)\)/);
   assert.match(route, /#chatgpt-no-user-text/);
-  assert.match(route, /if \(sourcePayload\.length === 0\)/);
-  assert.match(route, /skippedNoUserText/);\n  assert.match(route, /db\\.memoryFact\\.count\\(\\)/);\n  assert.match(route, /parseCachedTemporalCandidates/);\n  assert.match(route, /serializeTemporalCandidates/);
+  assert.match(route, /if \(sourcePayload\.length > 0\)/);
+  assert.match(route, /skippedNoUserText/);
+  assert.match(route, /db\.memoryFact\.count\(\)/);
+  assert.match(route, /parseCachedTemporalCandidates/);
+  assert.match(route, /serializeTemporalCandidates/);
 });
-
 
 test("category-specific evidence prevents vague statements becoming projects or decisions", () => {
   const project = scoreMemoryCandidate({
