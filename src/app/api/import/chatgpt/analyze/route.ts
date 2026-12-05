@@ -4,6 +4,7 @@ import { openai } from "@/lib/openai";
 import { getEmbedding } from "@/lib/embeddings";
 import { appendUniqueTags, evidenceIsGrounded, extractUserMessages, scoreMemoryCandidate } from "@/lib/memory-quality";
 
+export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
