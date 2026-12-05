@@ -9,11 +9,13 @@ const ProfileCompositionChart = dynamic(
   () => import("@/components/ProfileCompositionChart").then(module => module.ProfileCompositionChart),
   { ssr: false, loading: () => <div className="command-chart-wrap animate-pulse" aria-label="Caricamento composizione del profilo" style={{ background: "var(--surface-soft)" }} /> },
 );
-import { NextAction } from "@/components/NextAction";
-import { IntelligencePanel } from "@/components/IntelligencePanel";
-import { WeeklyReview } from "@/components/WeeklyReview";
-import { MemoryReview } from "@/components/MemoryReview";
-import { ProfileReadiness } from "@/components/ProfileReadiness";
+import { DeferredMount } from "@/components/DeferredMount";
+
+const NextAction = dynamic(() => import("@/components/NextAction").then(module => module.NextAction), { ssr: false });
+const IntelligencePanel = dynamic(() => import("@/components/IntelligencePanel").then(module => module.IntelligencePanel), { ssr: false });
+const WeeklyReview = dynamic(() => import("@/components/WeeklyReview").then(module => module.WeeklyReview), { ssr: false });
+const MemoryReview = dynamic(() => import("@/components/MemoryReview").then(module => module.MemoryReview), { ssr: false });
+const ProfileReadiness = dynamic(() => import("@/components/ProfileReadiness").then(module => module.ProfileReadiness), { ssr: false });
 
 export function Overview({ onNavigate }: { onNavigate: (destination: string) => void }) {
   const [stats, setStats] = useState({ nodes: 0, edges: 0, opportunities: 0 });
@@ -118,7 +120,9 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         })}
       </section>
 
-      <ProfileReadiness />
+      <DeferredMount placeholderHeight={150} rootMargin="180px">
+        <ProfileReadiness />
+      </DeferredMount>
 
       <div className="command-section-label"><div><span className="command-section-index">02</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
       <section className="command-intelligence-grid">
@@ -149,10 +153,18 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
       </section>
 
       <div className="command-section-label"><div><span className="command-section-index">04</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
-      <NextAction onNavigate={onNavigate}/>
-      <IntelligencePanel/>
-      <WeeklyReview/>
-      <MemoryReview/>
+      <DeferredMount placeholderHeight={180}>
+        <NextAction onNavigate={onNavigate}/>
+      </DeferredMount>
+      <DeferredMount placeholderHeight={220}>
+        <IntelligencePanel/>
+      </DeferredMount>
+      <DeferredMount placeholderHeight={220}>
+        <WeeklyReview/>
+      </DeferredMount>
+      <DeferredMount placeholderHeight={220}>
+        <MemoryReview/>
+      </DeferredMount>
       <div className="command-footer"><span>PERSONAL INTELLIGENCE</span><span>Costruisci connessioni. Trasforma intuizioni in realtà.</span></div>
     </div>
   );
