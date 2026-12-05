@@ -134,3 +134,13 @@ test("archive import never launches AI analysis automatically after upload", () 
   assert.match(importFlow, /refreshAnalysisStats\(\)/);
   assert.match(importFlow, /Avvia l'analisi quando vuoi/);
 });
+
+test("hybrid archive retrieval falls back to lexical hits and deduplicates sources", () => {
+  const retrieval = read("src/lib/archive-retrieval.ts");
+  const route = read("src/app/api/chat/route.ts");
+  assert.match(retrieval, /existing\.method = "ibrida"/);
+  assert.match(retrieval, /method: "testuale"/);
+  assert.match(route, /plainto_tsquery\('italian'/);
+  assert.match(route, /mergeArchiveSearchHits\(semanticHits, lexicalHits, 7\)/);
+  assert.match(route, /archiveCount/);
+});
