@@ -40,10 +40,72 @@ export function normalizeMemoryText(value: string) {
     .trim();
 }
 
-export function evidenceIsGrounded(sourceText: string, evidence: string) {
+type UserMessageEntry = { messageIndex: number; content: string };
+export type GroundedUserEvidence = { sourceMessageIndex: number; sourceAuthor: "USER"; evidenceExcerpt: string };
+
+/** Preserve each USER message boundary and its zero-based position within the source transcript. */
+export function extractUserMessageEntries(transcript: string): UserMessageEntry[] {
+  const marker = /(?:^|\\n)\\[([A-Z][A-Z0-9_.-]*)\\]\\s*/g;
+  const matches = [...transcript.matchAll(marker)];
+  const userMessages: UserMessageEntry[] = [];
+  for (let index = 0; index < matches.length; index++) {
+    const match = matches[index];
+    if (match[1] !== "USER") continue;
+    const start = (match.index ?? 0) + match[0].length;
+    const end = index + 1 < matches.length ? (matches[index + 1].index ?? transcript.length) : transcript.length;
+    const content = transcript.slice(start, end).trim();
+    if (content) userMessages.push({ messageIndex: userMessages.length, content });
+  }
+  return userMessages;
+}
+
+function normalizeWithOffsets(value: string) {
+  let normalized = "";
+  const offsets: Array<{ start: number; end: number }> = [];
+  for (let index = 0; index < value.length;) {
+    const point = value.codePointAt(index);
+    if (point === undefined) break;
+    const character = String.fromCodePoint(point);
+    const end = index + character.length;
+    const expanded = character.normalize("NFKC").toLocaleLowerCase("it").replace(/[’‘]/g, "'");
+    for (const unit of expanded) {
+      if (/\\s/.test(unit)) {
+        if (!normalized || normalized.endsWith(" ")) continue;
+        normalized += " ";
+        offsets.push({ start: index, end });
+      } else {
+        normalized += unit;
+        offsets.push({ start: index, end });
+      }
+    }
+    index = end;
+  }
+  if (normalized.endsWith(" ")) { normalized = normalized.slice(0, -1); offsets.pop(); }
+  return { normalized, offsets };
+}
+
+/** Return a literal excerpt from one USER message; evidence can never be stitched across messages. */
+export function findGroundedUserEvidence(transcript: string, evidence: string): GroundedUserEvidence | null {
   const quote = normalizeMemoryText(evidence);
-  const source = normalizeMemoryText(sourceText);
-  return quote.length >= 18 && source.includes(quote);
+  if (quote.length < 18) return null;
+  for (const message of extractUserMessageEntries(transcript)) {
+    const source = normalizeWithOffsets(message.content);
+    const index = source.normalized.indexOf(quote);
+    if (index < 0) continue;
+    const first = source.offsets[index];
+    const last = source.offsets[index + quote.length - 1];
+    if (!first || !last) continue;
+    return {
+      sourceMessageIndex: message.messageIndex,
+      sourceAuthor: "USER",
+      evidenceExcerpt: message.content.slice(first.start, last.end),
+    };
+  }
+  return null;
+}
+
+export function evidenceIsGrounded(sourceText: string, evidence: string) {
+  return findGroundedUserEvidence(sourceText, evidence) !== null;
 }
 
 export function scoreMemoryCandidate(candidate: MemoryCandidate) {
@@ -129,16 +191,5 @@ export function isKnowledgeCategory(category: unknown): category is "knowledge" 
 
 /** Extract explicitly labelled USER messages; ambiguous fragments are excluded. */
 export function extractUserMessages(transcript: string) {
-  const marker = /(?:^|\n)\[([A-Z][A-Z0-9_.-]*)\]\s*/g;
-  const matches = [...transcript.matchAll(marker)];
-  const userMessages: string[] = [];
-  for (let index = 0; index < matches.length; index++) {
-    const match = matches[index];
-    if (match[1] !== "USER") continue;
-    const start = (match.index ?? 0) + match[0].length;
-    const end = index + 1 < matches.length ? (matches[index + 1].index ?? transcript.length) : transcript.length;
-    const message = transcript.slice(start, end).trim();
-    if (message) userMessages.push(message);
-  }
-  return userMessages.join("\n\n");
+  return extractUserMessageEntries(transcript).map(message => message.content).join("\\n\\n");
 }
