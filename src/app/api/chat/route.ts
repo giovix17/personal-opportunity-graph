@@ -45,14 +45,15 @@ export async function POST(req: Request) {
 
     let archiveContext = "Nessuna conversazione dell'archivio recuperata.";
     try {
-      const archiveCount = await db.$queryRaw<Array<{ count: number }>>`
-        SELECT COUNT(*)::int AS count
+      const archiveCount = await db.$queryRaw<Array<{ count: number; embedded: number }>>`
+        SELECT COUNT(*)::int AS count,
+          COUNT(*) FILTER (WHERE embedding IS NOT NULL)::int AS embedded
         FROM "Note"
         WHERE tags LIKE '%#chatgpt-archive%' OR tags LIKE '%#chatgpt-insight%'
       `;
       if (Number(archiveCount[0]?.count || 0) > 0) {
         let semanticHits: ArchiveSearchHit[] = [];
-        try {
+        if (Number(archiveCount[0]?.embedded || 0) > 0) try {
           const queryEmbedding = await getEmbedding(content);
           const vectorString = `[${queryEmbedding.join(",")}]`;
           semanticHits = await db.$queryRaw<ArchiveSearchHit[]>`
