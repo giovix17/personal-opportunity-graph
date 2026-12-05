@@ -80,3 +80,11 @@ test("skill level controls prevent concurrent writes and expose selected state",
   assert.match(source, /aria-pressed=\{s\.currentLevel === lvl\}/);
   assert.match(source, /Non hai ancora registrato competenze/);
 });
+
+test("project tasks remain available when related-content search is unavailable", () => {
+  const source = read("src/components/Projects.tsx");
+  assert.match(source, /Promise\.allSettled\(\[/);
+  assert.match(source, /taskResult\.status === "rejected"/);
+  assert.match(source, /searchAvailable && Array\.isArray\(searchData\.nodes\)/);
+  assert.match(source, /Attività caricate; il contesto correlato non è disponibile/);
+});
