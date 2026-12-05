@@ -62,6 +62,43 @@ function getText(value: unknown): string {
   return "";
 }
 
+function normalizeDatabaseText(value: string) {
+  const wellFormed = value.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "\uFFFD");
+  return wellFormed.replace(/\u0000/g, "").replace(/[\u0001-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+}
+
+function splitText(value: string, limit = 12000) {
+  const safe = normalizeDatabaseText(value);
+  const chunks: string[] = [];
+  for (let start = 0; start < safe.length;) {
+    let end = Math.min(start + limit, safe.length);
+    if (end < safe.length && end > start) {
+      const previous = safe.charCodeAt(end - 1);
+      const next = safe.charCodeAt(end);
+      if (previous >= 0xD800 && previous <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) end--;
+    }
+    chunks.push(safe.slice(start, end));
+    start = end;
+  }
+  return chunks.length ? chunks : [""];
+}
+
+async function sha256(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+type ArchiveAuditSummary = {
+  expectedConversations: number;
+  completeConversations: number;
+  incompleteConversations: number;
+  expectedChunks: number;
+  presentChunks: number;
+  missingChunks: number;
+  mismatchedChunks: number;
+  extraChunks: number;
+};
+
 export function ChatGPTArchiveImport() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -71,8 +108,10 @@ export function ChatGPTArchiveImport() {
   const [indexing, setIndexing] = useState(false);
   const [indexStats, setIndexStats] = useState({ total: 0, indexed: 0, pending: 0 });
   const [analysisStats, setAnalysisStats] = useState({ total: 0, pending: 0, extracted: 0 });
+  const [auditSummary, setAuditSummary] = useState<ArchiveAuditSummary | null>(null);
   const [automatic, setAutomatic] = useState(false);
   const automaticStarted = useRef(false);
+  const automaticRunning = useRef(false);
   const stopAutomatic = useRef(false);
 
   const refreshIndexStats = async () => {
@@ -96,29 +135,16 @@ export function ChatGPTArchiveImport() {
   }, []);
 
   const runAutomaticProcessing = async () => {
-    if (automatic) return;
+    if (automaticRunning.current) return;
+    automaticRunning.current = true;
     stopAutomatic.current = false;
     setAutomatic(true);
-    setStatus("Elaborazione automatica della memoria in corso…");
+    setStatus("Estrazione delle informazioni personali in corso…");
+    let indexingPaused = false;
+    let indexingMessage = "";
+    let latestPending = analysisStats.pending;
     try {
       for (let round = 0; round < 40 && !stopAutomatic.current; round++) {
-        let indexingBlocked = false;
-        for (let i = 0; i < 5 && !stopAutomatic.current; i++) {
-          const indexResponse = await fetch("/api/import/chatgpt/index", { method: "POST" });
-          const indexResult = await indexResponse.json();
-          if (!indexResponse.ok) {
-            indexingBlocked = true;
-            setStatus(indexResult.error || "Indicizzazione sospesa: provider di embedding non disponibile. I dati sono conservati.");
-            break;
-          }
-          if (indexResult.done) break;
-          if (!indexResult.processed || ((indexResult.indexed || 0) === 0 && (indexResult.pending || 0) > 0)) {
-            indexingBlocked = true;
-            setStatus("Indicizzazione senza avanzamento: gli elementi in sospeso sono conservati. Riprenderà quando il provider sarà disponibile.");
-            break;
-          }
-        }
-        if (indexingBlocked) break;
         let processedThisRound = 0;
         for (let i = 0; i < 10 && !stopAutomatic.current; i++) {
           const response = await fetch("/api/import/chatgpt/analyze", { method: "POST" });
@@ -126,24 +152,47 @@ export function ChatGPTArchiveImport() {
           if (!response.ok) {
             const message = result.error || "Estrazione automatica non riuscita.";
             if (response.status === 429 || /free-models-per-day|quota gratuita|rate limit/i.test(message)) {
-              throw new Error("Quota gratuita AI esaurita. Ho fermato l'elaborazione per evitare altri tentativi inutili. Le informazioni già salvate sono al sicuro; riprendi quando sarà disponibile un altro provider o si rinnoverà la quota.");
+              throw new Error("Quota gratuita AI esaurita. Ho fermato l’elaborazione per evitare altri tentativi inutili. Le informazioni già salvate sono al sicuro; riprendi quando sarà disponibile un altro provider o si rinnoverà la quota.");
             }
             throw new Error(message);
           }
           processedThisRound += result.processed || 0;
-          setStatus("Memoria in elaborazione: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nuovi elementi nell'ultimo lotto.");
+          if (Number.isFinite(result.pending)) latestPending = result.pending;
+          setStatus("Estrazione in corso: " + latestPending.toLocaleString("it-IT") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nuovi elementi nell’ultimo lotto.");
           if (result.done || !result.processed) break;
         }
         await refreshAnalysisStats();
-        await refreshIndexStats();
+
+        // Embeddings are optional retrieval infrastructure: their provider must never block source analysis.
+        if (!indexingPaused && !stopAutomatic.current) {
+          for (let i = 0; i < 5; i++) {
+            const indexResponse = await fetch("/api/import/chatgpt/index", { method: "POST" });
+            const indexResult = await indexResponse.json();
+            if (!indexResponse.ok) {
+              indexingPaused = true;
+              indexingMessage = indexResult.error || "Provider embedding non disponibile; indicizzazione sospesa.";
+              break;
+            }
+            if (indexResult.done) break;
+            if (!indexResult.processed || ((indexResult.indexed || 0) === 0 && (indexResult.pending || 0) > 0)) {
+              indexingPaused = true;
+              indexingMessage = "Indicizzazione senza avanzamento; riproverà più tardi.";
+              break;
+            }
+          }
+          await refreshIndexStats();
+        }
         if (processedThisRound === 0) break;
       }
-      setStatus(stopAutomatic.current ? "Elaborazione sospesa. Riprenderà alla prossima apertura." : "Elaborazione del lotto terminata. Se restano elementi, riprenderà alla prossima apertura.");
+      if (stopAutomatic.current) setStatus("Estrazione sospesa. Riprenderà alla prossima apertura.");
+      else if (indexingPaused) setStatus("Estrazione eseguita; " + latestPending.toLocaleString("it-IT") + " parti restano da analizzare. " + indexingMessage + " Le due attività sono indipendenti.");
+      else setStatus("Elaborazione del lotto terminata. Se restano elementi, riprenderà alla prossima apertura.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Errore durante l'elaborazione automatica.";
+      const message = error instanceof Error ? error.message : "Errore durante l’elaborazione automatica.";
       setStatus(message + " Il lavoro già salvato è conservato e potrà riprendere.");
       toast.error(message);
     } finally {
+      automaticRunning.current = false;
       setAutomatic(false);
       await refreshIndexStats();
       await refreshAnalysisStats();
