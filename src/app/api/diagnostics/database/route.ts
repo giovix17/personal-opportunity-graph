@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 import { verifyAuthToken } from "@/lib/auth";
 
@@ -82,10 +83,22 @@ export async function GET(request: Request) {
     const extensions = await db.$queryRawUnsafe<Array<{ extname: string }>>(
       "SELECT extname FROM pg_extension WHERE extname IN ('vector', 'pg_trgm') ORDER BY extname"
     );
+    let target: { host: string; database: string; fingerprint: string } | null = null;
+    try {
+      const connection = new URL(process.env.DATABASE_URL || "");
+      const identity = connection.hostname + connection.pathname;
+      target = {
+        host: connection.hostname,
+        database: connection.pathname.startsWith("/") ? connection.pathname.slice(1) : connection.pathname,
+        fingerprint: createHash("sha256").update(identity).digest("hex").slice(0, 12),
+      };
+    } catch { /* do not expose connection details or fail the diagnostic */ }
 
     return NextResponse.json({
       readOnly: true,
       checkedAt: new Date().toISOString(),
+      deploymentContext: process.env.CONTEXT || process.env.VERCEL_ENV || process.env.NODE_ENV || "unknown",
+      target,
       tables: { present: [...presentTables], missing: missingTables, missingTemporal: missingTemporalTables },
       migrationTracking,
       extensions: extensions.map(row => row.extname),
