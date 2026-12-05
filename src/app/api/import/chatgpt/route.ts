@@ -79,18 +79,35 @@ export async function POST(request: Request) {
           "",
           chunks[index],
         ].join("\n");
-        const existing = await db.note.findFirst({ where: { tags: { contains: marker } }, select: { id: true } });
+        const existing = await db.note.findFirst({
+          where: { tags: { contains: marker } },
+          select: { id: true, title: true, content: true, tags: true },
+        });
         if (existing) {
-          await db.note.update({ where: { id: existing.id }, data: { title, content, tags: `#chatgpt-archive #conversation ${marker}` } });
+          if (existing.content === content && existing.title === title) {
+            skipped++;
+            continue;
+          }
+          const contentChanged = existing.content !== content;
+          const preservedTags = existing.tags.split(/\\s+/).filter(tag =>
+            tag && !(contentChanged && (tag === "#chatgpt-analyzed" || tag === "#chatgpt-no-user-text"))
+          );
+          for (const tag of ["#chatgpt-archive", "#conversation", marker]) {
+            if (!preservedTags.includes(tag)) preservedTags.push(tag);
+          }
+          await db.note.update({
+            where: { id: existing.id },
+            data: { title, content, tags: preservedTags.join(" ") },
+          });
           updated++;
         } else {
-          await db.note.create({ data: { title, content, tags: `#chatgpt-archive #conversation ${marker}` } });
+          await db.note.create({ data: { title, content, tags: "#chatgpt-archive #conversation " + marker } });
           created++;
         }
       }
     }
 
-    return NextResponse.json({ ok: true, received: body.conversations.length, created, updated, skipped });
+    return NextResponse.json({ ok: true, received: body.conversations.length, created, updated, skipped, unchanged: skipped });
   } catch (error) {
     console.error("ChatGPT archive import failed:", error);
     const detail = error instanceof Error ? error.message.slice(0, 500) : "Errore sconosciuto";
