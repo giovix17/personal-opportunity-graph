@@ -99,3 +99,12 @@ test("archive ideas require an explicit action before becoming opportunities", (
   assert.match(route, /ideaCandidates/);
   assert.match(importer, /soltanto con un'azione esplicita/);
 });
+
+test("Mission Control includes decision-aware execution intelligence", () => {
+  const route = read("src/app/api/intelligence/execution-focus/route.ts");
+  const mission = read("src/components/MissionControl.tsx");
+  assert.match(route, /export const dynamic = ["']force-dynamic["']/);
+  assert.match(route, /db\\.decisionRecord\\.findMany/);
+  assert.match(route, /decisionReviewsAvailable: true/);
+  assert.match(mission, /<ExecutionIntelligence onNavigate=\{onNavigate\}\\/>/);
+});
