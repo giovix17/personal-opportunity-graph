@@ -12,6 +12,8 @@ const updateSchema = z.object({
 });
 const deleteSchema = z.object({ id: z.string().min(1) });
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const sections = await db.thesisSection.findMany({ orderBy: { order: "asc" } });

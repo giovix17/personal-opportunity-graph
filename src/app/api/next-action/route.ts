@@ -29,6 +29,8 @@ function fallback(candidates: Candidate[]) {
   };
 }
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const [tasks, projects, opportunities, skills, notes, nodes] = await Promise.all([

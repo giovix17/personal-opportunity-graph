@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { createBackupIntegrity } from "@/lib/backup-integrity";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const [nodes, edges, opportunities, projects, tasks, notes, skills, messages, ideas, thesisSections, snapshots, decisionRecords, memoryFacts, memoryEvents, contradictions, memoryRelations] = await Promise.all([

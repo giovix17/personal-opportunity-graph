@@ -10,6 +10,8 @@ const noteSchema = z.object({
   content: z.string().trim().min(1).max(20000),
 });
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);

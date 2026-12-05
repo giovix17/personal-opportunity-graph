@@ -5,6 +5,8 @@ import { getEmbedding } from "@/lib/embeddings";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const [total, pending] = await Promise.all([

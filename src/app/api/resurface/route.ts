@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const thirtyDaysAgo = new Date();

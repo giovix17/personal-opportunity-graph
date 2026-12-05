@@ -26,6 +26,8 @@ const responseSchema = z.object({
   })).max(3),
 });
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const items = await db.opportunity.findMany({ orderBy: [{ weightedScore: "desc" }, { updatedAt: "desc" }] });

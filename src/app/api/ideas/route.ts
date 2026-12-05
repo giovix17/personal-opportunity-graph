@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 const createSchema = z.object({ content: z.string().trim().min(1).max(5000) });
 const deleteSchema = z.object({ id: z.string().min(1) });
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const ideas = await db.idea.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
