@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { buildExecutionFocus } from "@/lib/execution-focus";
 
 export const runtime="nodejs";
-export const dynamic="force-dynamic";
+export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const [projects,tasks,projectCount,taskCount]=await Promise.all([
