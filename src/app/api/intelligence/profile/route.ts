@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { PERSONAL_NOTE_WHERE } from "@/lib/note-filters";
 
+export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const [nodes, edges, skills, projects, opportunities, notes, ideas, tasks] = await Promise.all([
