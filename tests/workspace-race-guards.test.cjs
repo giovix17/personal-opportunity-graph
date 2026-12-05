@@ -88,3 +88,45 @@ test("project tasks remain available when related-content search is unavailable"
   assert.match(source, /searchAvailable && Array\.isArray\(searchData\.nodes\)/);
   assert.match(source, /Attività caricate; il contesto correlato non è disponibile/);
 });
+
+test("archive completeness audit verifies every expected source chunk by checksum", () => {
+  const audit = read("src/app/api/import/chatgpt/audit/route.ts");
+  assert.match(audit, /createHash\("sha256"\)/);
+  assert.match(audit, /incompleteIds/);
+  assert.match(audit, /missingChunks/);
+  assert.match(audit, /mismatchedChunks/);
+  assert.match(audit, /extraChunks/);
+  assert.doesNotMatch(audit, /deleteMany|delete\(/);
+});
+
+test("archive re-import preserves completed analysis for identical content", () => {
+  const importer = read("src/app/api/import/chatgpt/route.ts");
+  assert.match(importer, /existing\.content === content && existing\.title === title/);
+  assert.match(importer, /const contentChanged = existing\.content !== content/);
+  assert.match(importer, /tag === "#chatgpt-analyzed"/);
+  assert.match(importer, /preservedTags\.join\(" "\)/);
+});
+
+test("archive UI audits before import and sends only incomplete conversations", () => {
+  const source = read("src/components/ChatGPTArchiveImport.tsx");
+  assert.match(source, /crypto\.subtle\.digest\("SHA-256"/);
+  assert.match(source, /fetch\("\/api\/import\/chatgpt\/audit"/);
+  assert.match(source, /const importQueue = prepared\.filter\(item => incompleteIds\.has\(item\.id\)\)/);
+  assert.match(source, /auditSummary\.missingChunks/);
+});
+
+test("embedding provider failure does not block personal-memory extraction", () => {
+  const source = read("src/components/ChatGPTArchiveImport.tsx");
+  const analysisPosition = source.indexOf('fetch("/api/import/chatgpt/analyze"');
+  const indexingPosition = source.indexOf('fetch("/api/import/chatgpt/index"');
+  assert.ok(analysisPosition >= 0 && indexingPosition > analysisPosition);
+  assert.match(source, /let indexingPaused = false/);
+  assert.match(source, /if \(!indexingPaused && !stopAutomatic\.current\)/);
+  assert.match(source, /Le due attività sono indipendenti/);
+});
+
+test("archive analysis progress excludes auxiliary export metadata", () => {
+  const source = read("src/app/api/import/chatgpt/analyze/route.ts");
+  assert.match(source, /const conversationWhere = \{ AND:/);
+  assert.match(source, /db\.note\.count\(\{ where: conversationWhere \}\)/);
+});
