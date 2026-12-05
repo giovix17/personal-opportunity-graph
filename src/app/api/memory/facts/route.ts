@@ -135,7 +135,7 @@ export async function POST(request: Request) {
         const created = await tx.memoryFact.create({
           data: {
             subjectKey: input.subjectKey, propertyKey: input.propertyKey, value: input.value,
-            contextKey, sourceType: input.sourceType, sourceId, sourceAuthor, sourceMessageIndex, evidenceExcerpt,
+            contextKey, sourceType: input.sourceType, sourceId, sourceTitle, sourceAuthor, sourceMessageIndex, evidenceExcerpt,
             confidence: input.confidence, status: "PROPOSED", validFrom: null, observedAt: new Date(),
           },
         });
