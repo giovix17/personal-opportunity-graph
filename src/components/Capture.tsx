@@ -76,25 +76,26 @@ export function Capture() {
       <div className="flex gap-2">
         <div className="relative flex-1">
           <LinkIcon size={16} className="absolute left-3 top-3 text-zinc-500" />
-          <input value={url} onChange={e => setUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && scrapeUrl()} placeholder="Incolla un link a un articolo (es. Medium, Wikipedia)..." className="w-full pl-9 pr-4 py-2.5 rounded-xl border outline-none text-sm glass-panel" style={{ borderColor: "var(--border)" }} />
+          <input value={url} onChange={e => setUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && scrapeUrl()} aria-label="URL da analizzare" placeholder="Incolla un link a un articolo (es. Medium, Wikipedia)..." className="w-full pl-9 pr-4 py-2.5 rounded-xl border outline-none text-sm glass-panel" style={{ borderColor: "var(--border)" }} />
         </div>
-        <button onClick={scrapeUrl} disabled={busy || !url} className="px-4 py-2 rounded-xl text-sm font-medium text-white shadow-sm disabled:opacity-50" style={{ background: "var(--accent)" }}>Estrai Testo</button>
+        <button type="button" onClick={scrapeUrl} disabled={busy || !url.trim()} className="px-4 py-2 rounded-xl text-sm font-medium text-white shadow-sm disabled:opacity-50" style={{ background: "var(--accent)" }}>Estrai Testo</button>
       </div>
 
       {image && (
         <div className="relative self-start p-2 border rounded-lg bg-[var(--card)]" style={{ borderColor: "var(--border)" }}>
           <img src={image} alt="Upload" className="h-32 object-contain rounded" />
-          <button onClick={() => setImage(null)} className="absolute -top-2 -right-2 p-1 bg-red-500 text-white rounded-full"><X size={14}/></button>
+          <button type="button" onClick={() => setImage(null)} aria-label="Rimuovi immagine" className="absolute -top-2 -right-2 p-1 bg-red-500 text-white rounded-full"><X size={14}/></button>
         </div>
       )}
       <div className="relative">
-        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Incolla testo o carica un'immagine..." rows={8} className="p-4 rounded-xl text-sm w-full border outline-none resize-none" style={{ background: "var(--card)", borderColor: "var(--border)" }} />
+        <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={12000} aria-label="Testo da analizzare" placeholder="Incolla testo o carica un'immagine..." rows={8} className="p-4 pb-10 rounded-xl text-sm w-full border outline-none resize-y" style={{ background: "var(--card)", borderColor: "var(--border)" }} />
+        <div className="absolute bottom-4 left-4 text-[10px] tabular-nums" aria-live="polite" style={{ color: "var(--text-muted)" }}>{text.length.toLocaleString("it-IT")} / 12.000 caratteri</div>
         <div className="absolute bottom-4 right-4 flex gap-2">
-          <button onClick={() => fileInput.current?.click()} className="p-2 rounded-lg border bg-zinc-800 text-white hover:bg-zinc-700 flex items-center gap-2 text-xs font-medium"><ImageIcon size={14} /> Foto</button>
+          <button type="button" onClick={() => fileInput.current?.click()} className="p-2 rounded-lg border bg-zinc-800 text-white hover:bg-zinc-700 flex items-center gap-2 text-xs font-medium"><ImageIcon size={14} /> Foto</button>
         </div>
-        <input type="file" accept="image/*" ref={fileInput} onChange={handleFile} className="hidden" />
+        <input type="file" accept="image/png,image/jpeg,image/webp" ref={fileInput} onChange={handleFile} className="hidden" />
       </div>
-      <button onClick={process} disabled={busy || (!text.trim() && !image)} className="self-start px-6 py-2.5 rounded-lg text-sm font-medium text-white shadow-sm disabled:opacity-50" style={{ background: "var(--accent)" }}>{busy ? "Vision AI in azione..." : "Analizza con AI"}</button>
+      <button type="button" onClick={process} disabled={busy || (!text.trim() && !image) || text.length > 12000} className="self-start px-6 py-2.5 rounded-lg text-sm font-medium text-white shadow-sm disabled:opacity-50" style={{ background: "var(--accent)" }}>{busy ? "Vision AI in azione..." : "Analizza con AI"}</button>
 
       {result?.items && (
         <div className="p-6 rounded-xl border shadow-sm glass-panel" style={{ borderColor: "var(--border)" }}>
@@ -107,7 +108,7 @@ export function Capture() {
               </li>
             ))}
           </ul>
-          {!result.confirmed && <button onClick={confirm} className="mt-6 px-4 py-2 rounded-lg text-sm font-medium text-white shadow-sm" style={{ background: "var(--accent)" }}>Conferma e Aggiungi</button>}
+          {!result.confirmed && <button type="button" onClick={confirm} disabled={busy} className="mt-6 px-4 py-2 rounded-lg text-sm font-medium text-white shadow-sm" style={{ background: "var(--accent)" }}>Conferma e Aggiungi</button>}
         </div>
       )}
     </div>
