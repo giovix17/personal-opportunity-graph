@@ -22,7 +22,7 @@ export async function GET() {
         tx.note.findMany({orderBy:[{createdAt:"asc"},{id:"asc"}]}),
         tx.skill.findMany({orderBy:[{createdAt:"asc"},{id:"asc"}]}),
         tx.message.findMany({orderBy:[{createdAt:"asc"},{id:"asc"}]}),
-        tx.idea.findMany({orderBy:[{createdAt:"asc"},{id:"asc"}]}),
+        tx.idea.findMany({orderBy:{id:"asc"}}),
         tx.thesisSection.findMany({orderBy:[{order:"asc"},{id:"asc"}]}),
         tx.snapshot.findMany({orderBy:[{createdAt:"asc"},{id:"asc"}]}),
         tx.decisionRecord.findMany({orderBy:[{createdAt:"asc"},{id:"asc"}]}),
