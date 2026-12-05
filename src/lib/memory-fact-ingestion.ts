@@ -37,7 +37,7 @@ export async function ingestImportedMemoryFact(input: ImportedFactInput) {
     try {
       return await db.$transaction(async tx => {
         const sourceFacts = await tx.memoryFact.findMany({
-          where: { subjectKey, propertyKey: input.propertyKey, contextKey, sourceType, sourceId: input.sourceId, archivedAt: null },
+          where: { subjectKey, propertyKey: input.propertyKey, contextKey, sourceType, sourceId: input.sourceId, archivedAt: null, status: { not: "ARCHIVED" } },
           select: { id: true, value: true, graphNodeId: true, evidenceExcerpt: true, sourceTitle: true },
         });
         const alreadyImported = sourceFacts.find(item => normalizeFactValue(item.value) === normalizeFactValue(input.value));
