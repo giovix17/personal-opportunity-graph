@@ -2,9 +2,22 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { confirmedFactPatch, supersededFactPatch } from "@/lib/memory-facts";
+import { readTemporalMemory, writeTemporalMemory } from "@/lib/temporal-memory";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+async function markGraphNodeConfirmed(tx:any, graphNodeId:string|null, now:Date) {
+  if(!graphNodeId) return;
+  const node=await tx.graphNode.findUnique({where:{id:graphNodeId},select:{id:true,description:true}});
+  if(!node) return;
+  const previous=readTemporalMemory(node.description);
+  const timestamp=now.toISOString();
+  await tx.graphNode.update({where:{id:node.id},data:{
+    confidence:"DECLARED",
+    description:writeTemporalMemory(node.description,{confirmedAt:previous.confirmedAt||timestamp,lastReviewedAt:timestamp,reviewCount:(previous.reviewCount||0)+1}),
+  }});
+}
 const schema = z.object({
   validFrom: z.string().datetime().optional(),
   contradictionId: z.string().optional(),
@@ -45,7 +58,7 @@ export async function POST(request:Request,context:{params:{id:string}}) {
           data:{...confirmedFactPatch(now,requestedValidFrom??fact.validFrom,fact.confirmedAt),supersededById:null},
         });
         const superseded=await tx.memoryFact.update({where:{id:previous.id},data:supersededFactPatch(validityBoundary,id)});
-        if(fact.graphNodeId) await tx.graphNode.updateMany({where:{id:fact.graphNodeId},data:{confidence:"DECLARED"}});
+        await markGraphNodeConfirmed(tx,fact.graphNodeId,now);
         if(previous.graphNodeId) {
           const otherActive=await tx.memoryFact.findFirst({where:{graphNodeId:previous.graphNodeId,id:{not:previous.id},status:"CONFIRMED",validTo:null,archivedAt:null},select:{id:true}});
           if(!otherActive) await tx.graphNode.updateMany({where:{id:previous.graphNodeId},data:{confidence:"SUPERSEDED"}});
