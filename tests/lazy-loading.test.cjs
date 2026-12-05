@@ -91,3 +91,11 @@ test("database-backed and provider-backed GET APIs are request-time only", () =>
     assert.match(source, /export const dynamic = ["']force-dynamic["']/, `${routePath} must not be statically generated or cached`);
   }
 });
+
+test("archive ideas require an explicit action before becoming opportunities", () => {
+  const route = read("src/app/api/import/chatgpt/analyze/route.ts");
+  const importer = read("src/components/ChatGPTArchiveImport.tsx");
+  assert.doesNotMatch(route, /db\\.opportunity\\.create/);
+  assert.match(route, /ideaCandidates/);
+  assert.match(importer, /soltanto con un'azione esplicita/);
+});
