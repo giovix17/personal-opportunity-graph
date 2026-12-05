@@ -51,6 +51,7 @@ export async function POST(request: Request) {
     let created = 0;
     let updated = 0;
     let skipped = 0;
+    let unchanged = 0;
 
     for (const raw of body.conversations as ImportedConversation[]) {
       if (!raw || typeof raw.id !== "string" || typeof raw.transcript !== "string") {
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
         });
         if (existing) {
           if (existing.content === content && existing.title === title) {
-            skipped++;
+            unchanged++;
             continue;
           }
           const contentChanged = existing.content !== content;
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({ ok: true, received: body.conversations.length, created, updated, skipped, unchanged: skipped });
+    return NextResponse.json({ ok: true, received: body.conversations.length, created, updated, skipped, unchanged });
   } catch (error) {
     console.error("ChatGPT archive import failed:", error);
     const detail = error instanceof Error ? error.message.slice(0, 500) : "Errore sconosciuto";
