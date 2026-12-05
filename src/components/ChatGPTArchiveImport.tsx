@@ -131,7 +131,7 @@ export function ChatGPTArchiveImport() {
             throw new Error(message);
           }
           processedThisRound += result.processed || 0;
-          setStatus("Memoria in elaborazione: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nuovi elementi nell'ultimo lotto.");
+          setStatus("Memoria in elaborazione: " + (result.pending ?? "…") + " parti ancora da analizzare · " + (result.profileAdded || 0) + " nodi aggiunti · " + (result.memoryFactsAdded || 0) + " fatti temporali proposti · " + (result.duplicateSourcesLinked || 0) + " fonti collegate.");
           if (result.done || !result.processed) break;
         }
         await refreshAnalysisStats();
@@ -308,7 +308,7 @@ export function ChatGPTArchiveImport() {
         <div className="flex items-center justify-between gap-3 mb-2">
           <div>
             <p className="text-sm font-semibold">Estrai conoscenze e opportunità</p>
-            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>L AI analizza i tuoi messaggi, salva le evidenze e aggiunge automaticamente interessi, competenze, obiettivi, progetti e conoscenze al grafo come ipotesi da verificare. Le idee esplicite possono diventare opportunità in bozza.</p>
+            <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>L AI analizza i tuoi messaggi, salva le evidenze e aggiunge automaticamente interessi, competenze, obiettivi, progetti e conoscenze al grafo come ipotesi da verificare. Le idee esplicite restano ipotesi nel grafo: potrai convertirle in opportunità soltanto con un'azione esplicita.</p>
           </div>
           <div className="flex gap-2 shrink-0">
             <button onClick={() => { stopAutomatic.current = true; }} disabled={!automatic} className="px-3 py-2 rounded-lg text-xs font-medium border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>Pausa</button>

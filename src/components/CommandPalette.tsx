@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, BookOpen, Command, FileText, FolderKanban, GraduationCap, Lightbulb, LoaderCircle, Network, Plus, Search, Sparkles, TrendingUp, Utensils, X } from "lucide-react";
+import { ArrowRight, BookOpen, Command, FileText, FolderKanban, GraduationCap, Lightbulb, LoaderCircle, Network, Plus, Search, Sparkles, TrendingUp, Utensils, X, BrainCircuit } from "lucide-react";
 
 const destinations = [
   { id: "overview", label: "Panoramica", hint: "La tua giornata e le prossime priorità", icon: Sparkles },
   { id: "creation", label: "Idee e cattura", hint: "Raccogli pensieri e nuove intuizioni", icon: Lightbulb },
+  { id: "mission", label: "Mission Control", hint: "Priorità, decisioni e memoria personale", icon: BrainCircuit },
   { id: "work", label: "Progetti e attività", hint: "Organizza e porta avanti il lavoro", icon: FolderKanban },
   { id: "growth", label: "Competenze e crescita", hint: "Capacità e percorsi di apprendimento", icon: GraduationCap },
   { id: "opportunities", label: "Opportunità", hint: "Valuta possibilità e nuovi progetti", icon: TrendingUp },

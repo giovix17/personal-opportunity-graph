@@ -8,7 +8,7 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { GraphIntelligence } from "@/components/GraphIntelligence";
 import { toast } from "sonner";
 
-const COLORS: Record<string, string> = { INTEREST: "#6366f1", SKILL: "#10b981", KNOWLEDGE: "#3b82f6", PROBLEM: "#ef4444", PROJECT: "#f59e0b", OPPORTUNITY: "#8b5cf6", GOAL: "#ec4899", CURIOSITY: "#06b6d4" };
+const COLORS: Record<string, string> = { INTEREST: "#6366f1", SKILL: "#10b981", KNOWLEDGE: "#3b82f6", PROBLEM: "#ef4444", PROJECT: "#f59e0b", OPPORTUNITY: "#8b5cf6", GOAL: "#ec4899", CURIOSITY: "#06b6d4", PROFILE: "#0ea5e9", PREFERENCE: "#a78bfa", DECISION: "#f97316", OPEN_LOOP: "#eab308", IDEA: "#22c55e" };
 const nodeWidth = 150, nodeHeight = 40;
 
 const getLayoutedElements = (nodes: any[], edges: any[], direction = 'TB') => {
@@ -60,7 +60,7 @@ export function GraphView() {
     const filteredIds = new Set(filteredNodes.map(n => n.id));
     let rfNodes = filteredNodes.map((n: any) => ({
       id: n.id, position: { x: n.x || 0, y: n.y || 0 }, data: { label: n.label, ...n },
-      style: { background: COLORS[n.type] || "#6366f1", color: "#fff", borderRadius: 8, padding: 8, fontSize: 12 },
+      style: { background: COLORS[n.type] || "#6366f1", color: "#fff", borderRadius: 8, padding: 8, fontSize: 12, opacity: n.confidence === "SUPERSEDED" || n.confidence === "REJECTED" ? 0.42 : 1, border: n.confidence === "SUPERSEDED" ? "1px dashed rgba(255,255,255,.65)" : "1px solid transparent" },
     }));
     let rfEdges = allEdges.filter(e => filteredIds.has(e.sourceId) && filteredIds.has(e.targetId)).map((e: any) => ({
       id: e.id, source: e.sourceId, target: e.targetId, label: e.approved ? "" : "AI",
@@ -153,13 +153,13 @@ export function GraphView() {
       <SectionHeader eyebrow="Profilo e relazioni" title="Mappa personale" description="Visualizza interessi, competenze, conoscenze, obiettivi e opportunità, poi collega i concetti per far emergere nuove direzioni." icon={<Network size={20}/>} actions={<span className="rounded-full border px-3 py-1.5 text-xs" style={{borderColor:"var(--border)",color:"var(--text-muted)"}}>{allNodes.length} elementi · {allEdges.length} connessioni</span>}/>
       <GraphIntelligence nodes={allNodes} edges={allEdges}/>
       <div className="flex gap-2 flex-wrap items-center rounded-2xl border p-3 shadow-sm z-10" style={{background:"var(--card)",borderColor:"var(--border)"}}>
-        <select value={type} onChange={(e) => setType(e.target.value)} className="px-3 py-2 rounded text-sm border" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>{Object.entries({INTEREST:"Interesse",SKILL:"Competenza",KNOWLEDGE:"Conoscenza",PROBLEM:"Problema",PROJECT:"Progetto",OPPORTUNITY:"Opportunità",GOAL:"Obiettivo",CURIOSITY:"Curiosità"}).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select value={type} onChange={(e) => setType(e.target.value)} className="px-3 py-2 rounded text-sm border" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>{Object.entries({INTEREST:"Interesse",SKILL:"Competenza",KNOWLEDGE:"Conoscenza",PROBLEM:"Problema",PROJECT:"Progetto",OPPORTUNITY:"Opportunità",GOAL:"Obiettivo",CURIOSITY:"Curiosità",PROFILE:"Profilo",PREFERENCE:"Preferenze",DECISION:"Decisioni",OPEN_LOOP:"Questioni aperte",IDEA:"Idee"}).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select>
         <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Nuovo nodo..." onKeyDown={(e) => e.key === "Enter" && addNode()} className="px-3 py-2 rounded text-sm border flex-1 min-w-[200px]" style={{ background: "var(--bg)", borderColor: "var(--border)" }} />
         <button onClick={addNode} disabled={busy} className="px-4 py-2 rounded text-sm font-medium text-white" style={{ background: "var(--accent)" }}>Aggiungi</button>
         <div className="flex items-center gap-2 ml-4">
           <Filter size={16} style={{ color: "var(--text-muted)" }}/>
           <select value={filter} onChange={(e) => setFilter(e.target.value)} className="px-3 py-2 rounded text-sm border" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>
-            <option value="ALL">Tutte le categorie</option>{Object.entries({INTEREST:"Interessi",SKILL:"Competenze",KNOWLEDGE:"Conoscenze",PROBLEM:"Problemi",PROJECT:"Progetti",OPPORTUNITY:"Opportunità",GOAL:"Obiettivi",CURIOSITY:"Curiosità"}).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
+            <option value="ALL">Tutte le categorie</option>{Object.entries({INTEREST:"Interessi",SKILL:"Competenze",KNOWLEDGE:"Conoscenze",PROBLEM:"Problemi",PROJECT:"Progetti",OPPORTUNITY:"Opportunità",GOAL:"Obiettivi",CURIOSITY:"Curiosità",PROFILE:"Profilo",PREFERENCE:"Preferenze",DECISION:"Decisioni",OPEN_LOOP:"Questioni aperte",IDEA:"Idee"}).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
         <button onClick={approveSuggestions} disabled={busy || !allEdges.some(edge => !edge.approved && edge.confidence === "AI_SUGGESTED")} className="px-3 py-2 rounded text-sm font-medium border disabled:opacity-40" style={{ borderColor: "var(--border)" }}>Approva suggerimenti ({allEdges.filter(edge => !edge.approved && edge.confidence === "AI_SUGGESTED").length})</button>

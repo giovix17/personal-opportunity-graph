@@ -64,6 +64,12 @@ test("database-backed and provider-backed GET APIs are request-time only", () =>
     "src/app/api/intelligence/opportunities/route.ts",
     "src/app/api/intelligence/portfolio/route.ts",
     "src/app/api/intelligence/execution-focus/route.ts",
+    "src/app/api/decisions/route.ts",
+    "src/app/api/intelligence/decision-learning/route.ts",
+    "src/app/api/memory/facts/route.ts",
+    "src/app/api/memory/contradictions/route.ts",
+    "src/app/api/memory/events/route.ts",
+    "src/app/api/memory/stale/route.ts",
     "src/app/api/memory/route.ts",
     "src/app/api/next-action/route.ts",
     "src/app/api/notes/route.ts",
@@ -84,4 +90,21 @@ test("database-backed and provider-backed GET APIs are request-time only", () =>
     const source = read(routePath);
     assert.match(source, /export const dynamic = ["']force-dynamic["']/, `${routePath} must not be statically generated or cached`);
   }
+});
+
+test("archive ideas require an explicit action before becoming opportunities", () => {
+  const route = read("src/app/api/import/chatgpt/analyze/route.ts");
+  const importer = read("src/components/ChatGPTArchiveImport.tsx");
+  assert.doesNotMatch(route, /db\.opportunity\.create/);
+  assert.match(route, /ideaCandidates/);
+  assert.match(importer, /soltanto con un'azione esplicita/);
+});
+
+test("Mission Control includes decision-aware execution intelligence", () => {
+  const route = read("src/app/api/intelligence/execution-focus/route.ts");
+  const mission = read("src/components/MissionControl.tsx");
+  assert.match(route, /export const dynamic = ["']force-dynamic["']/);
+  assert.match(route, /db\.decisionRecord\.findMany/);
+  assert.match(route, /decisionReviewsAvailable: true/);
+  assert.match(mission, /<ExecutionIntelligence onNavigate=\{onNavigate\}\/>/);
 });
