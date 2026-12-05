@@ -37,7 +37,7 @@ export function ProfileCompositionChart({ data, total }: { data: CompositionItem
             </Pie>
             <Tooltip
               contentStyle={{ background: "var(--card)", borderColor: "var(--border)", borderRadius: 12, color: "var(--text)", fontSize: 12 }}
-              formatter={(value: number | string, name: string) => [value, TYPE_LABELS[name] || name]}
+              formatter={(value: any, name: any) => [value, TYPE_LABELS[name] || name]}
             />
           </PieChart>
         </ResponsiveContainer>
