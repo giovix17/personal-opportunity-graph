@@ -47,3 +47,18 @@ test("project detail and command palette expose accessible dialog behavior", () 
   assert.match(palette, /event\.key !== "Tab"/);
   assert.match(palette, /previousFocusRef\.current\.focus\(\)/);
 });
+
+test("thesis AI responses are scoped to the currently selected section", () => {
+  const source = read("src/components/Thesis.tsx");
+  assert.match(source, /aiRequestRef = useRef\(0\)/);
+  assert.match(source, /activeSectionIdRef\.current === sectionId/);
+  assert.match(source, /if \(!response\.ok\) throw new Error\(data\.error \|\| "Eliminazione non riuscita\."/);
+});
+
+test("capture controls match server limits and accepted image formats", () => {
+  const source = read("src/components/Capture.tsx");
+  assert.match(source, /maxLength=\{12000\}/);
+  assert.match(source, /accept="image\/png,image\/jpeg,image\/webp"/);
+  assert.match(source, /aria-label="Testo da analizzare"/);
+  assert.match(source, /text\.length > 12000/);
+});
