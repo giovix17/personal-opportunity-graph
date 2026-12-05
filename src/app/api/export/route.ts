@@ -39,6 +39,7 @@ export async function GET() {
       version: 4,
       schemaVersion: "temporal-memory-v3",
       exportedAt: new Date().toISOString(),
+      derivedData: { vectorEmbeddings: "not-included-rebuildable" },
       integrity: createBackupIntegrity(data),
       data,
     };
