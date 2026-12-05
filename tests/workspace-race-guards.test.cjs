@@ -72,3 +72,11 @@ test("opportunity validation and SWOT results are scoped to the latest request",
   assert.match(source, /if \(convertingId\) return/);
   assert.match(source, /const closeSwot = \(\) =>/);
 });
+
+test("skill level controls prevent concurrent writes and expose selected state", () => {
+  const source = read("src/components/Skills.tsx");
+  assert.match(source, /updatingSkillsRef = useRef\(new Set\(\)\)/);
+  assert.match(source, /updatingSkillsRef\.current\.has\(id\)/);
+  assert.match(source, /aria-pressed=\{s\.currentLevel === lvl\}/);
+  assert.match(source, /Non hai ancora registrato competenze/);
+});
