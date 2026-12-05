@@ -154,3 +154,13 @@ test("archive audit is read-only until the user explicitly confirms recovery", (
   assert.match(recoveryFlow, /fetch\("\/api\/import\/chatgpt"/);
   assert.match(source, /Conferma recupero/);
 });
+
+test("opening archive settings performs diagnostics only, not background AI writes", () => {
+  const source = read("src/components/ChatGPTArchiveImport.tsx");
+  const mountEffect = source.slice(source.indexOf("useEffect(() =>"), source.indexOf("const runAutomaticProcessing"));
+  const recoveryFlow = source.slice(source.indexOf("const applyArchiveRecovery"), source.indexOf("const percent"));
+  assert.match(mountEffect, /refreshDatabaseDiagnostic/);
+  assert.doesNotMatch(mountEffect, /runAutomaticProcessing/);
+  assert.doesNotMatch(recoveryFlow, /runAutomaticProcessing/);
+  assert.match(source, /onClick=\{runAutomaticProcessing\}/);
+});
