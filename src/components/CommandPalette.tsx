@@ -43,6 +43,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
   useEffect(() => {
     const normalized = query.trim();
     if (normalized.length < 2) { setResults([]); setLoading(false); setSearchError(false); return; }
+    setSearchError(false);
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setLoading(true);
