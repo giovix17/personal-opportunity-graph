@@ -25,7 +25,8 @@ type MemoryItem = {
 const typeLabels: Record<string, string> = {
   INTEREST: "Interesse", SKILL: "Competenza", KNOWLEDGE: "Conoscenza",
   PROBLEM: "Problema", PROJECT: "Progetto", OPPORTUNITY: "Opportunità",
-  GOAL: "Obiettivo", CURIOSITY: "Curiosità",
+  GOAL: "Obiettivo", CURIOSITY: "Curiosità", PROFILE: "Profilo", PREFERENCE: "Preferenza",
+  DECISION: "Decisione", OPEN_LOOP: "Questione aperta", IDEA: "Idea",
 };
 
 export function MemoryReview() {
