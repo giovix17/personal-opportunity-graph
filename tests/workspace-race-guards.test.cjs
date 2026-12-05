@@ -62,3 +62,13 @@ test("capture controls match server limits and accepted image formats", () => {
   assert.match(source, /aria-label="Testo da analizzare"/);
   assert.match(source, /text\.length > 12000/);
 });
+
+test("opportunity validation and SWOT results are scoped to the latest request", () => {
+  const source = read("src/components/Opportunities.tsx");
+  assert.match(source, /validationRequestRef = useRef\(0\)/);
+  assert.match(source, /requestId === validationRequestRef\.current/);
+  assert.match(source, /swotRequestRef = useRef\(0\)/);
+  assert.match(source, /requestId === swotRequestRef\.current/);
+  assert.match(source, /if \(convertingId\) return/);
+  assert.match(source, /const closeSwot = \(\) =>/);
+});
