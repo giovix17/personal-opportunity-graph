@@ -176,12 +176,12 @@ test("archive importer matches exact chunk marker tokens, not substring part num
 
 test("archive re-import parses marker whitespace and numeric part suffixes", () => {
   const importer = read("src/app/api/import/chatgpt/route.ts");
-  assert.match(importer, /note\\.tags\\.split\\(\\/\\\\s\\+\\/\\)/);
-  assert.match(importer, /_part_\\\\d\\+\\$\\/\\.test\\(tag\\)/);
-  assert.doesNotMatch(importer, /note\\.tags\\.split\\(\\/\\\\\\\\s\\+\\/\\)/);
-  assert.doesNotMatch(importer, /_part_\\\\\\\\d\\+\\$\\/\\.test\\(tag\\)/);
+  const correctParser = String.raw\`note.tags.split(/\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\d+$/.test(tag));\`;
+  const brokenParser = String.raw\`note.tags.split(/\\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\\d+$/.test(tag));\`;
+  assert.ok(importer.includes(correctParser));
+  assert.ok(!importer.includes(brokenParser));
 
   const markerToken = "chatgpt_conversation_123_part_12";
-  assert.equal(markerToken.split(/\\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\\d+$/.test(tag)), markerToken);
-  assert.equal("chatgpt_conversation_123_part_12_extra".split(/\\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\\d+$/.test(tag)), undefined);
+  assert.equal(markerToken.split(/\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\d+$/.test(tag)), markerToken);
+  assert.equal("chatgpt_conversation_123_part_12_extra".split(/\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\d+$/.test(tag)), undefined);
 });
