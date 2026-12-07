@@ -27,6 +27,9 @@ test("decision journal is wired into the existing work intelligence area", () =>
   assert.match(hub, /<DecisionJournal\/>/);
   assert.match(hub, /id: "intelligence"/);
   assert.match(hub, /active === "roadmap" \? <Roadmap\/> : <div className="space-y-5"><DecisionJournal\/>/);
+  const execution = read("src/components/ExecutionIntelligence.tsx");
+  assert.match(execution, /item\.kind==="DECISION"\?"intelligence":"projects"/);
+  assert.match(hub, /destination === "intelligence" \? "intelligence" : "projects"/);
 });
 
 test("execution focus includes real open decision records and reports coverage", () => {
