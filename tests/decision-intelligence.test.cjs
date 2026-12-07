@@ -25,7 +25,8 @@ test("decision journal is wired into the existing work intelligence area", () =>
   const hub = read("src/components/WorkHub.tsx");
   assert.match(hub, /DecisionJournal/);
   assert.match(hub, /<DecisionJournal\/>/);
-  assert.match(hub, /active === "intelligence"/);
+  assert.match(hub, /id: "intelligence"/);
+  assert.match(hub, /active === "roadmap" \? <Roadmap\/> : <div className="space-y-5"><DecisionJournal\/>/);
 });
 
 test("execution focus includes real open decision records and reports coverage", () => {
