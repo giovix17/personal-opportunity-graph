@@ -101,7 +101,7 @@ export function DecisionJournal() {
       if (!response.ok) throw new Error(data.error || "Revisione non salvata.");
       setItems(current => current.map(item => item.id === id ? data.item : item));
       setReviewId(""); setActualOutcome(""); setLearning("");
-      toast.success("Revisione salvata. La decisione entra nella tua memoria di apprendimento.");
+      toast.success("Revisione salvata: esito e apprendimento restano associati alla decisione.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Errore durante la revisione.");
     } finally {
