@@ -15,7 +15,8 @@ export async function GET() {
       db.decisionRecord.findMany({ where: { status: "OPEN", reviewAt: { lte: now } }, select: { id: true, title: true, status: true, reviewAt: true }, orderBy: { reviewAt: "asc" }, take: 100 }),
       db.note.count({ where: { createdAt: { gte: notesCutoff } } }),
       db.project.count(),
-      db.task.count(),\n      db.task.count({ where: { completed: false } }),
+      db.task.count(),
+      db.task.count({ where: { completed: false } }),
       db.decisionRecord.count({ where: { status: "OPEN", reviewAt: { lte: now } } }),
     ]);
     const result = buildDailyBriefing({ projects, tasks, decisions, recentNotes, openTasksTotal: openTaskCount, taskCoverageComplete: taskCount <= tasks.length, now });
