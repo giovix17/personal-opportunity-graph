@@ -176,8 +176,8 @@ test("archive importer matches exact chunk marker tokens, not substring part num
 
 test("archive re-import parses marker whitespace and numeric part suffixes", () => {
   const importer = read("src/app/api/import/chatgpt/route.ts");
-  const correctParser = String.raw\`note.tags.split(/\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\d+$/.test(tag));\`;
-  const brokenParser = String.raw\`note.tags.split(/\\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\\d+$/.test(tag));\`;
+  const correctParser = "note.tags.split(/\\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\\d+$/.test(tag));";
+  const brokenParser = "note.tags.split(/\\\\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\\\\d+$/.test(tag));";
   assert.ok(importer.includes(correctParser));
   assert.ok(!importer.includes(brokenParser));
 
