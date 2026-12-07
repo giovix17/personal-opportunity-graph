@@ -172,3 +172,16 @@ test("archive importer matches exact chunk marker tokens, not substring part num
   assert.match(importer, /existingByMarker\.get\(marker\)/);
   assert.doesNotMatch(importer, /findFirst\(\{\s*where: \{ tags: \{ contains: marker \}/);
 });
+
+
+test("archive re-import parses marker whitespace and numeric part suffixes", () => {
+  const importer = read("src/app/api/import/chatgpt/route.ts");
+  assert.match(importer, /note\\.tags\\.split\\(\\/\\\\s\\+\\/\\)/);
+  assert.match(importer, /_part_\\\\d\\+\\$\\/\\.test\\(tag\\)/);
+  assert.doesNotMatch(importer, /note\\.tags\\.split\\(\\/\\\\\\\\s\\+\\/\\)/);
+  assert.doesNotMatch(importer, /_part_\\\\\\\\d\\+\\$\\/\\.test\\(tag\\)/);
+
+  const markerToken = "chatgpt_conversation_123_part_12";
+  assert.equal(markerToken.split(/\\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\\d+$/.test(tag)), markerToken);
+  assert.equal("chatgpt_conversation_123_part_12_extra".split(/\\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\\d+$/.test(tag)), undefined);
+});
