@@ -13,6 +13,7 @@ export function buildDailyBriefing(input: {
   tasks: BriefingTask[];
   decisions: BriefingDecision[];
   recentNotes: number;
+  openTasksTotal?: number;
   now?: Date;
 }) {
   const now = input.now ?? new Date();
@@ -54,7 +55,7 @@ export function buildDailyBriefing(input: {
   }
   recommendations.sort((a, b) => b.priority - a.priority || a.title.localeCompare(b.title));
   const selected = recommendations.slice(0, 5).map(({ priority: _priority, ...item }) => item);
-  const openTasks = input.tasks.filter(task => !task.completed && projectIds.has(task.projectId)).length;
+  const openTasks = input.openTasksTotal ?? input.tasks.filter(task => !task.completed && projectIds.has(task.projectId)).length;
   const activeProjects = input.projects.filter(project => project.status !== "COMPLETED").length;
   const dueDecisionReviews = input.decisions.filter(decision => {
     if (decision.status !== "OPEN" || !decision.reviewAt) return false;
