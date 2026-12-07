@@ -9,15 +9,14 @@ import { Search, Plus, Menu, Command } from "lucide-react";
 
 function WorkspaceLoading() {
   return (
-    <div role="status" aria-live="polite" className="flex min-h-[220px] items-center justify-center gap-3 rounded-2xl border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-muted)", background: "var(--card)" }}>
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-      Caricamento area di lavoro…
+    <div role="status" aria-live="polite" className="workspace-loading">
+      <span className="workspace-loading-spinner" aria-hidden="true" />
+      <span>Caricamento area di lavoro…</span>
     </div>
   );
 }
 
-// Workspaces are separate chunks and are fetched only after the user opens them.
-// This keeps the initial Mission Control bundle focused on the overview.
+// Ogni area è un chunk separato: il workspace iniziale resta leggero.
 const QuickAdd = dynamic(() => import("@/components/QuickAdd").then(m => m.QuickAdd), { ssr: false });
 const CommandPalette = dynamic(() => import("@/components/CommandPalette").then(m => m.CommandPalette), { ssr: false });
 const GraphView = dynamic(() => import("@/components/GraphView").then(m => m.GraphView), { ssr: false, loading: WorkspaceLoading });
@@ -34,8 +33,8 @@ const Nutrition = dynamic(() => import("@/components/Nutrition").then(m => m.Nut
 const Thesis = dynamic(() => import("@/components/Thesis").then(m => m.Thesis), { ssr: false, loading: WorkspaceLoading });
 
 const TITLES: Record<string, string> = {
-  overview: "Panoramica", graph: "Mappa personale", creation: "Cattura e idee", work: "Progetti e pianificazione", growth: "Competenze e crescita",
-  opportunities: "Opportunità", nutrition: "Alimentazione", knowledge: "Note e conoscenza", thesis: "Tesi e ricerca",
+  overview: "Panoramica", graph: "Mappa personale", creation: "Idee e cattura", work: "Progetti e attività", growth: "Competenze e crescita",
+  opportunities: "Opportunità", nutrition: "Diario alimentare", knowledge: "Note e conoscenza", thesis: "Tesi e ricerca",
   market: "Analisi di mercato", insights: "Progressi e insight", settings: "Impostazioni", chat: "Assistente AI",
 };
 
@@ -63,28 +62,29 @@ export default function Home() {
 
   return (
     <div className="app-shell">
-      <Toaster position="top-right" richColors />
+      <a className="skip-link" href="#main-content">Salta al contenuto</a>
+      <Toaster position="top-right" richColors closeButton toastOptions={{ duration: 3800 }} />
       <FocusTimer />
       {quickAddOpen && <QuickAdd isOpen onClose={() => setQuickAddOpen(false)} />}
       {paletteOpen && <CommandPalette isOpen onClose={() => setPaletteOpen(false)} onNavigate={setActive} onQuickAdd={() => setQuickAddOpen(true)} />}
       <Sidebar active={active} onChange={setActive} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <main className="app-main">
+      <main id="main-content" className="app-main">
         <header className="app-topbar">
           <div className="topbar-context">
-            <button onClick={() => setSidebarOpen(true)} aria-label="Apri navigazione" className="topbar-menu"><Menu size={19}/></button>
+            <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Apri navigazione" className="topbar-menu"><Menu size={18}/></button>
             <div className="min-w-0">
-              <div className="topbar-eyebrow">PERSONAL INTELLIGENCE SYSTEM <span>/</span> WORKSPACE</div>
+              <div className="topbar-eyebrow">PERSONAL INTELLIGENCE <span>/</span> WORKSPACE</div>
               <h1 className="topbar-title">{TITLES[active]}</h1>
             </div>
           </div>
 
           <div className="topbar-actions">
-            <button type="button" onClick={() => setPaletteOpen(true)} className="topbar-search text-left" aria-label="Apri ricerca e navigazione">
-              <Search size={16}/><span className="flex-1 text-sm" style={{ color: "var(--text-muted)" }}>Cerca o vai a…</span><kbd><Command size={11}/> K</kbd>
+            <button type="button" onClick={() => setPaletteOpen(true)} className="topbar-search text-left" aria-label="Cerca o naviga (Ctrl K)">
+              <Search size={16}/><span className="flex-1 text-sm">Cerca in tutto lo spazio…</span><kbd><Command size={11}/> K</kbd>
             </button>
-            <button onClick={() => setQuickAddOpen(true)} className="topbar-create"><Plus size={16}/><span>Nuovo contenuto</span></button>
-            <button onClick={() => setPaletteOpen(true)} aria-label="Apri ricerca" className="topbar-mobile-search"><Search size={18}/></button>
+            <button type="button" onClick={() => setQuickAddOpen(true)} className="topbar-create" title="Cattura rapida (Ctrl Shift N)"><Plus size={16}/><span>Nuovo</span></button>
+            <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Apri ricerca" className="topbar-mobile-search"><Search size={18}/></button>
           </div>
         </header>
 

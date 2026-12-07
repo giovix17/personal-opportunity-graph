@@ -3,14 +3,14 @@
 ## Product and stack
 - This is a private, single-player Personal Opportunity Graph / Personal Intelligence OS.
 - Preserve the existing product model and all working capabilities. Prefer progressive disclosure and a compact, understandable interface over feature removal.
-- Current verified stack on `main`: Next.js 14.2.x, React 18.3.x, TypeScript 5.6.x, Tailwind CSS 3.4.x, Prisma 5.x (package constraint `^5.20.0`; build resolved Prisma Client 5.22.0), PostgreSQL with pgvector.
-- Do not introduce React 19, Next.js 15/16, Tailwind 4, Prisma 6/7/8 APIs, or version upgrades unless a separately reviewed migration explicitly requires them.
+- Current manifest constraints on `main`: Next.js `^16.5.0`, React/React DOM `^19.2.6`, TypeScript `^5.6.2`, Tailwind CSS `^3.4.13`, and Prisma/Prisma Client `^5.20.0`; PostgreSQL with pgvector. Keep implementation compatible with the lockfile-resolved versions.
+- Do not introduce further framework or ORM major upgrades (including Next.js 17, React 20, Tailwind 4, or Prisma 6+) without a separately reviewed migration.
 
 ## Source of truth and release hierarchy
 - GitHub `main` is the code source of truth.
-- Vercel is the current primary production and working environment, following the user's latest explicit direction.
-- Netlify is retained as a secondary/alternative deployment and must not be deleted or disconnected.
-- Verify each platform independently; never infer Netlify's live commit from Vercel metadata or vice versa.
+- Netlify is the only authorized development and preview environment until the user explicitly says Vercel deployments are available again.
+- Do not manually deploy to Vercel, change Vercel settings, or treat an automatic Vercel bot preview as the development source of truth.
+- Verify the exact Netlify Deploy Preview commit independently; do not infer it from GitHub or Vercel metadata.
 - Do not deploy unless the user explicitly requests a release and the release gate below passes.
 
 ## Non-negotiable data and cost safety
@@ -47,6 +47,6 @@
 
 ## Release gate
 - Do not manually trigger production deployments for skill installation or documentation-only changes; account for the repository's existing Git-based auto-deploy behavior when merging.
-- Primary release is Vercel; verify its exact production commit independently.
-- Netlify remains available as a secondary/alternative deployment; do not change its settings or treat it as synchronized without independent verification.
+- Netlify Deploy Preview is the authorized review surface. Vercel remains paused until the user explicitly reauthorizes its use.
+- A production release on either platform requires a separate explicit user request and the release gate above.
 - A production release requires green relevant CI, reviewed diff, verified runtime compatibility, and database safety confirmation where applicable.

@@ -31,19 +31,23 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
   useEffect(() => {
     setDateLabel(new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()));
     let cancelled = false;
-    Promise.all([
+    Promise.allSettled([
       fetch("/api/graph", { cache: "no-store" }).then(async r => r.ok ? r.json() : {}),
       fetch("/api/opportunities", { cache: "no-store" }).then(async r => r.ok ? r.json() : {}),
-    ]).then(([graphData, oppData]) => {
+    ]).then(([graphResult, opportunitiesResult]) => {
       if (cancelled) return;
+      const graphData = graphResult.status === "fulfilled" ? graphResult.value : {};
+      const oppData = opportunitiesResult.status === "fulfilled" ? opportunitiesResult.value : {};
+      if (graphResult.status === "rejected" || opportunitiesResult.status === "rejected") {
+        toast.error("Alcuni dati della panoramica non sono disponibili. Riprova più tardi.");
+      }
       const nodes = Array.isArray(graphData.nodes) ? graphData.nodes : [];
       const edges = Array.isArray(graphData.edges) ? graphData.edges : [];
       const opportunities = Array.isArray(oppData.items) ? oppData.items : [];
       setStats({ nodes: nodes.length, edges: edges.length, opportunities: opportunities.length });
       const counts = nodes.reduce((acc: Record<string, number>, node: any) => { acc[node.type] = (acc[node.type] || 0) + 1; return acc; }, {});
       setChartData(Object.entries(counts).map(([name, value]) => ({ name, value })));
-    }).catch(() => toast.error("Non è stato possibile aggiornare le statistiche."))
-      .finally(() => { if (!cancelled) setLoading(false); });
+    }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
 
@@ -120,11 +124,16 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         })}
       </section>
 
+      <div className="command-section-label"><div><span className="command-section-index">02</span><span>Il tuo prossimo passo</span></div><span className="command-section-hint">Una direzione concreta per trasformare le idee in azione</span></div>
+      <DeferredMount placeholderHeight={145} rootMargin="220px">
+        <NextAction onNavigate={onNavigate}/>
+      </DeferredMount>
+
       <DeferredMount placeholderHeight={150} rootMargin="180px">
         <ProfileReadiness />
       </DeferredMount>
 
-      <div className="command-section-label"><div><span className="command-section-index">02</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
+      <div className="command-section-label"><div><span className="command-section-index">03</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
       <section className="command-intelligence-grid">
         <article className="command-briefing">
           <div className="command-card-top"><div className="command-card-title"><span className="command-card-icon"><BrainCircuit size={17}/></span><div><h3>Il tuo briefing</h3><p>Una lettura strategica del tuo momento</p></div></div><span className={`command-status ${hasGenerated ? "is-ready" : ""}`}><i/>{hasGenerated ? "AGGIORNATO" : "IN ATTESA"}</span></div>
@@ -142,7 +151,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         {resurfaceData && <article className="command-discovery discovery-violet"><div><BrainCircuit size={17}/><span>MEMORIA ATTIVA</span></div><h3>Un'intuizione da riscoprire</h3><blockquote>“{resurfaceData.item}”</blockquote><footer>{resurfaceData.question}</footer></article>}
       </section>}
 
-      <div className="command-section-label"><div><span className="command-section-index">03</span><span>Dal pensiero all'azione</span></div><span className="command-section-hint">Il valore nasce da ciò che metti in pratica</span></div>
+      <div className="command-section-label"><div><span className="command-section-index">04</span><span>Dal pensiero all'azione</span></div><span className="command-section-hint">Il valore nasce da ciò che metti in pratica</span></div>
       <section className="command-launchpad">
         {[
           { id: "work", icon: FolderKanban, title: "Realizza", text: "Porta avanti i tuoi progetti", color: "violet" },
@@ -152,10 +161,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         ].map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => onNavigate(item.id)} className="command-launch-item"><span className={`command-launch-icon ${item.color}`}><Icon size={18}/></span><span><strong>{item.title}</strong><small>{item.text}</small></span><ArrowUpRight size={15} className="command-launch-arrow"/></button>; })}
       </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">04</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
-      <DeferredMount placeholderHeight={180}>
-        <NextAction onNavigate={onNavigate}/>
-      </DeferredMount>
+      <div className="command-section-label"><div><span className="command-section-index">05</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
       <DeferredMount placeholderHeight={220}>
         <IntelligencePanel/>
       </DeferredMount>
