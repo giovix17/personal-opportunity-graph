@@ -14,6 +14,7 @@ export function buildDailyBriefing(input: {
   decisions: BriefingDecision[];
   recentNotes: number;
   openTasksTotal?: number;
+  taskCoverageComplete?: boolean;
   now?: Date;
 }) {
   const now = input.now ?? new Date();
@@ -46,7 +47,7 @@ export function buildDailyBriefing(input: {
     });
   }
   for (const project of input.projects) {
-    if (project.status === "COMPLETED" || (tasksByProject.get(project.id) ?? 0) > 0) continue;
+    if (input.taskCoverageComplete === false || project.status === "COMPLETED" || (tasksByProject.get(project.id) ?? 0) > 0) continue;
     recommendations.push({
       id: project.id, kind: "PROJECT", title: project.name,
       description: "Non risultano attività collegate a questo progetto.",
