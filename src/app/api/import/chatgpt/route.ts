@@ -72,7 +72,7 @@ export async function POST(request: Request) {
       });
       const existingByMarker = new Map<string, typeof existingNotes[number]>();
       for (const note of existingNotes) {
-        const markerToken = note.tags.split(/\\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\\d+$/.test(tag));
+        const markerToken = note.tags.split(/\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\d+$/.test(tag));
         if (markerToken && markerToken.startsWith("chatgpt_" + archiveId + "_part_")) existingByMarker.set(markerToken, note);
       }
       for (let index = 0; index < chunks.length; index++) {
