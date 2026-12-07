@@ -10,23 +10,23 @@ export async function GET() {
   const taskCutoff = new Date(now.getTime() - 14 * 86_400_000);
   const notesCutoff = new Date(now.getTime() - 7 * 86_400_000);
   try {
-    const [projects, tasks, decisions, recentNotes, projectCount, openTaskCount, decisionCount] = await Promise.all([
+    const [projects, tasks, decisions, recentNotes, projectCount, taskCount, openTaskCount, decisionCount] = await Promise.all([
       db.project.findMany({ select: { id: true, name: true, status: true }, orderBy: { updatedAt: "desc" }, take: 200 }),
-      db.task.findMany({ where: { completed: false, createdAt: { lte: taskCutoff } }, select: { id: true, projectId: true, title: true, completed: true, createdAt: true }, orderBy: { createdAt: "asc" }, take: 500 }),
+      db.task.findMany({ select: { id: true, projectId: true, title: true, completed: true, createdAt: true }, orderBy: { createdAt: "asc" }, take: 500 }),
       db.decisionRecord.findMany({ where: { status: "OPEN", reviewAt: { lte: now } }, select: { id: true, title: true, status: true, reviewAt: true }, orderBy: { reviewAt: "asc" }, take: 100 }),
       db.note.count({ where: { createdAt: { gte: notesCutoff } } }),
       db.project.count(),
-      db.task.count({ where: { completed: false } }),
+      db.task.count(),\n      db.task.count({ where: { completed: false } }),
       db.decisionRecord.count({ where: { status: "OPEN", reviewAt: { lte: now } } }),
     ]);
-    const result = buildDailyBriefing({ projects, tasks, decisions, recentNotes, now });
+    const result = buildDailyBriefing({ projects, tasks, decisions, recentNotes, openTasksTotal: openTaskCount, now });
     return NextResponse.json({
       ...result,
       coverage: {
         projectsAnalyzed: projects.length,
         olderOpenTasksAnalyzed: tasks.length,
         dueDecisionsAnalyzed: decisions.length,
-        truncated: { projects: projectCount > projects.length, tasks: openTaskCount > tasks.length, decisions: decisionCount > decisions.length },
+        truncated: { projects: projectCount > projects.length, tasks: taskCount > tasks.length, decisions: decisionCount > decisions.length },
       },
       generatedAt: now.toISOString(),
     }, { headers: { "Cache-Control": "no-store" } });
