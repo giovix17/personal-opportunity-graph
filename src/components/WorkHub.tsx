@@ -27,7 +27,7 @@ export function WorkHub() {
       <div className="workspace-tabs workspace-tabs-rich" role="tablist" aria-label="Aree di lavoro">
         {tabs.map(tab => { const Icon = tab.icon; const selected = active === tab.id; return <button key={tab.id} role="tab" aria-selected={selected} onClick={() => setActive(tab.id)} className="workspace-tab"><Icon size={17}/><span className="workspace-tab-copy"><span>{tab.label}</span><small>{tab.hint}</small></span></button>; })}
       </div>
-      <div className="workspace-panel" role="tabpanel">{active === "projects" ? <Projects/> : active === "planner" ? <Planner/> : active === "roadmap" ? <Roadmap/> : <div className="space-y-5"><DecisionJournal/><ExecutionIntelligence onNavigate={() => setActive("projects")}/><PortfolioIntelligence onNavigate={() => setActive("projects")}/></div>}</div>
+      <div className="workspace-panel" role="tabpanel">{active === "projects" ? <Projects/> : active === "planner" ? <Planner/> : active === "roadmap" ? <Roadmap/> : <div className="space-y-5"><DecisionJournal/><ExecutionIntelligence onNavigate={destination => setActive(destination === "intelligence" ? "intelligence" : "projects")}/><PortfolioIntelligence onNavigate={() => setActive("projects")}/></div>}</div>
     </div>
   </div>;
 }
