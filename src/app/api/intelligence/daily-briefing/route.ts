@@ -23,7 +23,7 @@ export async function GET() {
       ...result,
       coverage: {
         projectsAnalyzed: projects.length,
-        olderOpenTasksAnalyzed: tasks.length,
+        tasksAnalyzed: tasks.length,
         dueDecisionsAnalyzed: decisions.length,
         truncated: { projects: projectCount > projects.length, tasks: taskCount > tasks.length, decisions: decisionCount > decisions.length },
       },
