@@ -7,7 +7,6 @@ export const runtime = "nodejs";
 
 export async function GET() {
   const now = new Date();
-  const taskCutoff = new Date(now.getTime() - 14 * 86_400_000);
   const notesCutoff = new Date(now.getTime() - 7 * 86_400_000);
   try {
     const [projects, tasks, decisions, recentNotes, projectCount, taskCount, openTaskCount, decisionCount] = await Promise.all([
@@ -19,7 +18,7 @@ export async function GET() {
       db.task.count(),\n      db.task.count({ where: { completed: false } }),
       db.decisionRecord.count({ where: { status: "OPEN", reviewAt: { lte: now } } }),
     ]);
-    const result = buildDailyBriefing({ projects, tasks, decisions, recentNotes, openTasksTotal: openTaskCount, now });
+    const result = buildDailyBriefing({ projects, tasks, decisions, recentNotes, openTasksTotal: openTaskCount, taskCoverageComplete: taskCount <= tasks.length, now });
     return NextResponse.json({
       ...result,
       coverage: {
