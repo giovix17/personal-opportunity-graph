@@ -15,6 +15,7 @@ const NextAction = dynamic(() => import("@/components/NextAction").then(module =
 const IntelligencePanel = dynamic(() => import("@/components/IntelligencePanel").then(module => module.IntelligencePanel), { ssr: false });
 const WeeklyReview = dynamic(() => import("@/components/WeeklyReview").then(module => module.WeeklyReview), { ssr: false });
 const MemoryReview = dynamic(() => import("@/components/MemoryReview").then(module => module.MemoryReview), { ssr: false });
+const MemoryIntegrityPanel = dynamic(() => import("@/components/MemoryIntegrityPanel").then(module => module.MemoryIntegrityPanel), { ssr: false });
 const ProfileReadiness = dynamic(() => import("@/components/ProfileReadiness").then(module => module.ProfileReadiness), { ssr: false });
 
 export function Overview({ onNavigate }: { onNavigate: (destination: string) => void }) {
@@ -167,6 +168,9 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
       </DeferredMount>
       <DeferredMount placeholderHeight={220}>
         <WeeklyReview/>
+      </DeferredMount>
+      <DeferredMount placeholderHeight={320}>
+        <MemoryIntegrityPanel/>
       </DeferredMount>
       <DeferredMount placeholderHeight={220}>
         <MemoryReview/>
