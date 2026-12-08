@@ -17,6 +17,7 @@ const WeeklyReview = dynamic(() => import("@/components/WeeklyReview").then(modu
 const MemoryReview = dynamic(() => import("@/components/MemoryReview").then(module => module.MemoryReview), { ssr: false });
 const MemoryIntegrityPanel = dynamic(() => import("@/components/MemoryIntegrityPanel").then(module => module.MemoryIntegrityPanel), { ssr: false });
 const ProfileReadiness = dynamic(() => import("@/components/ProfileReadiness").then(module => module.ProfileReadiness), { ssr: false });
+const PersonalDigitalTwin = dynamic(() => import("@/components/PersonalDigitalTwin").then(module => module.PersonalDigitalTwin), { ssr: false });
 
 export function Overview({ onNavigate }: { onNavigate: (destination: string) => void }) {
   const [stats, setStats] = useState({ nodes: 0, edges: 0, opportunities: 0 });
@@ -132,6 +133,11 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
 
       <DeferredMount placeholderHeight={150} rootMargin="180px">
         <ProfileReadiness />
+      </DeferredMount>
+
+      <div className="command-section-label"><div><span className="command-section-index">02A</span><span>Il tuo modello personale</span></div><span className="command-section-hint">Conoscenze, competenze e progetti in un unico profilo verificabile</span></div>
+      <DeferredMount placeholderHeight={420} rootMargin="180px">
+        <PersonalDigitalTwin />
       </DeferredMount>
 
       <div className="command-section-label"><div><span className="command-section-index">03</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
