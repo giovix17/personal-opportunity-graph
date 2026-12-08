@@ -39,6 +39,8 @@ export function SkillRoadmap() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [startingSkillId, setStartingSkillId] = useState<string | null>(null);
+  const [startedSkills, setStartedSkills] = useState<Record<string, string>>({});
 
   const load = async () => {
     setLoading(true);
@@ -72,6 +74,26 @@ export function SkillRoadmap() {
     if (filter === "connected") return item.linkedProjects.length > 0 || item.linkedOpportunities.length > 0;
     return true;
   }), [items, filter]);
+
+  const startSprint = async (skill: RoadmapSkill) => {
+    if (startingSkillId) return;
+    setStartingSkillId(skill.id);
+    try {
+      const response = await fetch("/api/growth/sprints", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ skillId: skill.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Non è stato possibile avviare lo sprint.");
+      setStartedSkills(current => ({ ...current, [skill.id]: data.project.id }));
+      toast.success("Sprint avviato: progetto creato con 4 attività.");
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "Avvio dello sprint non riuscito.");
+    } finally {
+      setStartingSkillId(null);
+    }
+  };
 
   const copySprint = async (skill: RoadmapSkill) => {
     const sprint = buildSprint(skill);
@@ -148,7 +170,8 @@ export function SkillRoadmap() {
                   <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-[9px] font-semibold" style={{ color: "var(--accent)" }}>{step.window}</span><span className="text-xs font-semibold">{step.title}</span></div><p className="mt-1 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>{step.detail}</p><p className="mt-2 text-[10px]"><CheckCircle2 size={11} className="mr-1 inline" style={{ color: "var(--accent)" }}/>{step.deliverable}</p></div>
                 </div>)}
               </div>
-              <button type="button" onClick={() => void copySprint(skill)} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-white" style={{ background: "var(--accent)" }}><Clipboard size={13}/> Copia il piano</button>
+              {startedSkills[skill.id] ? <p className="rounded-xl border p-3 text-xs font-medium" style={{ borderColor: "var(--border)", color: "var(--accent)" }}>Sprint avviato nel portfolio Progetti · 4 attività create</p> : <button type="button" onClick={() => void startSprint(skill)} disabled={startingSkillId !== null} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" style={{ background: "var(--accent)" }}><Target size={13}/>{startingSkillId === skill.id ? "Avvio in corso…" : "Avvia sprint come progetto"}</button>}
+              <button type="button" onClick={() => void copySprint(skill)} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold" style={{ borderColor: "var(--border)" }}><Clipboard size={13}/> Copia il piano</button>
             </div>}
           </article>;
         })}
