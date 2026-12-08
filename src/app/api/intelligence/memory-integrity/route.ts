@@ -21,7 +21,7 @@ export async function GET() {
       db.memoryFact.count({ where: { status: "PROPOSED", archivedAt: null } }),
       db.memoryFact.count({ where: { archivedAt: { not: null } } }),
       db.memoryFact.count({ where: { status: "CONFIRMED", archivedAt: null, supersededById: null, OR: [{ lastVerifiedAt: null }, { lastVerifiedAt: { lt: verificationCutoff } }] } }),
-      db.memoryFact.count({ where: { archivedAt: null, OR: [{ sourceType: "UNKNOWN" }, { evidenceExcerpt: null }] } }),
+      db.memoryFact.count({ where: { OR: [{ sourceType: "UNKNOWN" }, { evidenceExcerpt: null }] } }),
       db.contradiction.count({ where: { status: "OPEN" } }),
       db.memoryEvent.count({ where: { occurredAt: { gte: eventCutoff } } }),
       db.contradiction.findMany({
