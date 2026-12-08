@@ -38,5 +38,5 @@ test("overview mounts the digital twin lazily without replacing existing intelli
   assert.match(overview, /PersonalDigitalTwin/);
   assert.match(overview, /<PersonalDigitalTwin\/>/);
   assert.match(overview, /<MemoryIntegrityPanel\/>/);
-  assert.match(overview, /<DecisionJournal|DecisionJournal/);
+  assert.match(overview, /<ProfileReadiness\\s*\\/>/);
 });
