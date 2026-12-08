@@ -71,7 +71,7 @@ export async function POST(request: Request) {
         select: { id: true, name: true, description: true, status: true },
       });
       await tx.task.createMany({
-        data: phaseTemplates.map((phase, index) => ({
+        data: phaseTemplates.map(phase => ({
           projectId: created.id,
           title: `${phase.window}: ${phase.title}`,
           completed: false,
