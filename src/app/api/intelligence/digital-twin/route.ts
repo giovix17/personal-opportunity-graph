@@ -6,15 +6,6 @@ export const runtime = "nodejs";
 
 const trustedGraphConfidence = ["DECLARED", "VERIFIED", "MANUAL"];
 
-function parseScores(value: string) {
-  try {
-    const parsed = JSON.parse(value || "{}");
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 export async function GET() {
   const now = new Date();
   try {
@@ -95,7 +86,6 @@ export async function GET() {
       })),
       opportunities: opportunities.map(item => ({
         ...item,
-        scores: parseScores(item.weightedScore === null ? "{}" : JSON.stringify({ weighted: item.weightedScore })),
         updatedAt: item.updatedAt.toISOString(),
       })),
       trustedSignals,
