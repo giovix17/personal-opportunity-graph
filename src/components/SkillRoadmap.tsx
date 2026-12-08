@@ -121,7 +121,7 @@ export function SkillRoadmap() {
       : items.length === 0 ? <div className="rounded-2xl border border-dashed p-6 text-center" style={{ borderColor: "var(--border)" }}><BookOpenCheck size={24} className="mx-auto mb-2" style={{ color: "var(--accent)" }}/><p className="text-sm font-medium">Aggiungi le tue prime competenze</p><p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>Quando avrai registrato competenze, progetti o opportunità, qui vedrai le connessioni utili.</p></div>
       : visibleItems.length === 0 ? <div className="rounded-2xl p-5 text-sm" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>Nessuna competenza corrisponde a questo filtro.</div>
       : <div className="grid gap-3 md:grid-cols-2">
-        {visibleItems.slice(0, 12).map((skill, index) => {
+        {visibleItems.slice(0, 12).map(skill => {
           const expanded = expandedId === skill.id;
           const sprint = buildSprint(skill);
           return <article key={skill.id} className="rounded-2xl border p-4" style={{ borderColor: expanded ? "var(--accent)" : "var(--border)", background: "var(--bg)" }}>
