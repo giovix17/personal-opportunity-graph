@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, ArrowUpRight, BadgeCheck, BrainCircuit, BriefcaseBusiness, Clock3, Compass, Lightbulb, RefreshCw, ShieldCheck, Sparkles, Target } from "lucide-react";
+import { Activity, ArrowUpRight, BadgeCheck, BrainCircuit, BriefcaseBusiness, Clock3, Compass, FlaskConical, Lightbulb, RefreshCw, Save, ShieldCheck, Sparkles, Target } from "lucide-react";
+
+type OpportunityCandidate = { key: string; title: string; angle: string; evidence: Array<{ id: string; label: string; type: string }>; rationale: string; experiment: string; skillGap: string | null; score: number; scoreExplanation: string[]; evidenceStrength: "strong" | "moderate" };
 
 type TwinData = {
   facts: Array<{ id: string; propertyKey: string; value: string; contextKey: string | null; sourceType: string; sourceTitle: string | null; confidence: number; lastVerifiedAt: string | null; confirmedAt: string | null }>;
@@ -25,21 +27,53 @@ export function PersonalDigitalTwin() {
   const [data, setData] = useState<TwinData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [candidates, setCandidates] = useState<OpportunityCandidate[]>([]);
+  const [savingCandidate, setSavingCandidate] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/intelligence/digital-twin", { cache: "no-store" });
+      const [response, opportunityResponse] = await Promise.all([
+        fetch("/api/intelligence/digital-twin", { cache: "no-store" }),
+        fetch("/api/intelligence/opportunities", { cache: "no-store" }),
+      ]);
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Profilo non disponibile.");
       setData(body);
+      if (opportunityResponse.ok) {
+        const opportunityBody = await opportunityResponse.json();
+        setCandidates(Array.isArray(opportunityBody.items) ? opportunityBody.items.slice(0, 3) : []);
+      } else {
+        setCandidates([]);
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Profilo non disponibile.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const saveCandidate = async (candidate: OpportunityCandidate) => {
+    if (savingCandidate) return;
+    setSavingCandidate(candidate.key);
+    setError("");
+    try {
+      const response = await fetch("/api/intelligence/opportunities", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: candidate.key }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Non è stato possibile salvare l'opportunità.");
+      setCandidates(current => current.filter(item => item.key !== candidate.key));
+      setData(current => current ? { ...current, opportunities: [{ id: body.item.id, name: body.item.name, description: body.item.description, status: body.item.status, weightedScore: body.item.weightedScore, updatedAt: body.item.updatedAt }, ...current.opportunities].slice(0, 5) } : current);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Salvataggio non riuscito.");
+    } finally {
+      setSavingCandidate("");
+    }
+  };
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -81,6 +115,19 @@ export function PersonalDigitalTwin() {
               {data.projects.length ? <div className="space-y-2">{data.projects.slice(0, 4).map(project => <article key={project.id} className="rounded-xl border p-3" style={{ borderColor: "var(--border)" }}><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">{project.name}</p><span className="rounded-full px-2 py-1 text-[9px]" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>{statusLabel[project.status] || project.status}</span></div><p className="mt-1 line-clamp-2 text-[10px]" style={{ color: "var(--text-muted)" }}>{project.description}</p><div className="mt-2 flex items-center justify-between text-[9px]" style={{ color: "var(--text-muted)" }}><span>{project.tasks.completed}/{project.tasks.total} attività completate</span><span>{dateLabel(project.updatedAt)}</span></div></article>)}</div> : <p className="rounded-xl p-4 text-xs" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>Nessun progetto registrato al momento.</p>}
             </div>
           </div>
+        </div>
+
+        <div className="mt-6">
+          <SectionHeading icon={Sparkles} title="Possibilità che emergono dal tuo profilo" detail="Connessioni tra segnali confermati, competenze e problemi · nessun salvataggio automatico" count={candidates.length}/>
+          {candidates.length ? <div className="grid gap-3 lg:grid-cols-3">{candidates.map(candidate => <article key={candidate.key} className="flex flex-col rounded-2xl border p-4" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center justify-between gap-2"><span className="text-[9px] font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>{candidate.angle}</span><span className="text-[10px] tabular-nums" style={{ color: "var(--text-muted)" }}>{candidate.score}/100</span></div>
+            <h4 className="mt-2 text-sm font-semibold leading-snug">{candidate.title}</h4>
+            <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>{candidate.rationale}</p>
+            <div className="mt-3 flex flex-wrap gap-1.5">{candidate.evidence.map(signal => <span key={signal.id} className="rounded-lg px-2 py-1 text-[9px]" style={{ background: "var(--surface-soft)" }}>{signal.label}</span>)}</div>
+            <div className="mt-3 rounded-xl p-3" style={{ background: "var(--surface-soft)" }}><div className="flex items-center gap-1.5 text-[10px] font-semibold"><FlaskConical size={12}/> Primo esperimento</div><p className="mt-1 text-[10px] leading-relaxed" style={{ color: "var(--text-muted)" }}>{candidate.experiment}</p></div>
+            {candidate.skillGap && <p className="mt-2 text-[10px]" style={{ color: "var(--text-muted)" }}>{candidate.skillGap}</p>}
+            <div className="mt-auto flex items-center justify-between gap-2 pt-3"><span className="text-[9px]" style={{ color: "var(--text-muted)" }}>{candidate.evidenceStrength === "strong" ? "Connessione approvata" : "Da validare"}</span><button type="button" onClick={() => void saveCandidate(candidate)} disabled={!!savingCandidate} className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-semibold disabled:opacity-50" style={{ borderColor: "var(--border)" }}>{savingCandidate === candidate.key ? <RefreshCw size={11} className="animate-spin"/> : <Save size={11}/>} Salva</button></div>
+          </article>)}</div> : <p className="rounded-xl p-4 text-xs" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>Non ci sono ancora combinazioni sufficientemente fondate. Il radar usa solo segnali dichiarati, verificati o confermati e non inventa interessi o competenze.</p>}
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
