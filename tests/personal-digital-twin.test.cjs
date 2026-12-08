@@ -13,15 +13,15 @@ test("digital twin uses only active confirmed canonical facts and trusted graph 
   assert.match(route, /trustedGraphConfidence/);
   assert.match(route, /confidence: "HYPOTHESIS"/);
   assert.match(route, /Cache-Control.*no-store/);
-  assert.doesNotMatch(route, /\.create\(|\.update\(|\.delete\(/);
+  assert.doesNotMatch(route, /\\.create\\(|\\.update\\(|\\.delete\\(/);
 });
 
 test("digital twin aggregates registered skills, projects, tasks and saved opportunities", () => {
   const route = read("src/app/api/intelligence/digital-twin/route.ts");
-  assert.match(route, /db\.skill\.findMany/);
-  assert.match(route, /db\.project\.findMany/);
-  assert.match(route, /db\.task\.groupBy/);
-  assert.match(route, /db\.opportunity\.findMany/);
+  assert.match(route, /db\\.skill\\.findMany/);
+  assert.match(route, /db\\.project\\.findMany/);
+  assert.match(route, /db\\.task\\.groupBy/);
+  assert.match(route, /db\\.opportunity\\.findMany/);
 });
 
 test("digital twin interface separates confirmed profile from unverified hypotheses", () => {
@@ -36,7 +36,7 @@ test("digital twin interface separates confirmed profile from unverified hypothe
 test("overview mounts the digital twin lazily without replacing existing intelligence tools", () => {
   const overview = read("src/components/Overview.tsx");
   assert.match(overview, /PersonalDigitalTwin/);
-  assert.match(overview, /<PersonalDigitalTwin\/>/);
-  assert.match(overview, /<MemoryIntegrityPanel\/>/);
+  assert.match(overview, /<PersonalDigitalTwin\\s*\\/>/);
+  assert.match(overview, /<MemoryIntegrityPanel\\/>/);
   assert.match(overview, /<ProfileReadiness\\s*\\/>/);
 });
