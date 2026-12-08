@@ -27,6 +27,15 @@ test("digital twin interface separates confirmed profile from unverified hypothe
   }
 });
 
+test("digital twin surfaces evidence-backed opportunity candidates and requires explicit save", () => {
+  const ui = read("src/components/PersonalDigitalTwin.tsx");
+  assert.ok(ui.includes("/api/intelligence/opportunities"));
+  assert.ok(ui.includes("candidate.evidence"));
+  assert.ok(ui.includes("saveCandidate"));
+  assert.ok(ui.includes("method: \"POST\""));
+  assert.ok(ui.includes("Salva"));
+});
+
 test("overview mounts the digital twin lazily without replacing existing intelligence tools", () => {
   const overview = read("src/components/Overview.tsx");
   for (const fragment of ["PersonalDigitalTwin", "<PersonalDigitalTwin", "MemoryIntegrityPanel", "ProfileReadiness"]) {
