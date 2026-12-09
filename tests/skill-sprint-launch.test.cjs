@@ -46,3 +46,14 @@ test("sprint start has no schema migration or external AI dependency", () => {
   assert.ok(!route.includes("$executeRaw"));
   assert.ok(!route.includes("$queryRaw"));
 });
+
+test("skill roadmap restores active sprint status and task progress after reload", () => {
+  const route = read("src/app/api/growth/roadmap/route.ts");
+  const ui = read("src/components/SkillRoadmap.tsx");
+  for (const fragment of ["activeSprintsBySkill", "SKILL_GROWTH_SPRINT", "blueprint.skillId", "openTasks", "totalTasks"]) {
+    assert.ok(route.includes(fragment), "missing active sprint tracking: " + fragment);
+  }
+  for (const fragment of ["activeSprint:", "Sprint attivo", "Gestisci le attività nel portafoglio Progetti", "skill.activeSprint"]) {
+    assert.ok(ui.includes(fragment), "missing persisted sprint UI: " + fragment);
+  }
+});
