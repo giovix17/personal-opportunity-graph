@@ -44,7 +44,7 @@ export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: str
     if (focus.status === "fulfilled" && portfolio.status === "fulfilled" && opportunities.status === "fulfilled" && growth.status === "fulfilled") {
       setData({ focus: focus.value, portfolio: portfolio.value, opportunities: opportunities.value, growth: growth.value, refreshedAt: new Date().toISOString() });
     } else {
-      setError("Alcune fonti non sono disponibili: la panoramica mostra solo l'ultimo aggiornamento completo.");
+      setError("Alcune fonti non sono disponibili: verifica le informazioni prima di usarle.");
     }
     setLoading(false);
   }, []);
@@ -83,7 +83,7 @@ export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: str
         <div className="mt-5 grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
           <div className="min-w-0">
             <div className="mb-3 flex items-center justify-between gap-2"><h4 className="text-sm font-semibold">La coda delle cose da sbloccare</h4><span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{data.focus.counts.totalSuggestions} segnali</span></div>
-            {data.focus.recommendations.length ? <div className="space-y-2">{data.focus.recommendations.slice(0, 3).map((item, index) => <article key={item.kind + item.id} className="rounded-2xl border p-3" style={{ borderColor: "var(--border)" }}><div className="mb-1 text-[9px] font-semibold tracking-widest" style={{ color: "var(--accent)" }}>{String(index + 1).padStart(2, "0")} · {kindLabels[item.kind]}</div><h5 className="text-sm font-semibold">{item.title}</h5><p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>{item.detail}</p><p className="mt-2 text-xs leading-relaxed">{item.reason}</p><button type="button" onClick={() => onNavigate(item.kind === "DECISION" ? "work" : "work")} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--accent)" }}>Apri area di lavoro <ArrowRight size={13}/></button></article>)}</div> : <div className="rounded-2xl p-4 text-xs" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}><CheckCircle2 size={16} className="mb-2" style={{ color: "var(--accent)" }}/>Nessun elemento in stallo secondo i criteri attuali. Puoi scegliere una priorità nuova.</div>}
+            {data.focus.recommendations.length ? <div className="space-y-2">{data.focus.recommendations.slice(0, 3).map((item, index) => <article key={item.kind + item.id} className="rounded-2xl border p-3" style={{ borderColor: "var(--border)" }}><div className="mb-1 text-[9px] font-semibold tracking-widest" style={{ color: "var(--accent)" }}>{String(index + 1).padStart(2, "0")} · {kindLabels[item.kind]}</div><h5 className="text-sm font-semibold">{item.title}</h5><p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>{item.detail}</p><p className="mt-2 text-xs leading-relaxed">{item.reason}</p><button type="button" onClick={() => onNavigate("work")} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--accent)" }}>Apri area di lavoro <ArrowRight size={13}/></button></article>)}</div> : <div className="rounded-2xl p-4 text-xs" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}><CheckCircle2 size={16} className="mb-2" style={{ color: "var(--accent)" }}/>Nessun elemento in stallo secondo i criteri attuali. Puoi scegliere una priorità nuova.</div>}
           </div>
 
           <div className="space-y-3">
