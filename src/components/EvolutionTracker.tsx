@@ -13,6 +13,7 @@ type EvolutionData = {
   delta: { nodes: number; projects: number; opportunities: number } | null;
   snapshots: Snapshot[];
   activity: { memoryEvents30d: number; decisionReviews30d: number; eventTypes: Array<{ type: string; count: number }>; recentEvents: EventItem[]; recentDecisionReviews: ReviewItem[] };
+  decisionAnalytics: { reviewedLast90Days: number; learningCaptured: number; learningCaptureRate: number; averageDeclaredConfidence: number | null; openDecisions: number; overdueDecisions: number };
   generatedAt: string;
 };
 
@@ -118,6 +119,16 @@ export function EvolutionTracker() {
               <div className="rounded-xl p-3" style={{ background: "var(--surface-soft)" }}><div className="text-xl font-semibold tabular-nums">{data.activity.decisionReviews30d}</div><div className="text-[10px]" style={{ color: "var(--text-muted)" }}>Decisioni revisionate</div></div>
             </div>
             {recentActivity.length ? <div className="mt-3 space-y-2">{recentActivity.map(item => <div key={item.id} className="flex items-start justify-between gap-3 border-b pb-2" style={{ borderColor: "var(--border)" }}><div className="min-w-0"><div className="truncate text-xs font-medium">{item.label}</div><div className="mt-0.5 text-[10px]" style={{ color: "var(--text-muted)" }}>{item.detail}</div></div><time className="shrink-0 text-[10px]" style={{ color: "var(--text-muted)" }}>{dateLabel(item.date)}</time></div>)}</div> : <p className="mt-3 text-xs" style={{ color: "var(--text-muted)" }}>Nessuna attività registrata in questo intervallo.</p>}
+            <div className="mt-4 rounded-2xl border p-3" style={{ borderColor: "var(--border)" }}>
+              <div className="mb-3 flex items-center justify-between gap-2"><h5 className="text-xs font-semibold">Qualità del ciclo decisionale</h5><span className="text-[9px] tracking-wider" style={{ color: "var(--text-muted)" }}>90 GIORNI</span></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><div className="text-lg font-semibold tabular-nums">{data.decisionAnalytics.learningCaptureRate}%</div><div className="text-[10px]" style={{ color: "var(--text-muted)" }}>Revisioni con apprendimento registrato</div><div className="mt-1 text-[9px]" style={{ color: "var(--text-muted)" }}>{data.decisionAnalytics.learningCaptured}/{data.decisionAnalytics.reviewedLast90Days} revisioni</div></div>
+                <div><div className="text-lg font-semibold tabular-nums">{data.decisionAnalytics.averageDeclaredConfidence ?? "—"}</div><div className="text-[10px]" style={{ color: "var(--text-muted)" }}>Fiducia media dichiarata (1–5)</div></div>
+                <div><div className="text-lg font-semibold tabular-nums">{data.decisionAnalytics.openDecisions}</div><div className="text-[10px]" style={{ color: "var(--text-muted)" }}>Decisioni aperte</div></div>
+                <div><div className="text-lg font-semibold tabular-nums">{data.decisionAnalytics.overdueDecisions}</div><div className="text-[10px]" style={{ color: "var(--text-muted)" }}>Revisioni scadute</div></div>
+              </div>
+              <p className="mt-3 text-[9px] leading-relaxed" style={{ color: "var(--text-muted)" }}>La fiducia è quella dichiarata al momento della scelta: non rappresenta una misura automatica di accuratezza.</p>
+            </div>
           </div>
         </div>
         <div className="mt-4 flex items-start gap-2 border-t pt-3 text-[10px] leading-relaxed" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}><CheckCircle2 size={13} className="mt-0.5 shrink-0"/>Storico trasparente: i confronti misurano nodi, progetti e opportunità salvati manualmente. Eventi di memoria e revisioni decisionali sono attività effettivamente registrate. Non vengono inventati trend per competenze o task senza uno storico.</div>
