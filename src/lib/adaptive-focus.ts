@@ -23,7 +23,6 @@ export function buildAdaptiveFocusPlan(
   completedIds: string[] = [],
 ) {
   const capacity = Math.max(15, Math.min(240, Math.round(capacityMinutes / 15) * 15));
-  const completed = new Set(completedIds);
   const plan: PlannedFocusItem[] = [];
   let allocatedMinutes = 0;
 
