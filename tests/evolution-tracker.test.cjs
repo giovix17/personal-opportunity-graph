@@ -37,6 +37,10 @@ test("evolution UI distinguishes measured trends from recent activity", () => {
     "Attività degli ultimi 30 giorni",
     "Nodi della conoscenza",
     "Decisioni revisionate",
+    "Qualità del ciclo decisionale",
+    "learningCaptureRate",
+    "averageDeclaredConfidence",
+    "non rappresenta una misura automatica di accuratezza",
     "Non vengono inventati trend",
   ]) assert.ok(ui.includes(text), "missing tracker behavior: " + text);
   assert.ok(ui.includes("Registra progresso"));
