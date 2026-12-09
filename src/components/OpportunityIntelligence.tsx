@@ -1,5 +1,6 @@
 "use client";
-import {useState} from "react";\nimport {toast} from "sonner";
+import {useState} from "react";
+import {toast} from "sonner";
 import {ArrowUpRight,CheckCircle2,Compass,FlaskConical,Link2,Play,Save,Sparkles,Target} from "lucide-react";
 type Candidate={key:string;title:string;angle:string;evidence:{id:string;label:string;type:string}[];rationale:string;experiment:string;skillGap:string|null;score:number;scoreExplanation:string[];evidenceStrength:"strong"|"moderate"};
 const labels:Record<string,string>={INTEREST:"Interesse",CURIOSITY:"Curiosità",SKILL:"Competenza",PROBLEM:"Problema",PROJECT:"Progetto",GOAL:"Obiettivo"};
