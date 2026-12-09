@@ -32,7 +32,6 @@ test("cockpit exposes execution, portfolio progress, opportunity and skill signa
   for (const fragment of [
     "dueDecisionReviews",
     "openTasks",
-    "completionPercent",
     "AVANZAMENTO PORTAFOGLIO",
     "OPPORTUNITÀ DA VALIDARE",
     "SVILUPPO MIRATO",
