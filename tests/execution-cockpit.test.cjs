@@ -44,7 +44,7 @@ test("cockpit exposes execution, portfolio progress, opportunity and skill signa
 test("cockpit makes partial and failed data sources explicit rather than inventing zeroes", () => {
   const ui = read("src/components/ExecutionCockpit.tsx");
   assert.ok(ui.includes("Promise.allSettled("));
-  assert.ok(ui.includes("ultimo aggiornamento completo"));
+  assert.ok(ui.includes("verifica le informazioni"));
   assert.ok(ui.includes("available === 0"));
   assert.ok(ui.includes("Non è stato possibile recuperare i dati operativi"));
 });
