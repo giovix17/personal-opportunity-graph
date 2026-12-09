@@ -12,6 +12,7 @@ const ProfileCompositionChart = dynamic(
 );
 
 const ExecutionCockpit = dynamic(() => import("@/components/ExecutionCockpit").then(module => module.ExecutionCockpit), { ssr: false });
+const EvolutionTracker = dynamic(() => import("@/components/EvolutionTracker").then(module => module.EvolutionTracker), { ssr: false });
 const IntelligencePanel = dynamic(() => import("@/components/IntelligencePanel").then(module => module.IntelligencePanel), { ssr: false });
 const WeeklyReview = dynamic(() => import("@/components/WeeklyReview").then(module => module.WeeklyReview), { ssr: false });
 const MemoryReview = dynamic(() => import("@/components/MemoryReview").then(module => module.MemoryReview), { ssr: false });
@@ -168,7 +169,12 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         ].map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => onNavigate(item.id)} className="command-launch-item"><span className={`command-launch-icon ${item.color}`}><Icon size={18}/></span><span><strong>{item.title}</strong><small>{item.text}</small></span><ArrowUpRight size={15} className="command-launch-arrow"/></button>; })}
       </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">05</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
+      <div className="command-section-label"><div><span className="command-section-index">05</span><span>La tua evoluzione</span></div><span className="command-section-hint">Misura i cambiamenti reali e registra i tuoi progressi</span></div>
+      <DeferredMount placeholderHeight={300}>
+        <EvolutionTracker />
+      </DeferredMount>
+
+      <div className="command-section-label"><div><span className="command-section-index">06</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
       <DeferredMount placeholderHeight={220}>
         <IntelligencePanel/>
       </DeferredMount>
