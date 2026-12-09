@@ -39,7 +39,7 @@ test("dashboard chart library is isolated from the initial overview chunk", () =
 test("below-the-fold intelligence panels mount only near the viewport", () => {
   const overview = read("src/components/Overview.tsx");
   const deferred = read("src/components/DeferredMount.tsx");
-  for (const panel of ["NextAction", "IntelligencePanel", "WeeklyReview", "MemoryReview", "ProfileReadiness"]) {
+  for (const panel of ["ExecutionCockpit", "IntelligencePanel", "WeeklyReview", "MemoryReview", "ProfileReadiness"]) {
     assert.match(overview, new RegExp(`dynamic\\(\\(\\) => import\\("@/components/${panel}"\\)`), `${panel} should be loaded dynamically`);
   }
   assert.match(overview, /<DeferredMount/);
