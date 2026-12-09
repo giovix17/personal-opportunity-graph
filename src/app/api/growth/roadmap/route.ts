@@ -36,11 +36,33 @@ export async function GET() {
     ]);
     const projectIds = projects.map(project => project.id);
     const tasks = projectIds.length ? await db.task.findMany({
-      where: { projectId: { in: projectIds }, completed: false },
-      select: { projectId: true },
+      where: { projectId: { in: projectIds } },
+      select: { projectId: true, completed: true },
     }) : [];
-    const openTasksByProject = new Map<string, number>();
-    for (const task of tasks) openTasksByProject.set(task.projectId, (openTasksByProject.get(task.projectId) || 0) + 1);
+    const taskCountsByProject = new Map<string, { open: number; total: number }>();
+    for (const task of tasks) {
+      const counts = taskCountsByProject.get(task.projectId) || { open: 0, total: 0 };
+      counts.total += 1;
+      if (!task.completed) counts.open += 1;
+      taskCountsByProject.set(task.projectId, counts);
+    }
+    const activeSprintsBySkill = new Map<string, { id: string; name: string; status: string; openTasks: number; totalTasks: number }>();
+    for (const project of projects) {
+      try {
+        const blueprint = JSON.parse(project.blueprint || "{}");
+        if (blueprint.kind !== "SKILL_GROWTH_SPRINT" || typeof blueprint.skillId !== "string") continue;
+        const counts = taskCountsByProject.get(project.id) || { open: 0, total: 0 };
+        activeSprintsBySkill.set(blueprint.skillId, {
+          id: project.id,
+          name: project.name,
+          status: project.status,
+          openTasks: counts.open,
+          totalTasks: counts.total,
+        });
+      } catch {
+        // Legacy or malformed project blueprints are ignored, never treated as active sprints.
+      }
+    }
 
     const graphSkillNames = new Set(trustedNodes.map(node => normalize(node.label)));
     const items = skills.map(skill => {
@@ -50,7 +72,7 @@ export async function GET() {
         id: project.id,
         name: project.name,
         status: project.status,
-        openTasks: openTasksByProject.get(project.id) || 0,
+        openTasks: taskCountsByProject.get(project.id)?.open || 0,
         evidence: "Il nome della competenza compare nel titolo o nella descrizione del progetto.",
       }));
       const linkedOpportunities = opportunities.filter(opportunity => {
