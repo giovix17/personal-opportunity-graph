@@ -24,11 +24,10 @@ export function buildAdaptiveFocusPlan(
 ) {
   const capacity = Math.max(15, Math.min(240, Math.round(capacityMinutes / 15) * 15));
   const completed = new Set(completedIds);
-  const remaining = candidates.filter(item => !completed.has(item.id));
   const plan: PlannedFocusItem[] = [];
   let allocatedMinutes = 0;
 
-  for (const candidate of remaining) {
+  for (const candidate of candidates) {
     const minutes = DEFAULT_MINUTES[candidate.kind];
     if (allocatedMinutes + minutes > capacity) continue;
     plan.push({ ...candidate, minutes });
@@ -40,7 +39,7 @@ export function buildAdaptiveFocusPlan(
     allocatedMinutes,
     remainingMinutes: capacity - allocatedMinutes,
     plan,
-    deferredCount: remaining.length - plan.length,
+    deferredCount: candidates.length - plan.length,
     completedCount: completedIds.filter(id => candidates.some(item => item.id === id)).length,
     totalCandidates: candidates.length,
   };
