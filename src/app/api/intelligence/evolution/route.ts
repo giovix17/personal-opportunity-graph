@@ -78,7 +78,7 @@ export async function POST() {
   try {
     const now = new Date();
     const dayStart = new Date(now);
-    dayStart.setHours(0, 0, 0, 0);
+    dayStart.setUTCHours(0, 0, 0, 0);
     const nextDay = new Date(dayStart.getTime() + DAY);
     const existing = await db.snapshot.findFirst({
       where: { createdAt: { gte: dayStart, lt: nextDay } },
