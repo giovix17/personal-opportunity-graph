@@ -22,7 +22,7 @@ test("knowledge quality API uses bounded read-only queries", () => {
 });
 test("knowledge quality UI exposes caveats and actionable categories", () => {
   const ui = read("src/components/KnowledgeQualityExplorer.tsx");
-  for (const token of ["Fatti da verificare", "Contraddizioni aperte", "Evidenze da completare", "Competenze da far crescere", "sola lettura", "/api/intelligence/knowledge-quality"]) assert.ok(ui.includes(token));
+  for (const token of ["signal.label", "signal.description", "data.signals.map", "data.skillGaps.map", "sola lettura", "/api/intelligence/knowledge-quality"]) assert.ok(ui.includes(token));
 });
 test("overview lazy-loads the knowledge quality explorer", () => {
   const overview = read("src/components/Overview.tsx");
