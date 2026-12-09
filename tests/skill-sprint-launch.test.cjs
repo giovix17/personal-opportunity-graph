@@ -36,7 +36,7 @@ test("the interface starts a sprint only after an explicit user action", () => {
   assert.ok(ui.includes('method: "POST"'));
   assert.ok(ui.includes("Avvia sprint come progetto"));
   assert.ok(ui.includes("startingSkillId"));
-  assert.ok(ui.includes("Sprint avviato nel portfolio Progetti"));
+  assert.ok(ui.includes("Sprint già avviato · continua dal portafoglio Progetti"));
 });
 
 test("sprint start has no schema migration or external AI dependency", () => {
