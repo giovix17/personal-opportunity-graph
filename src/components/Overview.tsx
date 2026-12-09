@@ -12,6 +12,7 @@ const ProfileCompositionChart = dynamic(
 );
 
 const NextAction = dynamic(() => import("@/components/NextAction").then(module => module.NextAction), { ssr: false });
+const ExecutionCockpit = dynamic(() => import("@/components/ExecutionCockpit").then(module => module.ExecutionCockpit), { ssr: false });
 const IntelligencePanel = dynamic(() => import("@/components/IntelligencePanel").then(module => module.IntelligencePanel), { ssr: false });
 const WeeklyReview = dynamic(() => import("@/components/WeeklyReview").then(module => module.WeeklyReview), { ssr: false });
 const MemoryReview = dynamic(() => import("@/components/MemoryReview").then(module => module.MemoryReview), { ssr: false });
@@ -128,7 +129,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
 
       <div className="command-section-label"><div><span className="command-section-index">02</span><span>Il tuo prossimo passo</span></div><span className="command-section-hint">Una direzione concreta per trasformare le idee in azione</span></div>
       <DeferredMount placeholderHeight={145} rootMargin="220px">
-        <NextAction onNavigate={onNavigate}/>
+        <ExecutionCockpit onNavigate={onNavigate}/>
       </DeferredMount>
 
       <DeferredMount placeholderHeight={150} rootMargin="180px">
