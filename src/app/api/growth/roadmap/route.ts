@@ -52,7 +52,7 @@ export async function GET() {
         const blueprint = JSON.parse(project.blueprint || "{}");
         if (blueprint.kind !== "SKILL_GROWTH_SPRINT" || typeof blueprint.skillId !== "string") continue;
         const counts = taskCountsByProject.get(project.id) || { open: 0, total: 0 };
-        activeSprintsBySkill.set(blueprint.skillId, {
+        if (!activeSprintsBySkill.has(blueprint.skillId)) activeSprintsBySkill.set(blueprint.skillId, {
           id: project.id,
           name: project.name,
           status: project.status,
