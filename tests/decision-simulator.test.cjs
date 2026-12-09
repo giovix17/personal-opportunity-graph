@@ -36,7 +36,7 @@ test("decision simulator stress-tests five alternative weighting profiles", () =
     if (value === "winRate") continue;
     assert.ok(helper.includes(value), "missing robustness analysis: " + value);
   }
-  assert.ok(component.includes("Robustez della scelta"));
+  assert.ok(component.includes("Robustezza della scelta"));
   assert.ok(component.includes("robustness.scenarios.map"));
   assert.ok(component.includes("decisionRobustnessMethodology"));
 });
