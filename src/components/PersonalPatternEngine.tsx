@@ -62,7 +62,7 @@ export function PersonalPatternEngine() {
         </div>
         <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
           <div className="flex items-center justify-between gap-3"><div><h4 className="text-sm font-semibold">Attività registrata · ultime 13 settimane</h4><p className="mt-1 text-[11px]" style={{ color: "var(--text-muted)" }}>Eventi memoria, revisioni decisionali, note e nuovi progetti.</p></div><Clock3 size={17} style={{ color: "var(--text-muted)" }}/></div>
-          <div className="mt-4 grid grid-cols-13 items-end gap-1" style={{ height: 84 }}>
+          <div className="mt-4 grid items-end gap-1" style={{ height: 84, gridTemplateColumns: "repeat(13, minmax(0, 1fr))" }}>
             {data.timeline.map(item => <div key={item.week} className="flex h-full flex-col items-center justify-end gap-1" title={`${item.label}: ${item.count} attività`}><span className="w-full rounded-t-sm" style={{ height: `${item.count ? Math.max(5, (item.count / maxActivity) * 62) : 2}px`, background: item.count ? "var(--accent)" : "var(--surface-soft)" }}/><span className="text-[8px]" style={{ color: "var(--text-muted)" }}>{item.label.split(" ")[0]}</span></div>)}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px]" style={{ color: "var(--text-muted)" }}><span>{data.activity.events} eventi memoria</span><span>{data.activity.decisionReviews} revisioni</span><span>{data.activity.notes} note</span><span>{data.activity.projectsCreated} progetti creati</span></div>
