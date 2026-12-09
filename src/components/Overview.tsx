@@ -13,6 +13,7 @@ const ProfileCompositionChart = dynamic(
 
 const ExecutionCockpit = dynamic(() => import("@/components/ExecutionCockpit").then(module => module.ExecutionCockpit), { ssr: false });
 const AdaptiveFocusPlanner = dynamic(() => import("@/components/AdaptiveFocusPlanner").then(module => module.AdaptiveFocusPlanner), { ssr: false });
+const DecisionSimulator = dynamic(() => import("@/components/DecisionSimulator").then(module => module.DecisionSimulator), { ssr: false });
 const EvolutionTracker = dynamic(() => import("@/components/EvolutionTracker").then(module => module.EvolutionTracker), { ssr: false });
 const PersonalPatternEngine = dynamic(() => import("@/components/PersonalPatternEngine").then(module => module.PersonalPatternEngine), { ssr: false });
 const ProjectHealthIntelligence = dynamic(() => import("@/components/ProjectHealthIntelligence").then(module => module.ProjectHealthIntelligence), { ssr: false });
@@ -142,6 +143,11 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
       <div className="command-section-label"><div><span className="command-section-index">02A</span><span>Focus adattivo</span></div><span className="command-section-hint">Costruisci una sessione concreta in base al tempo che hai</span></div>
       <DeferredMount placeholderHeight={460} rootMargin="180px">
         <AdaptiveFocusPlanner onNavigate={onNavigate}/>
+      </DeferredMount>
+
+      <div className="command-section-label"><div><span className="command-section-index">02A</span><span>Simulatore decisionale</span></div><span className="command-section-hint">Confronta alternative e rendi espliciti i tuoi criteri</span></div>
+      <DeferredMount placeholderHeight={560} rootMargin="180px">
+        <DecisionSimulator />
       </DeferredMount>
 
       <div className="command-section-label"><div><span className="command-section-index">02B</span><span>Salute del portafoglio</span></div><span className="command-section-hint">Progetti da riattivare, avviare o portare a chiusura</span></div>
