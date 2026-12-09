@@ -23,7 +23,7 @@ test("adaptive focus planning is bounded, deterministic, and transparent about e
 
 test("adaptive focus UI does not write to task, project, or decision records", () => {
   const component = read("src/components/AdaptiveFocusPlanner.tsx");
-  for (const value of ['fetch("/api/intelligence/execution-focus"', ".create(", ".update(", ".delete(")) {
+  for (const value of ['fetch("/api/intelligence/execution-focus"', ".create(", ".update(", ".delete("]) {
     if (value.startsWith("fetch")) assert.ok(component.includes(value));
     else assert.ok(!component.includes(value), "planner must not persist session check-offs");
   }
