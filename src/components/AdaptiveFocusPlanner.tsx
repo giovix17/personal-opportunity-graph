@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, CheckCircle2, Clock3, Compass, RefreshCw, Sparkles, Target } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock3, RefreshCw, Sparkles, Target } from "lucide-react";
 import { adaptiveFocusMethodology, buildAdaptiveFocusPlan, type AdaptiveFocusCandidate } from "@/lib/adaptive-focus";
 
 type FocusResponse = {
@@ -12,7 +12,6 @@ type FocusResponse = {
 };
 
 const labels = { DECISION: "DECISIONE DA RIVEDERE", TASK: "ATTIVITÀ DA SBLOCCARE", PROJECT: "PRIMO PASSO DI PROGETTO" };
-const durations = { DECISION: 25, TASK: 40, PROJECT: 30 };
 
 export function AdaptiveFocusPlanner({ onNavigate }: { onNavigate: (destination: string) => void }) {
   const [data, setData] = useState<FocusResponse | null>(null);
