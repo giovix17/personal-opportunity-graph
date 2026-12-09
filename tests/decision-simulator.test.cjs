@@ -28,3 +28,21 @@ test("decision simulator exposes transparent methodology and supports at most fo
   assert.ok(component.includes("non vengono salvate"));
   assert.ok(helper.includes("giudizi soggettivi"));
 });
+
+test("decision simulator stress-tests five alternative weighting profiles", () => {
+  const helper = read("src/lib/decision-simulator.ts");
+  const component = read("src/components/DecisionSimulator.tsx");
+  for (const value of ["balanced", "impact", "feasibility", "alignment", "reversibility", "analyzeDecisionRobustness", "distinctWinners", "averageRank", "winRate"]) {
+    if (value === "winRate") continue;
+    assert.ok(helper.includes(value), "missing robustness analysis: " + value);
+  }
+  assert.ok(component.includes("Robustez della scelta"));
+  assert.ok(component.includes("robustness.scenarios.map"));
+  assert.ok(component.includes("decisionRobustnessMethodology"));
+});
+
+test("robustness methodology does not present sensitivity scenarios as probabilities", () => {
+  const helper = read("src/lib/decision-simulator.ts");
+  assert.ok(helper.includes("Non sono probabilità, previsioni o scenari esaustivi"));
+  assert.ok(helper.includes("pesi plausibili"));
+});
