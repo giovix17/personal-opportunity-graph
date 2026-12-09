@@ -139,6 +139,11 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         <ProfileReadiness />
       </DeferredMount>
 
+      <div className="command-section-label"><div><span className="command-section-index">02A</span><span>Focus adattivo</span></div><span className="command-section-hint">Costruisci una sessione concreta in base al tempo che hai</span></div>
+      <DeferredMount placeholderHeight={460} rootMargin="180px">
+        <AdaptiveFocusPlanner onNavigate={onNavigate}/>
+      </DeferredMount>
+
       <div className="command-section-label"><div><span className="command-section-index">02B</span><span>Salute del portafoglio</span></div><span className="command-section-hint">Progetti da riattivare, avviare o portare a chiusura</span></div>
       <DeferredMount placeholderHeight={520} rootMargin="180px">
         <ProjectHealthIntelligence onNavigate={onNavigate}/>
