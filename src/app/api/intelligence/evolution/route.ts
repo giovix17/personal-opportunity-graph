@@ -18,9 +18,10 @@ async function readCurrentMetrics() {
 export async function GET() {
   const now = new Date();
   const activityCutoff = new Date(now.getTime() - 30 * DAY);
+  const decisionCutoff = new Date(now.getTime() - 90 * DAY);
 
   try {
-    const [current, snapshots, eventGroups, recentEvents, reviewedDecisions, reviewsCount] = await Promise.all([
+    const [current, snapshots, eventGroups, recentEvents, reviewedDecisions, reviewsCount, decisionLearning, openDecisions, overdueDecisions] = await Promise.all([
       readCurrentMetrics(),
       db.snapshot.findMany({ orderBy: { createdAt: "desc" }, take: 12 }),
       db.memoryEvent.groupBy({
@@ -43,6 +44,12 @@ export async function GET() {
       db.decisionRecord.count({
         where: { status: "REVIEWED", reviewedAt: { gte: activityCutoff } },
       }),
+      db.decisionRecord.findMany({
+        where: { status: "REVIEWED", reviewedAt: { gte: decisionCutoff } },
+        select: { confidence: true, learning: true },
+      }),
+      db.decisionRecord.count({ where: { status: "OPEN" } }),
+      db.decisionRecord.count({ where: { status: "OPEN", reviewAt: { lt: now } } }),
     ]);
 
     const latestSnapshot = snapshots[0] || null;
@@ -57,6 +64,18 @@ export async function GET() {
       latestSnapshot,
       delta,
       snapshots: [...snapshots].reverse(),
+      decisionAnalytics: {
+        reviewedLast90Days: decisionLearning.length,
+        learningCaptured: decisionLearning.filter(item => Boolean(item.learning?.trim())).length,
+        learningCaptureRate: decisionLearning.length
+          ? Math.round((decisionLearning.filter(item => Boolean(item.learning?.trim())).length / decisionLearning.length) * 100)
+          : 0,
+        averageDeclaredConfidence: decisionLearning.length
+          ? Math.round((decisionLearning.reduce((sum, item) => sum + item.confidence, 0) / decisionLearning.length) * 10) / 10
+          : null,
+        openDecisions,
+        overdueDecisions,
+      },
       activity: {
         since: activityCutoff.toISOString(),
         memoryEvents30d: eventGroups.reduce((sum, item) => sum + item._count._all, 0),
