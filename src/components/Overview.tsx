@@ -13,6 +13,7 @@ const ProfileCompositionChart = dynamic(
 
 const ExecutionCockpit = dynamic(() => import("@/components/ExecutionCockpit").then(module => module.ExecutionCockpit), { ssr: false });
 const EvolutionTracker = dynamic(() => import("@/components/EvolutionTracker").then(module => module.EvolutionTracker), { ssr: false });
+const PersonalPatternEngine = dynamic(() => import("@/components/PersonalPatternEngine").then(module => module.PersonalPatternEngine), { ssr: false });
 const IntelligencePanel = dynamic(() => import("@/components/IntelligencePanel").then(module => module.IntelligencePanel), { ssr: false });
 const WeeklyReview = dynamic(() => import("@/components/WeeklyReview").then(module => module.WeeklyReview), { ssr: false });
 const MemoryReview = dynamic(() => import("@/components/MemoryReview").then(module => module.MemoryReview), { ssr: false });
@@ -172,6 +173,11 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
       <div className="command-section-label"><div><span className="command-section-index">05</span><span>La tua evoluzione</span></div><span className="command-section-hint">Misura i cambiamenti reali e registra i tuoi progressi</span></div>
       <DeferredMount placeholderHeight={300}>
         <EvolutionTracker />
+      </DeferredMount>
+
+      <div className="command-section-label"><div><span className="command-section-index">05A</span><span>I tuoi pattern personali</span></div><span className="command-section-hint">Segnali osservabili da attività, decisioni e memoria</span></div>
+      <DeferredMount placeholderHeight={420}>
+        <PersonalPatternEngine />
       </DeferredMount>
 
       <div className="command-section-label"><div><span className="command-section-index">06</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
