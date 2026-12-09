@@ -24,7 +24,10 @@ test("creating or copying a skill sprint does not silently mutate persistent dat
   const ui = read("src/components/SkillRoadmap.tsx");
   assert.ok(ui.includes("navigator.clipboard.writeText"));
   assert.ok(ui.includes("Non crea attività o modifiche nel database."));
-  assert.ok(!ui.includes('method: "POST"'));
+  assert.ok(ui.includes('method: "POST"'));
+  assert.ok(ui.includes('onClick={() => void startSprint(skill)}'));
+  assert.ok(ui.includes("setStartedSkills(current => ({ ...current, [skill.id]: data.project.id }))"));
+  assert.ok(!ui.includes("useEffect(() => { void startSprint"));
   assert.ok(!ui.includes('method: "PUT"'));
 });
 
