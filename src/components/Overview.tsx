@@ -12,6 +12,7 @@ const ProfileCompositionChart = dynamic(
 );
 
 const ExecutionCockpit = dynamic(() => import("@/components/ExecutionCockpit").then(module => module.ExecutionCockpit), { ssr: false });
+const AdaptiveFocusPlanner = dynamic(() => import("@/components/AdaptiveFocusPlanner").then(module => module.AdaptiveFocusPlanner), { ssr: false });
 const EvolutionTracker = dynamic(() => import("@/components/EvolutionTracker").then(module => module.EvolutionTracker), { ssr: false });
 const PersonalPatternEngine = dynamic(() => import("@/components/PersonalPatternEngine").then(module => module.PersonalPatternEngine), { ssr: false });
 const ProjectHealthIntelligence = dynamic(() => import("@/components/ProjectHealthIntelligence").then(module => module.ProjectHealthIntelligence), { ssr: false });
@@ -138,12 +139,17 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         <ProfileReadiness />
       </DeferredMount>
 
-      <div className="command-section-label"><div><span className="command-section-index">02A</span><span>Salute del portafoglio</span></div><span className="command-section-hint">Progetti da riattivare, avviare o portare a chiusura</span></div>
+      <div className="command-section-label"><div><span className="command-section-index">02A</span><span>Focus adattivo</span></div><span className="command-section-hint">Costruisci una sessione concreta in base al tempo che hai</span></div>
+      <DeferredMount placeholderHeight={460} rootMargin="180px">
+        <AdaptiveFocusPlanner onNavigate={onNavigate}/>
+      </DeferredMount>
+
+      <div className="command-section-label"><div><span className="command-section-index">02B</span><span>Salute del portafoglio</span></div><span className="command-section-hint">Progetti da riattivare, avviare o portare a chiusura</span></div>
       <DeferredMount placeholderHeight={520} rootMargin="180px">
         <ProjectHealthIntelligence onNavigate={onNavigate}/>
       </DeferredMount>
 
-      <div className="command-section-label"><div><span className="command-section-index">02B</span><span>Il tuo modello personale</span></div><span className="command-section-hint">Conoscenze, competenze e progetti in un unico profilo verificabile</span></div>
+      <div className="command-section-label"><div><span className="command-section-index">02C</span><span>Il tuo modello personale</span></div><span className="command-section-hint">Conoscenze, competenze e progetti in un unico profilo verificabile</span></div>
       <DeferredMount placeholderHeight={420} rootMargin="180px">
         <PersonalDigitalTwin />
       </DeferredMount>
