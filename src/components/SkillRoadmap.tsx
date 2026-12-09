@@ -8,6 +8,7 @@ type LinkedItem = { id: string; name: string; status: string; evidence: string; 
 type RoadmapSkill = {
   id: string; name: string; category: string; currentLevel: number; targetLevel: number;
   gap: number; priorityScore: number; linkedProjects: LinkedItem[]; linkedOpportunities: LinkedItem[];
+  activeSprint: { id: string; name: string; status: string; openTasks: number; totalTasks: number } | null;
   reasons: string[]; recommendation: string;
 };
 type Filter = "all" | "gap" | "connected";
@@ -158,6 +159,12 @@ export function SkillRoadmap() {
               {skill.linkedProjects.slice(0, 2).map(project => <span key={project.id} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px]" style={{ background: "rgba(99,102,241,.10)", color: "var(--text)" }}><BriefcaseBusiness size={11}/>{project.name}</span>)}
               {skill.linkedOpportunities.slice(0, 2).map(opportunity => <span key={opportunity.id} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px]" style={{ background: "rgba(16,185,129,.10)", color: "var(--text)" }}><Lightbulb size={11}/>{opportunity.name}</span>)}
             </div>}
+            {skill.activeSprint && <div className="mt-3 rounded-xl border p-3" style={{ borderColor: "var(--accent)", background: "var(--surface-soft)" }}>
+              <div className="flex items-center justify-between gap-2"><span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>Sprint attivo</span><span className="text-[10px] tabular-nums" style={{ color: "var(--text-muted)" }}>{skill.activeSprint.totalTasks - skill.activeSprint.openTasks}/{skill.activeSprint.totalTasks} completate</span></div>
+              <p className="mt-1 text-xs font-medium">{skill.activeSprint.name}</p>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: "var(--bg)" }}><div className="h-full rounded-full" style={{ width: `${skill.activeSprint.totalTasks ? (skill.activeSprint.totalTasks - skill.activeSprint.openTasks) / skill.activeSprint.totalTasks * 100 : 0}%`, background: "var(--accent)" }}/></div>
+              <p className="mt-1 text-[10px]" style={{ color: "var(--text-muted)" }}>Gestisci le attività nel portafoglio Progetti.</p>
+            </div>}
             <div className="mt-4 rounded-xl p-3" style={{ background: "var(--surface-soft)" }}><div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}><TrendingUp size={12}/> Prossimo passo</div><p className="mt-1 text-xs leading-relaxed">{skill.recommendation}</p></div>
             <button type="button" onClick={() => setExpandedId(expanded ? null : skill.id)} aria-expanded={expanded} className="mt-3 flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-semibold" style={{ borderColor: "var(--border)" }}>
               <span className="inline-flex items-center gap-2"><Target size={13}/> {expanded ? "Nascondi sprint" : "Costruisci sprint di 14 giorni"}</span>{expanded ? <X size={13}/> : <ArrowUpRight size={13}/>}
@@ -170,7 +177,7 @@ export function SkillRoadmap() {
                   <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-[9px] font-semibold" style={{ color: "var(--accent)" }}>{step.window}</span><span className="text-xs font-semibold">{step.title}</span></div><p className="mt-1 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>{step.detail}</p><p className="mt-2 text-[10px]"><CheckCircle2 size={11} className="mr-1 inline" style={{ color: "var(--accent)" }}/>{step.deliverable}</p></div>
                 </div>)}
               </div>
-              {startedSkills[skill.id] ? <p className="rounded-xl border p-3 text-xs font-medium" style={{ borderColor: "var(--border)", color: "var(--accent)" }}>Sprint avviato nel portfolio Progetti · 4 attività create</p> : <button type="button" onClick={() => void startSprint(skill)} disabled={startingSkillId !== null} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" style={{ background: "var(--accent)" }}><Target size={13}/>{startingSkillId === skill.id ? "Avvio in corso…" : "Avvia sprint come progetto"}</button>}
+              {skill.activeSprint || startedSkills[skill.id] ? <p className="rounded-xl border p-3 text-xs font-medium" style={{ borderColor: "var(--border)", color: "var(--accent)" }}>Sprint già avviato · continua dal portafoglio Progetti</p> : <button type="button" onClick={() => void startSprint(skill)} disabled={startingSkillId !== null} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" style={{ background: "var(--accent)" }}><Target size={13}/>{startingSkillId === skill.id ? "Avvio in corso…" : "Avvia sprint come progetto"}</button>}
               <button type="button" onClick={() => void copySprint(skill)} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold" style={{ borderColor: "var(--border)" }}><Clipboard size={13}/> Copia il piano</button>
             </div>}
           </article>;
