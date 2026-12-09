@@ -19,7 +19,7 @@ test("evolution API captures only supported, timestamped portfolio metrics", () 
   assert.ok(route.includes("export async function POST()"));
 });
 
-test("snapshot capture is explicit and idempotent for the local calendar day", () => {
+test("snapshot capture is explicit and idempotent for the UTC calendar day", () => {
   const route = read("src/app/api/intelligence/evolution/route.ts");
   assert.ok(route.includes("findFirst("));
   assert.ok(route.includes("createdAt: { gte: dayStart, lt: nextDay }"));
