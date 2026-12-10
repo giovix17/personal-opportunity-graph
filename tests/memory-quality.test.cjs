@@ -16,6 +16,9 @@ loaded.paths = Module._nodeModulePaths(path.dirname(filename));
 loaded._compile(compiled, filename);
 const {
   extractUserMessages,
+  extractUserMessageList,
+  findUserMessageIndex,
+  evidenceIsGroundedInSingleUserMessage,
   evidenceIsGrounded,
   isPersonalMemoryCategory,
   isKnowledgeCategory,
@@ -199,4 +202,25 @@ test("memory review excludes knowledge nodes and refuses direct confirmation att
   assert.match(route, /isReviewablePersonalNodeType\(existing\.type\)/);
   assert.match(route, /appartiene alla base di conoscenza/);
   assert.match(route, /categoryForPersonalNodeType\(existing\.type\)/);
+});
+
+
+test("evidence must be contained in one USER message and cannot be stitched across messages", () => {
+  const transcript = [
+    "[USER] Mi piace sviluppare prodotti digitali con strumenti open source.",
+    "[ASSISTANT] Risposta non attribuibile.",
+    "[USER] Preferisco costruire applicazioni con database PostgreSQL.",
+  ].join("\\n");
+  assert.equal(extractUserMessageList(transcript).length, 2);
+  assert.equal(findUserMessageIndex(transcript, "Mi piace sviluppare prodotti digitali con strumenti open source."), 0);
+  assert.equal(findUserMessageIndex(transcript, "Preferisco costruire applicazioni con database PostgreSQL."), 1);
+  assert.equal(evidenceIsGroundedInSingleUserMessage(transcript, "sviluppare prodotti digitali con strumenti open source. Preferisco costruire applicazioni"), false);
+  assert.equal(findUserMessageIndex(transcript, "frase non presente nella fonte originale"), null);
+});
+
+test("archive analyzer anchors every candidate to one original USER message index", () => {
+  const route = fs.readFileSync(path.resolve(__dirname, "../src/app/api/import/chatgpt/analyze/route.ts"), "utf8");
+  assert.match(route, /evidenceIsGroundedInSingleUserMessage\(source\.content, item\.evidence\)/);
+  assert.match(route, /findUserMessageIndex\(source\.content, evidence\)/);
+  assert.match(route, /Indice messaggio USER:/);
 });

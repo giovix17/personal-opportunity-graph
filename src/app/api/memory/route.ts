@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { categoryForPersonalNodeType, isReviewablePersonalNodeType, PERSONAL_NODE_TYPE_CATEGORIES, scoreMemoryCandidate } from "@/lib/memory-quality";
+import { categoryForPersonalNodeType, evidenceIsGrounded, extractUserMessageList, isReviewablePersonalNodeType, PERSONAL_NODE_TYPE_CATEGORIES, scoreMemoryCandidate } from "@/lib/memory-quality";
 import { getMemoryFreshness, readTemporalMemory, writeTemporalMemory } from "@/lib/temporal-memory";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,11 @@ const PAGE_SIZE = 6;
 
 function readEvidence(description: string | null) {
   return description?.split("\n").find(line => line.toLowerCase().includes("evidenza user:"))?.replace(/^.*?evidenza user:\s*/i, "").trim() || "";
+}
+
+function readSourceMessageIndex(description: string | null) {
+  const match = description?.match(/indice messaggio user:\\s*(\\d+)/i);
+  return match ? Number(match[1]) : null;
 }
 
 function readConfidence(description: string | null) {
@@ -135,7 +140,29 @@ export async function POST(request: Request) {
     const confidence = confidenceLabel === "high" ? 0.9 : confidenceLabel === "medium" ? 0.7 : confidenceLabel === "low" ? 0.4 : 0.75;
     const sourceType = existing.source?.startsWith("chatgpt-archive:") ? "CHATGPT_ARCHIVE" : "GRAPH_NODE";
     const description = [existing.description, "Confermato dall'utente durante la revisione della memoria."].filter(Boolean).join("\n\n");
+    const archiveMatch = existing.source?.match(/^chatgpt-archive:(.+)$/);
+    const sourceMessageIndex = readSourceMessageIndex(existing.description);
     const updated = await db.$transaction(async tx => {
+      let verifiedSourceTitle = existing.label;
+      if (sourceType === "CHATGPT_ARCHIVE") {
+        if (!archiveMatch || !evidence || sourceMessageIndex === null || !Number.isInteger(sourceMessageIndex)) {
+          return { kind: "invalid-evidence" as const };
+        }
+        const sourceNote = await tx.note.findUnique({
+          where: { id: archiveMatch[1] },
+          select: { id: true, title: true, content: true, tags: true },
+        });
+        if (!sourceNote || !sourceNote.tags.includes("#chatgpt-archive")) {
+          return { kind: "invalid-evidence" as const };
+        }
+        const userMessages = extractUserMessageList(sourceNote.content);
+        const sourceMessage = userMessages[sourceMessageIndex];
+        if (!sourceMessage || !evidenceIsGrounded(sourceMessage, evidence)) {
+          return { kind: "invalid-evidence" as const };
+        }
+        verifiedSourceTitle = sourceNote.title;
+      }
+
       const changed = await tx.graphNode.updateMany({
         where: { id: nodeId, confidence: "HYPOTHESIS" },
         data: {
@@ -143,7 +170,7 @@ export async function POST(request: Request) {
           description: writeTemporalMemory(description, { confirmedAt: nowIso, lastReviewedAt: nowIso, reviewCount: 1 }),
         },
       });
-      if (changed.count !== 1) return null;
+      if (changed.count !== 1) return { kind: "conflict" as const };
       const fact = await tx.memoryFact.create({
         data: {
           subjectKey: "user",
@@ -153,9 +180,10 @@ export async function POST(request: Request) {
           confirmedAt: now,
           lastVerifiedAt: now,
           sourceType,
-          sourceId: existing.source || nodeId,
-          sourceTitle: existing.label,
+          sourceId: sourceType === "CHATGPT_ARCHIVE" ? archiveMatch![1] : (existing.source || nodeId),
+          sourceTitle: verifiedSourceTitle,
           sourceAuthor: "USER",
+          sourceMessageIndex: sourceType === "CHATGPT_ARCHIVE" ? sourceMessageIndex : null,
           evidenceExcerpt: evidence || null,
           confidence,
           status: "CONFIRMED",
@@ -169,16 +197,21 @@ export async function POST(request: Request) {
           eventType: "CONFIRMED",
           actor: "USER",
           sourceType,
-          sourceId: existing.source || nodeId,
+          sourceId: sourceType === "CHATGPT_ARCHIVE" ? archiveMatch![1] : (existing.source || nodeId),
           previousState: { status: "PROPOSED" },
           nextState: { status: "CONFIRMED", value: existing.label, confidence },
-          metadata: { graphNodeId: nodeId, evidenceCaptured: Boolean(evidence) },
+          metadata: { graphNodeId: nodeId, evidenceCaptured: Boolean(evidence), sourceMessageIndex },
         },
       });
-      return fact;
+      return { kind: "created" as const, fact };
     });
-    if (!updated) return NextResponse.json({ error: "L'informazione è stata modificata da un'altra operazione. Aggiorna la pagina." }, { status: 409 });
-    return NextResponse.json({ ok: true, item: { id: nodeId, confidence: "DECLARED" }, factId: updated.id });
+    if (updated.kind === "invalid-evidence") {
+      return NextResponse.json({ error: "La citazione non è più verificabile nel singolo messaggio originale dell'utente. La memoria non è stata confermata." }, { status: 409 });
+    }
+    if (updated.kind === "conflict") {
+      return NextResponse.json({ error: "L'informazione è stata modificata da un'altra operazione. Aggiorna la pagina." }, { status: 409 });
+    }
+    return NextResponse.json({ ok: true, item: { id: nodeId, confidence: "DECLARED" }, factId: updated.fact.id });
   } catch (error) {
     console.error("Memory review decision failed:", error);
     return NextResponse.json({ error: "Non è stato possibile salvare la decisione." }, { status: 500 });

@@ -42,3 +42,15 @@ test("overview loads memory integrity panel lazily beside the existing review wo
   assert.match(overview, /<MemoryIntegrityPanel\/>/);
   assert.match(overview, /<MemoryReview\/>/);
 });
+
+
+test("archive memory confirmation revalidates the original USER message and persists source index", () => {
+  const route = read("src/app/api/memory/route.ts");
+  assert.match(route, /tx\.note\.findUnique/);
+  assert.match(route, /sourceNote\.tags\.includes\("#chatgpt-archive"\)/);
+  assert.match(route, /extractUserMessageList\(sourceNote\.content\)/);
+  assert.match(route, /evidenceIsGrounded\(sourceMessage, evidence\)/);
+  assert.match(route, /sourceMessageIndex: sourceType === "CHATGPT_ARCHIVE" \? sourceMessageIndex : null/);
+  assert.match(route, /La citazione non è più verificabile nel singolo messaggio originale/);
+  assert.ok(route.indexOf("evidenceIsGrounded(sourceMessage, evidence)") < route.indexOf('where: { id: nodeId, confidence: "HYPOTHESIS" }'));
+});
