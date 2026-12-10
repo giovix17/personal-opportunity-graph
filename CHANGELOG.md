@@ -46,3 +46,11 @@
 - Added an explicit consent check before optional Tavily market research so user ideas are not sent to external search before consent.
 - GitHub Actions run #535 passed on d1db801: PostgreSQL migrations, schema diff, unit/regression tests, TypeScript and production build.
 - Netlify Deploy Preview is ready on d1db801; authenticated visual review remains open.
+
+
+## Personal memory and graph integrity — 10 December 2026
+- Added an explicit allowlist of graph node types that can represent personal profile evidence; KNOWLEDGE and unknown types cannot be promoted into personal facts.
+- Memory review now excludes KNOWLEDGE/reference nodes and rejects direct API confirmation attempts for non-personal node types.
+- Graph discovery excludes KNOWLEDGE nodes and edges touching them, preserving the boundary between study/reference material and the personal profile.
+- Graph intelligence ignores rejected nodes when calculating active hubs, approved connections and isolation metrics, while retaining them in overall inventory counts.
+- Added regression tests for knowledge/profile separation, rejected-node handling and graph discovery filters.
