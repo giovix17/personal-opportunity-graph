@@ -76,3 +76,12 @@ Last verified: 10 December 2026.
 - No database schema change, migration, new dependency, paid API or production data access was performed.
 - PR #102 single-Neon preview safety CI run #582 passed. PR #103 triadic discovery is awaiting its own CI result.
 - No changes were merged to main and no production deployment occurred.
+
+
+## Memory source lineage review — 10 December 2026
+- Memory Review resolves the title for archive-derived candidate source notes and displays it with the original USER message index and exact excerpt.
+- The GET endpoint selects only archive note ID and title; full conversation content remains server-side and is revalidated only during the explicit confirmation transaction.
+- Missing titles are visible as a provenance warning; no automatic repair or inferred source is applied.
+- Regression tests cover archive-tag scoping and data minimization.
+- PR #103 triadic opportunity CI run #583 exposed one test-contract assertion mismatch (implementation preserves `connections` with a space in the activation route); the test was corrected on the PR branch and CI is rerunning.
+- This memory lineage work is in draft PR review and has not been merged or deployed.
