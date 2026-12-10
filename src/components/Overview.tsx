@@ -233,7 +233,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
               <div><span className="home-tool-label">INTELLIGENCE</span><DeferredMount placeholderHeight={220}><IntelligencePanel /></DeferredMount></div>
               <div><span className="home-tool-label">REVISIONE SETTIMANALE</span><DeferredMount placeholderHeight={220}><WeeklyReview /></DeferredMount></div>
               <div><span className="home-tool-label">INTEGRITÀ DELLA MEMORIA</span><DeferredMount placeholderHeight={260}><MemoryIntegrityPanel/></DeferredMount></div>
-              <div><span className="home-tool-label">MEMORIA DA RIVEDERE</span><DeferredMount placeholderHeight={220}><MemoryReview /></DeferredMount></div>
+              <div><span className="home-tool-label">MEMORIA DA RIVEDERE</span><DeferredMount placeholderHeight={220}><MemoryReview/></DeferredMount></div>
             </div>
           </div>
         )}
