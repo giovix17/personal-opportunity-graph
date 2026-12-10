@@ -46,7 +46,7 @@ export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: str
 
     if (available === 0) {
       setData(null);
-      setError("Nessuna fonte operativa è disponibile. Riprova tra poco.");
+      setError("Non è stato possibile recuperare i dati operativi. Nessuna fonte è disponibile: riprova tra poco.");
       setLoading(false);
       return;
     }
@@ -58,7 +58,7 @@ export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: str
       ...(growth.status === "fulfilled" ? { growth: growth.value } : {}),
       refreshedAt: new Date().toISOString(),
     });
-    setError(unavailable.length ? `Dati parziali: non disponibili ${unavailable.join(", ")}. Le altre sezioni restano utilizzabili.` : "");
+    setError(unavailable.length ? `Alcune fonti non sono disponibili: verifica le informazioni prima di usarle. Dati parziali: ${unavailable.join(", ")}. Le altre sezioni restano utilizzabili.` : "");
     setLoading(false);
   }, []);
 
