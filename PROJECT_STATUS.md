@@ -85,3 +85,11 @@ Last verified: 10 December 2026.
 - Regression tests cover archive-tag scoping and data minimization.
 - PR #103 triadic opportunity CI run #583 exposed one test-contract assertion mismatch (implementation preserves `connections` with a space in the activation route); the test was corrected on the PR branch and CI is rerunning.
 - This memory lineage work is in draft PR review and has not been merged or deployed.
+
+
+## Opportunity source citations — 10 December 2026
+- Draft PR adds archive source title, original USER message index and stored evidence excerpt to each archive-derived opportunity signal.
+- Saved opportunities and activated experiment blueprints retain the enriched evidence references.
+- The source lookup selects only archive note ID/title and never returns full note content to the browser.
+- Regression tests cover the lineage contract and UI/persistence wiring; CI verification is pending.
+- No schema migration, production Neon read/write, new dependency, paid API, merge or production deployment.
