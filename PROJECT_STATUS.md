@@ -38,8 +38,6 @@ Last verified: 10 December 2026.
 - Prisma schema has no declared Project relation for Task.projectId; Opportunity scores, mvpFeatures and linkedNodeIds are serialized String fields.
 - Workspace navigation is local React state, without URL deep links or refresh restoration.
 - npm audit run #502: four moderate advisories in the Cheerio dependency chain, zero high and zero critical; current workflow captures but does not gate on findings.
-- Login handler has no visible app-level rate limiter. Two API handlers return raw exception messages.
-- Free-tier Gemini data-use terms need explicit privacy review before personal content is sent by default.
 - Full audit details are in `AUDIT_FINDINGS.md`.
 
 ## Data safety
@@ -68,3 +66,13 @@ Last verified: 10 December 2026.
 - Login remains available and continues to use the existing PostgreSQL-backed HMAC-hashed rate limiter, which stores authentication metadata only.
 - Preview mode does not validate write flows or authorize migrations. Never run migrations, resets, seeds, imports, or destructive scripts from previews.
 - No Neon data, schema, credentials, or production hosting settings were changed.
+
+
+## Opportunity Intelligence — triadic discovery — 10 December 2026
+- Added deterministic three-signal discovery for interest × skill × problem and project × goal × skill patterns.
+- Triads require three trusted graph nodes and at least two approved graph edges; unapproved suggestions cannot complete a triad.
+- All approved edge type, motivation and relevance details are shown in the UI and persisted with saved opportunities and experiment blueprints.
+- Added regression coverage for triad qualification, provenance, duplicates and skill-gap context.
+- No database schema change, migration, new dependency, paid API or production data access was performed.
+- PR #102 single-Neon preview safety CI run #582 passed. PR #103 triadic discovery is awaiting its own CI result.
+- No changes were merged to main and no production deployment occurred.
