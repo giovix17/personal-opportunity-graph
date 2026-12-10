@@ -90,7 +90,7 @@ export function Settings() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "pog_backup.json";
+      a.download = "personal-intelligence-system-backup-v3.json";
       a.click();
       window.URL.revokeObjectURL(url);
       toast.success("Backup scaricato!");
@@ -183,7 +183,7 @@ export function Settings() {
           <Download size={20} className="text-emerald-500" /> Dati e Backup
         </h2>
         <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>
-          Scarica una copia JSON dei dati salvati nell'app, così da poterli conservare o ripristinare in futuro.
+          Scarica un backup verificabile con memoria, decisioni e dati del sistema. Il file include un manifest SHA-256 per controllarne l'integrità.
         </p>
         <button onClick={exportData} className="px-4 py-2 rounded-lg font-medium text-white flex items-center gap-2" style={{ background: "var(--accent)" }}>
           <Download size={16} /> Esporta tutti i dati
