@@ -35,3 +35,12 @@ test("ChatGPT archive audit requires a valid application session before reading 
   assert.ok(route.indexOf("hasValidSession(request, secret)") < route.indexOf("db.note.findMany"));
   assert.match(route, /Cache-Control/);
 });
+
+
+test("AI settings disclose external data transfer and do not misrepresent disclosure as consent", () => {
+  const settings = read("src/components/Settings.tsx");
+  assert.match(settings, /elaborazione tramite servizi esterni/);
+  assert.match(settings, /conversazioni importate/);
+  assert.match(settings, /fallback automatico/);
+  assert.match(settings, /non equivale a un consenso né blocca l'invio dei dati/);
+});
