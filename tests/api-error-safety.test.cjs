@@ -44,3 +44,19 @@ test("AI settings disclose external data transfer and do not misrepresent disclo
   assert.match(settings, /fallback automatico/);
   assert.match(settings, /non equivale a un consenso né blocca l'invio dei dati/);
 });
+
+
+test("login compares credentials in constant time and prevents caching auth responses", () => {
+  const route = read("src/app/api/auth/route.ts");
+  assert.match(route, /timingSafeEqual/);
+  assert.match(route, /submitted\.length === expected\.length && timingSafeEqual\(submitted, expected\)/);
+  assert.match(route, /Cache-Control/);
+});
+
+test("login returns only to a validated same-origin workspace path", () => {
+  const page = read("src/app/login/page.tsx");
+  assert.match(page, /new URLSearchParams\(window\.location\.search\)\.get\("next"\)/);
+  assert.match(page, /startsWith\("\/\/"\)/);
+  assert.match(page, /!requestedNext\.includes\(/);
+  assert.match(page, /router\.replace\(safeNext\)/);
+});
