@@ -151,3 +151,10 @@ A roadmap item is not complete because code was committed. It is complete only w
 - [x] Discover triadic opportunity patterns only from trusted signals connected by at least two approved edges.
 - [x] Preserve all approved relationship details through the opportunity card, saved record and experiment blueprint.
 - [ ] Add source-lineage repair/review tooling for older archive-derived facts created before message-index provenance was available.
+
+
+## Opportunity source citations — 10 December 2026
+- [x] Resolve archive note titles for opportunity evidence using only tagged note IDs and titles; never expose the full archive note content.
+- [x] Display the original USER message index and stored evidence excerpt alongside each archive-derived signal in the opportunity radar.
+- [x] Preserve source lineage in saved opportunity evidence and activated experiment blueprints.
+- [ ] Verify source references end-to-end in an authenticated Netlify Deploy Preview; preview mutation endpoints remain blocked by the single-Neon safety policy.

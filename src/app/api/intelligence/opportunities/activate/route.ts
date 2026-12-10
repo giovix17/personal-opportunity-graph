@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { buildOpportunityCandidates } from "@/lib/opportunity-intelligence";
+import { attachOpportunitySourceLineage } from "@/lib/opportunity-source-lineage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     const [nodes, edges, skills, existing] = await Promise.all([
       db.graphNode.findMany({
         where: { confidence: { in: ["DECLARED", "VERIFIED", "MANUAL"] } },
-        select: { id: true, type: true, label: true, description: true, confidence: true },
+        select: { id: true, type: true, label: true, description: true, source: true, confidence: true },
         take: 100,
         orderBy: { updatedAt: "desc" },
       }),
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "La proposta non è più disponibile. Aggiorna il radar per ricalcolare le evidenze." }, { status: 409 });
     }
 
+    const [enrichedCandidate] = await attachOpportunitySourceLineage([candidate], nodes);
     const tasks = makeTasks(candidate.experiment);
     const result = await db.$transaction(async tx => {
       const duplicate = await tx.opportunity.findFirst({ where: { name: candidate.title } });
@@ -77,6 +79,7 @@ export async function POST(request: Request) {
             evidenceStrength: candidate.evidenceStrength,
             connection: candidate.connection,
             connections: candidate.connections,
+            evidence: enrichedCandidate.evidence,
           }),
           weightedScore: candidate.score / 20,
           status: "NEW",
@@ -88,7 +91,7 @@ export async function POST(request: Request) {
         kind: "OPPORTUNITY_VALIDATION_EXPERIMENT",
         sourceOpportunityId: opportunity.id,
         sourceOpportunityTitle: opportunity.name,
-        evidence: candidate.evidence,
+        evidence: enrichedCandidate.evidence,
         connections: candidate.connections,
         evidenceStrength: candidate.evidenceStrength,
         scoreExplanation: candidate.scoreExplanation,

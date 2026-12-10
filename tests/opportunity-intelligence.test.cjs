@@ -76,7 +76,7 @@ test("existing opportunity titles suppress duplicate triadic suggestions",()=>{
 test("saved opportunities and activated experiments retain all approved relationship provenance",()=>{
  const saveRoute=fs.readFileSync(path.resolve(__dirname,"../src/app/api/intelligence/opportunities/route.ts"),"utf8");
  const activationRoute=fs.readFileSync(path.resolve(__dirname,"../src/app/api/intelligence/opportunities/activate/route.ts"),"utf8");
- assert.match(saveRoute,/connections:candidate\.connections/);
- assert.match(activationRoute,/connections:candidate\.connections/);
+ assert.match(saveRoute,/connections:\s*candidate\.connections/);
+ assert.match(activationRoute,/connections:\s*candidate\.connections/);
  assert.match(activationRoute,/connections: candidate\.connections/);
 });
