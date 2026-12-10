@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -373,10 +373,16 @@ export async function POST(request: Request) {
     if (action.data === "event.create") {
       const parsed = createEventSchema.safeParse(body);
       if (!parsed.success) return NextResponse.json({ error: "Dati dell'impegno non validi.", details: parsed.error.flatten().fieldErrors }, { status: 400 });
+      const startAt = new Date(parsed.data.startAt);
+      const endAt = new Date(parsed.data.endAt);
+      const conflict = await db.calendarEvent.findFirst({
+        where: { startAt: { lt: endAt }, endAt: { gt: startAt } },
+        select: { id: true, title: true },
+      });
+      if (conflict) return NextResponse.json({ error: "Questo orario si sovrappone a: " + conflict.title }, { status: 409 });
       const item = await db.calendarEvent.create({ data: {
         title: parsed.data.title, description: parsed.data.description || null,
-        startAt: new Date(parsed.data.startAt), endAt: new Date(parsed.data.endAt),
-        location: parsed.data.location || null, allDay: parsed.data.allDay,
+        startAt, endAt, location: parsed.data.location || null, allDay: parsed.data.allDay,
       } });
       return NextResponse.json({ item }, { status: 201 });
     }
