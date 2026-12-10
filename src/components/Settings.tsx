@@ -86,7 +86,19 @@ export function Settings() {
         <h2 className="font-bold text-lg mb-3 flex items-center gap-2">
           <SettingsIcon size={20} className="text-indigo-500" /> Configurazione AI
         </h2>
-        <div className="flex items-start gap-3 p-4 rounded-lg border" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>
+        <div role="note" className="flex items-start gap-3 p-4 rounded-lg border border-amber-500/30" style={{ background: "color-mix(in srgb, #f59e0b 8%, var(--card))" }}>
+          <ShieldCheck size={20} className="mt-0.5 shrink-0 text-amber-500" />
+          <div>
+            <p className="font-semibold text-sm">Attenzione: elaborazione tramite servizi esterni</p>
+            <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
+              Quando usi funzioni AI, il testo necessario alla richiesta può essere inviato al provider selezionato. In base alla funzione, può includere note personali, conversazioni importate, progetti, attività, competenze o idee. I provider hanno condizioni di trattamento e conservazione differenti: non inserire dati altamente sensibili e verifica le condizioni del servizio prima di abilitarne l'uso. Il fallback automatico può trasferire la stessa richiesta a un provider diverso.
+            </p>
+            <p className="text-xs mt-2 font-medium" style={{ color: "var(--text-muted)" }}>
+              Il controllo del consenso individuale lato server è ancora da implementare: questa informativa non equivale a un consenso né blocca l'invio dei dati.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-3 p-4 rounded-lg border mt-4" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>
           <Sparkles size={20} className="mt-0.5 shrink-0 text-indigo-500" />
           <div>
             <p className="font-medium text-sm">Selezione automatica del provider</p>
