@@ -16,9 +16,9 @@ const responseSchema = z.object({
 
 export async function POST() {
   try {
-    const nodes = await db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, take: 40, orderBy: { updatedAt: "desc" } });
+    const nodes = await db.graphNode.findMany({ where: { confidence: { not: "REJECTED" }, type: { not: "KNOWLEDGE" } }, take: 40, orderBy: { updatedAt: "desc" } });
     if (nodes.length < 2) return NextResponse.json({ error: "Aggiungi almeno due elementi al grafo." }, { status: 400 });
-    const edges = await db.graphEdge.findMany({ where: { source: { confidence: { not: "REJECTED" } }, target: { confidence: { not: "REJECTED" } } }, select: { sourceId: true, targetId: true, type: true } });
+    const edges = await db.graphEdge.findMany({ where: { source: { confidence: { not: "REJECTED" }, type: { not: "KNOWLEDGE" } }, target: { confidence: { not: "REJECTED" }, type: { not: "KNOWLEDGE" } } }, select: { sourceId: true, targetId: true, type: true } });
     const existing = new Set(edges.map(e => `${e.sourceId}|${e.targetId}|${e.type}`));
     const context = nodes.map(n => `[${n.id}] (${n.type}) ${n.label}: ${n.description || "nessuna descrizione"}`).join("\n");
 
