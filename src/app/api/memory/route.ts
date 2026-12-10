@@ -17,7 +17,7 @@ function readEvidence(description: string | null) {
 }
 
 function readSourceMessageIndex(description: string | null) {
-  const match = description?.match(/indice messaggio user:\\s*(\\d+)/i);
+  const match = description?.match(/indice messaggio user:\s*(\d+)/i);
   return match ? Number(match[1]) : null;
 }
 
