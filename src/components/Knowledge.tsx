@@ -139,7 +139,7 @@ export function Knowledge({ focusNoteId, onClearFocus }: { focusNoteId?: string;
       <SectionHeader eyebrow="Memoria e ricerca" title="Note e conoscenza" description="Raccogli ciò che vuoi ricordare, ritrova informazioni per argomento e distingui le tue note dalle fonti importate." icon={<BookOpen size={20}/>}/>
       {focusNoteId && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3" style={{ background: "var(--surface-soft)", borderColor: "var(--border)" }}>
         <div className="min-w-0"><p className="text-sm font-semibold">Nota aperta dalla ricerca globale</p><p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>Stai visualizzando il contenuto selezionato. Puoi tornare all’elenco completo in qualsiasi momento.</p></div>
-        <button type="button" onClick={onClearFocus} className="shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold" style={{ borderColor: "var(--border)", color: "var(--text)" }}>Torna all’elenco</button>
+        <button type="button" onClick={() => { onClearFocus?.(); void load(scope); }} className="shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold" style={{ borderColor: "var(--border)", color: "var(--text)" }}>Torna all’elenco</button>
       </div>}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
       <div className="md:col-span-1 p-6 rounded-xl border flex flex-col gap-4 glass-panel" style={{ borderColor: "var(--border)" }}>
