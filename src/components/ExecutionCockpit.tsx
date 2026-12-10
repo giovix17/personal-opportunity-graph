@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, ArrowRight, BrainCircuit, CheckCircle2, CircleAlert, Compass, FolderKanban, Lightbulb, RefreshCw, Target, TrendingUp } from "lucide-react";
 
 type FocusItem = { id: string; kind: "DECISION" | "TASK" | "PROJECT"; title: string; detail: string; reason: string; destination: "mission" | "work"; ageDays: number | null };
@@ -13,27 +13,97 @@ type CockpitData = { focus?: FocusData; portfolio?: PortfolioData; opportunities
 
 const kindLabels = { DECISION: "DECISIONE DA RIVEDERE", TASK: "ATTIVITÀ FERMA", PROJECT: "PROGETTO DA ATTIVARE" };
 
-async function readJson<T>(path: string): Promise<T> {
-  const response = await fetch(path, { cache: "no-store" });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Un dato non è disponibile.");
-  return result as T;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isFocusData(value: unknown): value is FocusData {
+  if (!isRecord(value) || !isRecord(value.counts) || !Array.isArray(value.recommendations) || !isRecord(value.coverage)) return false;
+  const counts = value.counts;
+  const coverage = value.coverage;
+  const truncated = coverage.truncated;
+  const coverageValid = truncated === undefined ||
+    (isRecord(truncated) && ["projects", "tasks", "decisions"].every(key => typeof truncated[key] === "boolean"));
+  return coverageValid &&
+    ["dueDecisionReviews", "longOpenTasks", "projectsWithoutTasks", "totalSuggestions"].every(key => isNumber(counts[key])) &&
+    value.recommendations.every(item => isRecord(item) &&
+      typeof item.id === "string" &&
+      ["DECISION", "TASK", "PROJECT"].includes(String(item.kind)) &&
+      typeof item.title === "string" &&
+      typeof item.detail === "string" &&
+      typeof item.reason === "string" &&
+      (item.destination === "mission" || item.destination === "work") &&
+      (item.ageDays === null || isNumber(item.ageDays)));
+}
+
+function isPortfolioData(value: unknown): value is PortfolioData {
+  if (!isRecord(value) || !isRecord(value.totals)) return false;
+  const totals = value.totals;
+  const coverage = value.coverage;
+  const truncated = isRecord(coverage) ? coverage.truncated : undefined;
+  const coverageValid = coverage === undefined ||
+    (isRecord(coverage) && (truncated === undefined ||
+      (isRecord(truncated) && ["projects", "tasks"].every(key => typeof truncated[key] === "boolean"))));
+  return coverageValid && ["activeProjects", "completedProjects", "openTasks", "completedTasks", "projectsReadyToExecute", "projectsNeedingFirstTask", "projectsToReview"]
+    .every(key => isNumber(totals[key]));
+}
+
+function isOpportunityData(value: unknown): value is OpportunityData {
+  return isRecord(value) && Array.isArray(value.items) && value.items.every(item =>
+    isRecord(item) &&
+    typeof item.key === "string" &&
+    typeof item.title === "string" &&
+    typeof item.angle === "string" &&
+    typeof item.rationale === "string" &&
+    typeof item.experiment === "string" &&
+    isNumber(item.score) &&
+    (item.evidenceStrength === "strong" || item.evidenceStrength === "moderate")
+  );
+}
+
+function isGrowthData(value: unknown): value is GrowthData {
+  if (!isRecord(value) || !isRecord(value.summary)) return false;
+  const summary = value.summary;
+  return ["skillsTracked", "skillsWithGap", "skillsLinkedToProjects", "skillsLinkedToOpportunities"]
+    .every(key => isNumber(summary[key]));
+}
+
+async function readJson<T>(path: string, signal: AbortSignal, validate: (value: unknown) => value is T): Promise<T> {
+  const response = await fetch(path, { cache: "no-store", signal });
+  const result: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = isRecord(result) && typeof result.error === "string"
+      ? result.error
+      : "Un dato non è disponibile.";
+    throw new Error(message);
+  }
+  if (!validate(result)) throw new Error("La risposta del servizio non ha il formato atteso.");
+  return result;
 }
 
 export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: string) => void }) {
   const [data, setData] = useState<CockpitData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const activeRequest = useRef<AbortController | null>(null);
 
   const refresh = useCallback(async () => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setLoading(true);
     setError("");
     const results = await Promise.allSettled([
-      readJson<FocusData>("/api/intelligence/execution-focus"),
-      readJson<PortfolioData>("/api/intelligence/portfolio"),
-      readJson<OpportunityData>("/api/intelligence/opportunities"),
-      readJson<GrowthData>("/api/growth/roadmap"),
+      readJson("/api/intelligence/execution-focus", controller.signal, isFocusData),
+      readJson("/api/intelligence/portfolio", controller.signal, isPortfolioData),
+      readJson("/api/intelligence/opportunities", controller.signal, isOpportunityData),
+      readJson("/api/growth/roadmap", controller.signal, isGrowthData),
     ]);
+    if (controller.signal.aborted) return;
     const [focus, portfolio, opportunities, growth] = results;
     const sources = [
       { label: "priorità", result: focus },
@@ -48,6 +118,7 @@ export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: str
       setData(null);
       setError("Non è stato possibile recuperare i dati operativi. Nessuna fonte è disponibile: riprova tra poco.");
       setLoading(false);
+      if (activeRequest.current === controller) activeRequest.current = null;
       return;
     }
 
@@ -60,9 +131,13 @@ export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: str
     });
     setError(unavailable.length ? `Alcune fonti non sono disponibili: verifica le informazioni prima di usarle. Dati parziali: ${unavailable.join(", ")}. Le altre sezioni restano utilizzabili.` : "");
     setLoading(false);
+    if (activeRequest.current === controller) activeRequest.current = null;
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    return () => activeRequest.current?.abort();
+  }, [refresh]);
 
   const totals = data?.portfolio?.totals;
   const totalTasks = totals ? totals.openTasks + totals.completedTasks : 0;
