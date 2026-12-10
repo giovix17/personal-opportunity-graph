@@ -59,3 +59,12 @@ Last verified: 10 December 2026.
 - Login throttling uses durable PostgreSQL state across serverless instances and fails closed if the rate-limit store is unavailable.
 - New additive migrations are pending deployment approval; production Neon has not been modified.
 - Current integration work remains in draft PR #91. Do not merge or deploy production without explicit approval.
+
+
+## Single-Neon preview safety — 10 December 2026
+- Adopted a single-Neon-database development policy; no additional database is required for read-only preview browsing.
+- Netlify's build-time deploy context is embedded as a non-secret Next.js server-bundle value.
+- Authenticated Deploy Preview and branch-deploy requests allow safe HTTP methods only; application mutation requests receive HTTP 405 with no-store headers.
+- Login remains available and continues to use the existing PostgreSQL-backed HMAC-hashed rate limiter, which stores authentication metadata only.
+- Preview mode does not validate write flows or authorize migrations. Never run migrations, resets, seeds, imports, or destructive scripts from previews.
+- No Neon data, schema, credentials, or production hosting settings were changed.

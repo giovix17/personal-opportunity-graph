@@ -13,29 +13,40 @@ The root `netlify.toml` defines:
 
 Do not add `@netlify/plugin-nextjs` as a pinned legacy plugin unless a specific compatibility issue requires it. Netlify's managed adapter is the preferred default.
 
-## Required deploy-preview setup
+## Single-Neon-database operating mode
 
-Before enabling a preview that can reach application data:
+A second Neon database is not required for ordinary development. Deploy Previews and branch deploys are protected by an application-level read-only guard:
 
-1. In Netlify, confirm the Git repository is connected and Deploy Previews are enabled.
-2. Create a dedicated Neon branch/database for preview use. Do not reuse the production `DATABASE_URL`.
-3. Configure the Deploy Preview context with its own `DATABASE_URL` and a unique `APP_SECRET`.
-4. Add optional provider API keys only if preview features need them; use restricted/test keys where supported.
-5. Apply schema migrations only to the disposable preview database after reviewing the migration set. Never point preview migrations at production.
-6. Verify authentication, read/write flows, backup/export, and AI provider calls against preview data before sharing the URL.
+- Netlify's build-time `CONTEXT` value is embedded by `next.config.js` as the non-secret `PIS_DEPLOY_CONTEXT` label.
+- In `deploy-preview` and `branch-deploy` contexts, the proxy allows authenticated browsing but rejects non-safe HTTP methods with `405`.
+- The login endpoint remains available. Its existing rate limiter records only the minimal HMAC-hashed authentication-attempt metadata in PostgreSQL; it does not change workspace content.
+- Application write endpoints and server actions using non-safe HTTP methods are disabled in these preview contexts.
+- Production deploys are not placed in read-only mode by this guard.
 
-Netlify deploy-context environment variables are managed in the Netlify UI. Do not commit credentials or copy production secrets into this repository.
+This permits a preview to use the existing `DATABASE_URL` without allowing ordinary workspace mutations. It is not a substitute for a separate database when testing migrations or write flows.
 
-## Current safety boundary
+## Database and migration rules
 
-A pull request or branch is not proof that a Netlify deploy exists. A successful GitHub CI run also does not prove that the Netlify adapter, environment variables, database connectivity, or browser flows are working. Record the actual Netlify deploy URL and status before describing a preview as usable.
+1. Never run `prisma migrate deploy`, reset, seed, import, or destructive scripts from a Deploy Preview or branch deploy.
+2. Do not run schema migrations against the only Neon database as part of feature development.
+3. CI validates migrations against a disposable PostgreSQL service; this does not prove that the live Neon migration history is compatible.
+4. Before a production migration, review the exact migration SQL, confirm a current verified backup, and obtain explicit approval.
+5. Read-only preview pages can still fail if the live schema lacks tables or columns expected by a newer branch. Treat such failures as compatibility findings, not as a reason to migrate automatically.
 
-The Vercel check is not a substitute for the Netlify preview. This repository's preferred development host is Netlify.
+## External services and privacy
 
-## How to open and verify a preview
+- Avoid triggering AI or external-provider workflows in previews unless the existing privacy consent is enabled and the data-sharing implications are understood.
+- Do not add production API keys to public or untrusted preview contexts.
+- Protect Deploy Previews with Netlify access controls when the site contains personal workspace information.
 
-After the PR branch is built by Netlify, open the pull request and look for the Netlify Deploy Preview URL in its deployment/check summary. Open that URL and verify the core flows using disposable preview data.
+Netlify deploy-context environment variables are managed in the Netlify UI. Do not commit credentials to this repository.
 
-If no Netlify Deploy Preview appears, check the site's Git provider connection and confirm Deploy Previews are enabled for the repository. A Vercel check or GitHub Actions green check is not a substitute for a Netlify deploy.
+## Verification boundary
 
-Do not switch the site's production branch to this feature branch merely to make a preview. Use a Deploy Preview or a dedicated non-production branch context.
+A pull request or branch is not proof that a Netlify deploy exists. A successful GitHub CI run also does not prove that the Netlify adapter, database connectivity, or browser flows are working. Record the actual Netlify deploy URL and status before describing a preview as usable.
+
+The Vercel check is not a substitute for the Netlify preview. Netlify remains the preferred development host.
+
+After Netlify builds a branch, open the pull request and look for the Deploy Preview URL in its deployment/check summary. Verify login and read-only browsing. Confirm that a mutation request returns `405` before sharing the preview.
+
+Do not switch the site's production branch to a feature branch merely to make a preview. Do not use a preview to test write flows against the only Neon database.
