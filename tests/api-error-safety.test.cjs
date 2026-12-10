@@ -60,3 +60,8 @@ test("login returns only to a validated same-origin workspace path", () => {
   assert.match(page, /!requestedNext\.includes\(/);
   assert.match(page, /router\.replace\(safeNext\)/);
 });
+
+test("login rejects backslash characters in redirect destinations", () => {
+  const page = read("src/app/login/page.tsx");
+  assert.ok(page.includes('!requestedNext.includes("\\\\")'));
+});
