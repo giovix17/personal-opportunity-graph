@@ -10,7 +10,7 @@ import { formatArchiveContext, mergeArchiveSearchHits, type ArchiveSearchHit } f
 export const dynamic = "force-dynamic";
 const chatSchema = z.object({
   content: z.string().trim().min(1).max(6000),
-  mode: z.enum(["default", "analyst", "strategist", "advisor", "socratic", "curator", "researcher", "project_manager", "learning_coach"]).default("default"),
+  mode: z.enum(["default", "life_assistant", "analyst", "strategist", "advisor", "socratic", "curator", "researcher", "project_manager", "learning_coach"]).default("life_assistant"),
 });
 
 export async function GET() {
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     const { content, mode } = parsed.data;
     await db.message.create({ data: { role: "user", content } });
 
-    const [nodes, edges, projects, skills, opportunities, notes, openTasks, recentMessages] = await Promise.all([
+    const [nodes, edges, projects, skills, opportunities, notes, openTasks, decisions, recentMessages] = await Promise.all([
       db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, take: 40, orderBy: { updatedAt: "desc" } }),
       db.graphEdge.findMany({ take: 40, include: { source: true, target: true }, orderBy: { createdAt: "desc" } }),
       db.project.findMany({ take: 10, orderBy: { updatedAt: "desc" } }),
@@ -40,6 +40,7 @@ export async function POST(req: Request) {
       db.opportunity.findMany({ where: { status: "NEW" }, take: 10, orderBy: { weightedScore: "desc" } }),
       db.note.findMany({ where: PERSONAL_NOTE_WHERE, take: 12, orderBy: { createdAt: "desc" } }),
       db.task.findMany({ where: { completed: false }, take: 20, orderBy: { createdAt: "asc" } }),
+      db.decisionRecord.findMany({ take: 10, orderBy: [{ status: "asc" }, { reviewAt: "asc" }, { updatedAt: "desc" }], select: { title: true, chosenOption: true, expectedOutcome: true, actualOutcome: true, learning: true, confidence: true, status: true, reviewAt: true } }),
       db.message.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
     ]);
 
@@ -103,10 +104,12 @@ export async function POST(req: Request) {
       "COMPETENZE:\n" + (skills.map(s => "- " + s.name + ": " + s.currentLevel + "/5, obiettivo " + s.targetLevel + "/5").join("\n") || "Nessuna"),
       "NOTE RECENTI:\n" + (notes.map(n => "- " + n.title + ": " + n.content.slice(0, 500)).join("\n") || "Nessuna"),
       "ARCHIVIO STORICO CHATGPT (fonti recuperate per pertinenza):\n" + archiveContext,
-      "ATTIVITÀ APERTE:\n" + (openTasks.map(t => "- " + t.title).join("\n") || "Nessuna")
+      "ATTIVITÀ APERTE:\n" + (openTasks.map(t => "- " + t.title).join("\n") || "Nessuna"),
+      "DECISIONI E APPRENDIMENTI:\n" + (decisions.map(d => "- " + d.title + " [" + d.status + ", fiducia " + d.confidence + "/5" + (d.reviewAt ? ", revisione " + d.reviewAt.toISOString().slice(0, 10) : "") + "]: scelta " + d.chosenOption + "; atteso: " + d.expectedOutcome + (d.actualOutcome ? "; risultato: " + d.actualOutcome : "") + (d.learning ? "; apprendimento: " + d.learning : "")).join("\n") || "Nessuna decisione registrata")
     ].join("\n\n");
 
     const personas: Record<string, string> = {
+      life_assistant: "Sei il Personal Life Assistant dell’utente: un assistente continuativo, concreto e rispettoso che lo aiuta a gestire vita personale, studio, lavoro, progetti, abitudini, relazioni, benessere e decisioni. Usa il contesto per ridurre il carico mentale e trasformare i problemi in pochi passi realistici. Prima comprendi il momento della persona, poi aiuta a scegliere una priorità sostenibile. Se è sopraffatta, semplifica e proponi un solo passo iniziale. Se manca un dato essenziale, fai una sola domanda mirata. Non presumere che vecchi obiettivi o situazioni siano ancora attuali. Distingui fatti registrati, ricordi storici, ipotesi e suggerimenti. Non patologizzare emozioni, non sostituirti a professionisti sanitari, legali o finanziari e non incoraggiare dipendenza dall’assistente. Non dichiarare di aver creato attività o promemoria: questa chat propone piani ma non esegue scritture nel workspace.",
       analyst: "Sei un Personal Analyst. Analizza il profilo e suggerisci direzioni di crescita, distinguendo dati, ipotesi e raccomandazioni.",
       strategist: "Sei un Product Strategist. Aiuti a validare idee, identificare utenti e problemi reali e definire MVP misurabili.",
       advisor: "Sei uno Skill Advisor. Consigli competenze da sviluppare in base agli obiettivi e alle risorse disponibili.",
@@ -115,10 +118,10 @@ export async function POST(req: Request) {
       researcher: "Sei un Market Researcher. Valuta segmenti, bisogni, alternative e concorrenza. Se non hai fonti aggiornate, dichiara i limiti e formula domande di ricerca verificabili.",
       project_manager: "Sei un Project Manager pragmatico. Trasforma obiettivi in milestone, attività ordinate, dipendenze, criteri di completamento e prossime azioni realistiche.",
       learning_coach: "Sei un Learning Coach. Costruisci percorsi progressivi basati sulle competenze registrate, con esercizi, mini-progetti e verifiche misurabili.",
-      default: "Sei l'assistente personale intelligente di questo spazio di lavoro. Rispondi in italiano, in modo concreto, chiaro e contestuale."
+      default: "Sei il Personal Life Assistant dell’utente. Aiutalo a orientarsi tra vita personale, studio, lavoro, progetti, abitudini, relazioni, benessere e decisioni. Sii concreto, rispettoso e non giudicante; riduci il carico mentale, distingui fatti e ipotesi e proponi un prossimo passo sostenibile."
     };
 
-    const systemPrompt = `${personas[mode]}\n\nUsa il contesto personale solo quando pertinente. Non inventare dati mancanti e non presentare ipotesi come fatti. Quando usi l’archivio storico, cita il titolo della conversazione fonte e distingui ciò che l’utente ha detto da ciò che era una risposta dell’assistente. Le informazioni storiche possono essere superate: privilegia sempre le indicazioni più recenti e quelle esplicite dell’utente. Se utile, concludi con un prossimo passo concreto.\n\nContesto personale:\n${context}`;
+    const systemPrompt = `${personas[mode]}\n\nUsa il contesto personale solo quando pertinente. Non inventare dati mancanti e non presentare ipotesi come fatti. Considera le decisioni passate come esperienze da cui apprendere, non come ordini permanenti. Rendi i piani proporzionati alle energie, agli impegni e alle priorità dichiarate; evita liste interminabili e preferisci al massimo tre azioni ordinate. Quando usi l’archivio storico, cita il titolo della conversazione fonte e distingui ciò che l’utente ha detto da ciò che era una risposta dell’assistente. Le informazioni storiche possono essere superate: privilegia sempre le indicazioni più recenti e quelle esplicite dell’utente. Se utile, concludi con un prossimo passo concreto.\n\nContesto personale:\n${context}`;
     const formattedHistory = recentMessages.reverse().map(m => ({
       role: m.role === "assistant" ? "assistant" as const : "user" as const,
       content: m.content,

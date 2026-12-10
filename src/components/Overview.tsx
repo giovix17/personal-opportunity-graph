@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import {
   ArrowRight, ArrowUpRight, BrainCircuit, BookOpen, CheckCircle2, ChevronDown,
   FolderKanban, GraduationCap, Lightbulb, Link2, Network, Plus,
-  RefreshCw, SlidersHorizontal, Sparkles, Target, TrendingUp,
+  RefreshCw, SlidersHorizontal, Sparkles, Target, TrendingUp, MessageSquare,
 } from "lucide-react";
 import { toast } from "sonner";
 import { DeferredMount } from "@/components/DeferredMount";
@@ -154,13 +154,14 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
     <div className="home-dashboard animate-enter">
       <section className="home-welcome">
         <div className="home-welcome-copy">
-          <div className="home-eyebrow"><span className="home-live-dot" /> IL TUO WORKSPACE <span>·</span> {dateLabel}</div>
-          <h2>Buon lavoro.<br /><span>Da dove vuoi iniziare?</span></h2>
-          <p>Un unico spazio per organizzare idee, conoscenze, progetti e decisioni. Parti da ciò che conta adesso.</p>
+          <div className="home-eyebrow"><span className="home-live-dot" /> IL TUO SPAZIO PERSONALE <span>·</span> {dateLabel}</div>
+          <h2>Cosa conta oggi?<br /><span>Partiamo da qui.</span></h2>
+          <p>Un assistente per mettere ordine tra vita personale, studio, lavoro, idee e decisioni. Un passo alla volta, senza perdere di vista ciò che conta.</p>
         </div>
         <div className="home-welcome-actions">
           <button type="button" onClick={() => onNavigate("creation")} className="home-primary-action"><Plus size={16} /> Cattura un’idea</button>
-          <button type="button" onClick={() => onNavigate("graph")} className="home-secondary-action"><Network size={16} /> Apri la mappa</button>
+          <button type="button" onClick={() => onNavigate("chat")} className="home-secondary-action"><MessageSquare size={16} /> Parla con l’assistente</button>
+          <button type="button" onClick={() => onNavigate("graph")} className="home-secondary-action"><Network size={16} /> Mappa personale</button>
         </div>
         <div className="home-welcome-mark" aria-hidden="true"><BrainCircuit size={48} strokeWidth={1.2} /></div>
       </section>

@@ -158,3 +158,11 @@ A roadmap item is not complete because code was committed. It is complete only w
 - [x] Display the original USER message index and stored evidence excerpt alongside each archive-derived signal in the opportunity radar.
 - [x] Preserve source lineage in saved opportunity evidence and activated experiment blueprints.
 - [ ] Verify source references end-to-end in an authenticated Netlify Deploy Preview; preview mutation endpoints remain blocked by the single-Neon safety policy.
+
+
+## Personal Life Assistant — 10 December 2026
+- [x] Make the life-assistant persona the default chat experience, with guidance spanning personal life, study, work, projects, habits, relationships, wellbeing and decisions.
+- [x] Add recent decision choices, confidence, expected/actual outcomes and lessons to the assistant's contextual reasoning.
+- [x] Distinguish current recorded context from historical memories and hypotheses; avoid assuming older goals remain current.
+- [x] Keep external-AI consent enforcement and free-provider-only routing unchanged; assistant does not claim to write tasks or reminders.
+- [ ] Expand from contextual conversation to explicit, user-approved actions and reviewable personal routines.
