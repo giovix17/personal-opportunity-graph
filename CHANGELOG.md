@@ -96,3 +96,11 @@
 - Preserved enriched evidence in saved opportunity scores and activated experiment blueprints.
 - Added regression tests for archive scoping, data minimization, UI display and persistence paths.
 - No schema migration, production Neon access, new dependency or paid provider.
+
+
+## Personal Life Assistant — 10 December 2026
+- Chat now defaults to a dedicated Personal Life Assistant persona with practical, non-judgmental support across life domains.
+- Assistant context now includes recent decision history and lessons, enabling reflection on expected versus actual outcomes.
+- Home dashboard and navigation now foreground the personal assistant.
+- External AI consent, free-only provider routing and no-automatic-write boundaries remain in force.
+- Added regression coverage for assistant mode, context, autonomy and privacy.
