@@ -114,3 +114,11 @@
 - Expanded Personal Life Assistant context to include goals, routines, life tasks, upcoming events and the latest daily plan.
 - Added a direct decision-journal deep link and regression tests.
 - Migration adds six new models/tables. No production migration or deployment was performed.
+
+
+## Proactive Life Intelligence — 10 December 2026
+- Added a context-aware morning/day/evening briefing with carry-over alerts, overdue work, upcoming decisions/events, routine reminders, a suggested next action and a reflection prompt.
+- Added a weekly review summarizing completed/open tasks, carried work, routine consistency, reviewed decisions and active goals, with a grounded next-week suggestion.
+- Added a Netlify Deploy Preview fixture with synthetic sample content. In deploy-preview/branch-deploy context the Life Command Center endpoint returns the fixture before making any database query.
+- Preview UI clearly labels demo content and avoids write requests; server-side preview guard remains authoritative.
+- No new dependencies, paid APIs, production DB access, migration, merge or deployment.
