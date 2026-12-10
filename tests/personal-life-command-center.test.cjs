@@ -130,11 +130,24 @@ test("Netlify deploy previews use synthetic life data and never query the produc
   assert.match(fixture, /dailyBriefing,\s*weeklyReview/);
 });
 
-test("preview UI clearly labels demo data and prevents all write requests from the command center", () => {
+test("preview UI supports local-only simulated life actions without server writes", () => {
   const ui = read("src/components/LifeCommandCenter.tsx");
-  assert.match(ui, /Anteprima interattiva in sola lettura/);
+  assert.match(ui, /Modalità demo interattiva/);
   assert.match(ui, /data\?\.readOnly/);
-  assert.match(ui, /le modifiche non vengono salvate/);
+  assert.match(ui, /setData\(current =>/);
+  for (const action of ["task.create", "task.update", "goal.create", "goal.update", "routine.create", "routine.log", "event.create", "event.delete", "plan.generate"]) {
+    assert.ok(ui.includes(action), "Missing local preview action: " + action);
+  }
+  assert.match(ui, /restano solo in questa scheda/);
   assert.match(ui, /BRIEFING PROATTIVO/);
   assert.match(ui, /REVIEW SETTIMANALE/);
+});
+
+test("preview chat never reads personal history or calls external AI", () => {
+  const chat = read("src/components/Chat.tsx");
+  assert.match(chat, /function isNetlifyPreview/);
+  assert.match(chat, /function previewReply/);
+  assert.match(chat, /Chat demo locale/);
+  assert.ok(chat.indexOf("if (isNetlifyPreview())") < chat.indexOf('fetch("/api/chat"'), "preview detection must happen before chat history fetch");
+  assert.match(chat, /if \(previewMode \|\| isNetlifyPreview\(\)\)/);
 });
