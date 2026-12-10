@@ -87,7 +87,7 @@ test("a study definition is not enough to prove a personal skill", () => {
 test("archive analyzer keeps knowledge notes out of the personal graph", () => {
   const routePath = path.resolve(__dirname, "../src/app/api/import/chatgpt/analyze/route.ts");
   const route = fs.readFileSync(routePath, "utf8");
-  assert.match(route, /evidenceIsGrounded\(userTranscripts\[index\]/);
+  assert.match(route, /evidenceIsGroundedInSingleUserMessage\(source\.content, item\.evidence\)/);
   assert.match(route, /for \(const item of personalInsights\)/);
   assert.match(route, /#chatgpt-knowledge/);
   assert.doesNotMatch(route, /knowledge:\s*"KNOWLEDGE"/);

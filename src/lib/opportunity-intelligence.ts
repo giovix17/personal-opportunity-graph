@@ -1,5 +1,5 @@
 export type OpportunitySignalNode = { id: string; type: string; label: string; description: string | null; confidence: string };
-export type OpportunitySignalEdge = { sourceId: string; targetId: string; type: string; motivation: string | null; relevance: number };
+export type OpportunitySignalEdge = { sourceId: string; targetId: string; type: string; motivation: string | null; relevance: number; approved: boolean };
 export type OpportunitySignalSkill = { name: string; category: string; currentLevel: number; targetLevel: number };
 export type ExistingOpportunity = { name: string; status: string };
 
@@ -13,14 +13,15 @@ function clip(value: string | null | undefined, max = 180) {
 export function buildOpportunityCandidates(allNodes: OpportunitySignalNode[], allEdges: OpportunitySignalEdge[], skills: OpportunitySignalSkill[], existing: ExistingOpportunity[]) {
   const nodes = allNodes.filter(node => TRUSTED.has(node.confidence) && node.label.trim());
   const byId = new Map(nodes.map(node => [node.id, node]));
-  const approved = allEdges.filter(edge => byId.has(edge.sourceId) && byId.has(edge.targetId));
-  const linked = new Set(approved.map(edge => [edge.sourceId, edge.targetId].sort().join("::")));
+  const approvedEdges = allEdges.filter(edge => edge.approved === true && byId.has(edge.sourceId) && byId.has(edge.targetId));
+  const edgeByPair = new Map(approvedEdges.map(edge => [[edge.sourceId, edge.targetId].sort().join("::"), edge]));
   const skillByName = new Map(skills.map(skill => [normalize(skill.name), skill]));
   const existingNames = new Set(existing.map(item => normalize(item.name)));
-  const candidates: Array<{ key: string; title: string; angle: string; evidence: { id: string; label: string; type: string }[]; rationale: string; experiment: string; skillGap: string | null; score: number; scoreExplanation: string[]; evidenceStrength: "strong" | "moderate" }> = [];
+  const candidates: Array<{ key: string; title: string; angle: string; evidence: { id: string; label: string; type: string }[]; rationale: string; experiment: string; skillGap: string | null; score: number; scoreExplanation: string[]; evidenceStrength: "strong" | "moderate"; connection: { type: string; motivation: string | null; relevance: number } | null }> = [];
   const add = (a: OpportunitySignalNode, b: OpportunitySignalNode, mode: string) => {
     const pair = [a.id, b.id].sort().join("::");
-    const connected = linked.has(pair);
+    const approvedEdge = edgeByPair.get(pair);
+    const connected = Boolean(approvedEdge);
     const skillNode = a.type === "SKILL" ? a : b.type === "SKILL" ? b : null;
     const interest = ["INTEREST", "CURIOSITY"].includes(a.type) ? a : ["INTEREST", "CURIOSITY"].includes(b.type) ? b : null;
     const problem = a.type === "PROBLEM" ? a : b.type === "PROBLEM" ? b : null;
@@ -46,11 +47,12 @@ export function buildOpportunityCandidates(allNodes: OpportunitySignalNode[], al
     } else return;
     const matchedSkill = skillNode ? skillByName.get(normalize(skillNode.label)) : undefined;
     const skillGap = matchedSkill && matchedSkill.targetLevel > matchedSkill.currentLevel ? `La competenza «${matchedSkill.name}» è al livello ${matchedSkill.currentLevel}/5 rispetto al tuo obiettivo ${matchedSkill.targetLevel}/5.` : null;
-    const scoreExplanation = ["Due segnali personali dichiarati o verificati", ...(connected ? ["Connessione già approvata nel grafo"] : ["Connessione ancora da verificare"]), ...(matchedSkill ? [`Livello competenza registrato: ${matchedSkill.currentLevel}/5`] : [])];
-    const score = Math.min(100, 45 + (connected ? 25 : 0) + (matchedSkill ? 10 : 0) + (skillNode ? 10 : 0));
+    const scoreExplanation = ["Due segnali personali dichiarati o verificati", ...(approvedEdge ? [`Connessione approvata (${approvedEdge.type})${approvedEdge.motivation ? `: ${clip(approvedEdge.motivation, 140)}` : ""}`, `Rilevanza assegnata alla connessione: ${Math.round(approvedEdge.relevance * 100)}%`] : ["Nessuna connessione approvata: la relazione tra i segnali resta un'ipotesi da verificare"]), ...(matchedSkill ? [`Livello competenza registrato: ${matchedSkill.currentLevel}/5`] : [])];
+    const relevanceBonus = approvedEdge ? Math.round(Math.max(0, Math.min(1, approvedEdge.relevance)) * 10) : 0;
+    const score = Math.min(100, 40 + (connected ? 25 : 0) + relevanceBonus + (matchedSkill ? 10 : 0) + (skillNode ? 10 : 0));
     const key = [a.id, b.id].sort().join(":") + ":" + mode;
     if (existingNames.has(normalize(title)) || candidates.some(candidate => candidate.key === key)) return;
-    candidates.push({ key, title, angle, evidence: [a,b].map(node => ({id:node.id,label:node.label,type:node.type})), rationale, experiment, skillGap, score, scoreExplanation, evidenceStrength: connected ? "strong" : "moderate" });
+    candidates.push({ key, title, angle, evidence: [a,b].map(node => ({id:node.id,label:node.label,type:node.type})), rationale, experiment, skillGap, score, scoreExplanation, evidenceStrength: connected ? "strong" : "moderate", connection: approvedEdge ? { type: approvedEdge.type, motivation: approvedEdge.motivation, relevance: approvedEdge.relevance } : null });
   };
   for (let i=0;i<nodes.length;i++) for (let j=i+1;j<nodes.length;j++) {
     const a=nodes[i], b=nodes[j], types=[a.type,b.type].sort().join("+");
