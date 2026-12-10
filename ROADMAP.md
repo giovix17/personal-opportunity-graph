@@ -58,7 +58,8 @@ Preserve the existing product model and working capabilities. Prefer additive, t
 
 - Consolidate the memory model around user-authored facts, events, relations, contradictions, and source references.
 - Keep assistant-generated suggestions, study notes, hypotheticals, and imported assistant text separate from confirmed personal facts.
-- Add consistent evidence, provenance, confidence, freshness, and confirmation-state presentation.
+- [x] Add consistent evidence, provenance, confidence, freshness, and confirmation-state presentation in Memory Review, including archive source title, original USER message index and exact evidence excerpt.
+- [ ] Add source-lineage repair/review tooling for older archive-derived facts created before message-index provenance was available.
 - Improve temporal reasoning: what was true, when it was true, when it was learned, and whether it has since changed.
 - Make archive processing resumable, idempotent, inspectable, and safe when AI providers are unavailable.
 - Audit graph filters and metrics so archived knowledge and rejected nodes are handled consistently.
