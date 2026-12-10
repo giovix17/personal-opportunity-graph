@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { openai } from "@/lib/openai";
 import { getEmbedding } from "@/lib/embeddings";
-import { appendUniqueTags, evidenceIsGrounded, extractUserMessages, scoreMemoryCandidate } from "@/lib/memory-quality";
+import { appendUniqueTags, evidenceIsGroundedInSingleUserMessage, extractUserMessages, findUserMessageIndex, scoreMemoryCandidate } from "@/lib/memory-quality";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -29,8 +29,14 @@ function cleanLabel(value: string) {
 
 export async function GET() {
   try {
+    const conversationWhere = { AND: [
+      { tags: { contains: "#chatgpt-archive" } },
+      { title: { not: { contains: "Indice allegati" } } },
+      { title: { not: { contains: "Riepiloghi memoria" } } },
+      { title: { not: { contains: "Manifest archivio" } } },
+    ] };
     const [total, pending, extracted] = await Promise.all([
-      db.note.count({ where: { tags: { contains: "#chatgpt-archive" } } }),
+      db.note.count({ where: conversationWhere }),
       db.note.count({ where: pendingWhere }),
       db.note.count({ where: { tags: { contains: "#chatgpt-insight" } } }),
     ]);
@@ -82,7 +88,7 @@ export async function POST() {
       const source = sources[index];
       const insights = (byIndex.get(index) || []).filter((item: any) => {
         if (typeof item.statement !== "string" || !item.statement.trim()) return false;
-        if (typeof item.evidence !== "string" || !evidenceIsGrounded(userTranscripts[index], item.evidence)) return false;
+        if (typeof item.evidence !== "string" || !evidenceIsGroundedInSingleUserMessage(source.content, item.evidence)) return false;
         if (item.category === "knowledge") return true;
         if (!["profile","interest","skill","goal","project","idea","preference","decision","open_loop"].includes(item.category)) return false;
         return scoreMemoryCandidate({
@@ -132,12 +138,14 @@ export async function POST() {
           const sourceMarker = "chatgpt-archive:" + source.id;
           let node = await db.graphNode.findFirst({ where: { label: { equals: label, mode: "insensitive" }, source: sourceMarker }, select: { id: true } });
           const evidence = String(item.evidence || "Evidenza non disponibile").slice(0, 400);
+          const sourceMessageIndex = findUserMessageIndex(source.content, evidence);
+          if (sourceMessageIndex === null) continue;
           if (!node) {
             node = await db.graphNode.create({
               data: {
                 type: graphType,
                 label,
-                description: ("Estratto da: " + source.title + "\nEvidenza USER: " + evidence + "\nConfidenza AI: " + (item.confidence || "non specificata") + ". Da verificare prima di considerarlo un dato attuale.").slice(0, 1900),
+                description: ("Estratto da: " + source.title + "\nEvidenza USER: " + evidence + "\nIndice messaggio USER: " + sourceMessageIndex + "\nConfidenza AI: " + (item.confidence || "non specificata") + ". Da verificare prima di considerarlo un dato attuale.").slice(0, 1900),
                 source: sourceMarker,
                 confidence: "HYPOTHESIS",
               },

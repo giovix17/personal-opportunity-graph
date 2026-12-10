@@ -127,8 +127,8 @@ export function isKnowledgeCategory(category: unknown): category is "knowledge" 
   return category === "knowledge";
 }
 
-/** Extract explicitly labelled USER messages; ambiguous fragments are excluded. */
-export function extractUserMessages(transcript: string) {
+/** Extract explicitly labelled USER messages; preserve each message boundary and zero-based USER index. */
+export function extractUserMessageList(transcript: string): string[] {
   const marker = /(?:^|\n)\[([A-Z][A-Z0-9_.-]*)\]\s*/g;
   const matches = [...transcript.matchAll(marker)];
   const userMessages: string[] = [];
@@ -140,5 +140,48 @@ export function extractUserMessages(transcript: string) {
     const message = transcript.slice(start, end).trim();
     if (message) userMessages.push(message);
   }
-  return userMessages.join("\n\n");
+  return userMessages;
+}
+
+/** Find the single USER message containing an exact normalized excerpt. Never joins messages. */
+export function findUserMessageIndex(transcript: string, evidence: string): number | null {
+  const quote = normalizeMemoryText(evidence);
+  if (quote.length < 18) return null;
+  const messages = extractUserMessageList(transcript);
+  const index = messages.findIndex(message => normalizeMemoryText(message).includes(quote));
+  return index >= 0 ? index : null;
+}
+
+export function evidenceIsGroundedInSingleUserMessage(transcript: string, evidence: string): boolean {
+  return findUserMessageIndex(transcript, evidence) !== null;
+}
+
+/** Backward-compatible joined view for display and provider prompts. */
+export function extractUserMessages(transcript: string) {
+  return extractUserMessageList(transcript).join("\n\n");
+}
+
+
+/**
+ * Only explicit personal-profile node types may be reviewed as personal memory.
+ * KNOWLEDGE is reference/study material and is deliberately kept separate.
+ */
+export const PERSONAL_NODE_TYPE_CATEGORIES = {
+  INTEREST: "interest",
+  SKILL: "skill",
+  GOAL: "goal",
+  PROJECT: "project",
+  OPPORTUNITY: "idea",
+  PROBLEM: "open_loop",
+  CURIOSITY: "interest",
+} as const;
+
+export function isReviewablePersonalNodeType(type: unknown): type is keyof typeof PERSONAL_NODE_TYPE_CATEGORIES {
+  return typeof type === "string" && Object.prototype.hasOwnProperty.call(PERSONAL_NODE_TYPE_CATEGORIES, type);
+}
+
+export function categoryForPersonalNodeType(type: unknown): string {
+  if (type === "KNOWLEDGE") return "knowledge";
+  if (!isReviewablePersonalNodeType(type)) return "unknown";
+  return PERSONAL_NODE_TYPE_CATEGORIES[type];
 }

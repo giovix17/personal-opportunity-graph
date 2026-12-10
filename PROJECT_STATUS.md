@@ -1,0 +1,61 @@
+# Project Status — Personal Intelligence System
+
+Last verified: 10 December 2026.
+
+## Repository baseline
+- Repository: giovix17/personal-opportunity-graph.
+- Default branch: `main`, HEAD `38e4273fc82fd61e00f516366ea6d6e1585141fe`.
+- Integration branch: `integration/phase-1-dashboard-2026-12-10`.
+- Draft PR #91: https://github.com/giovix17/personal-opportunity-graph/pull/91.
+- Integration PR is mergeable, remains draft and has not been merged into main.
+
+## Consolidation
+- PR #91 combines the professional UI foundation and the stacked homepage changes from PR #89 and PR #90.
+- The only conflict between the prior feature branch and current main was `tests/decision-intelligence.test.cjs`. The integration tree retains the more complete test assertion covering both Daily Intelligence Briefing and Decision Journal in WorkHub.
+- PR #70 remains open/draft and its original branch reports a merge conflict with main. PRs #89 and #90 remain open in their original stacked chain.
+- PR #88 (Graph Connectivity Intelligence) and PR #86 (Decision Robustness Lab) remain separate candidates; they were not folded into PR #91.
+- PR #87 is closed and merged into its target feature branch.
+
+## CI and deployment
+- PR #89 source run #500: success.
+- PR #90 source run #502: success; 120 tests passed, Prisma generation and disposable PostgreSQL migration checks passed, TypeScript and production build passed.
+- Integration run #503 on the initial consolidation commit: success; all workflow steps passed, including 120 tests, Prisma migration/schema checks, TypeScript and production build.
+- Documentation refreshes triggered runs #504 and #505; both were queued at the last status check. The latest commit still requires a final green CI result.
+- Netlify Deploy Preview for the integration branch reported ready for commit `073a39e1c7304d2786273dd12d0837e226bb921d`: https://deploy-preview-91--personal-opportunity-graph.netlify.app/
+- The preview status is verified, but the page was not visually smoke-tested in this session. The existing PR #70 browser tab shows an older homepage.
+- Vercel status is not a substitute for Netlify verification. No production deployment was requested or performed.
+
+## Stack observed on integration branch
+- Next.js 16.x, React 19.x, TypeScript, Tailwind CSS.
+- Prisma 5.x with PostgreSQL, pgvector and pg_trgm.
+- Node.js 22 in GitHub Actions.
+- Authentication uses `src/proxy.ts`, APP_SECRET and a signed `pog_auth` cookie.
+- Chat completion providers: Gemini, Groq and OpenRouter through an OpenAI-compatible client; OpenAI API billing is intentionally disabled.
+- Embeddings: Gemini only, fixed at 1536 dimensions.
+
+## Audit findings
+- Main's existing AGENTS.md is stale relative to package.json and current hosting direction; integration branch corrects stack and Netlify-first instructions.
+- Prisma schema has no declared Project relation for Task.projectId; Opportunity scores, mvpFeatures and linkedNodeIds are serialized String fields.
+- Workspace navigation is local React state, without URL deep links or refresh restoration.
+- npm audit run #502: four moderate advisories in the Cheerio dependency chain, zero high and zero critical; current workflow captures but does not gate on findings.
+- Login handler has no visible app-level rate limiter. Two API handlers return raw exception messages.
+- Free-tier Gemini data-use terms need explicit privacy review before personal content is sent by default.
+- Full audit details are in `AUDIT_FINDINGS.md`.
+
+## Data safety
+- No production Neon query, schema mutation, migration, reset, import or write was performed during this audit.
+- No secrets or environment values were read or exposed.
+- No schema migration is included in PR #91.
+
+## Next verification gates
+1. Confirm the latest docs-only CI run completes successfully.
+2. Open the Netlify preview and smoke-test login, navigation, dashboard summary and one read-only workspace flow.
+3. Review the four moderate dependency advisories and provider privacy implications.
+4. Review PR #88 and #86 for deliberate integration; do not merge automatically.
+
+
+## Security and privacy follow-up — 10 December 2026
+- External AI processing is opt-in and enforced server-side for chat and embeddings. Keyword note search remains available when AI is disabled.
+- Login throttling uses durable PostgreSQL state across serverless instances and fails closed if the rate-limit store is unavailable.
+- New additive migrations are pending deployment approval; production Neon has not been modified.
+- Current integration work remains in draft PR #91. Do not merge or deploy production without explicit approval.

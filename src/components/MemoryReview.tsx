@@ -12,6 +12,7 @@ type MemoryItem = {
   source: string | null;
   createdAt: string;
   evidence?: string;
+  sourceMessageIndex?: number | null;
   isArchiveDerived?: boolean;
   qualityScore?: number;
   qualityBand?: "strong" | "moderate" | "weak" | "review";
@@ -126,7 +127,7 @@ export function MemoryReview() {
               <article key={item.id} className="memory-review-item">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="memory-review-type">{typeLabels[item.type] || item.type}</span>
-                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{sourceLabel}</span>
+                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{sourceLabel}{item.sourceMessageIndex !== null && item.sourceMessageIndex !== undefined ? ` · Messaggio USER #${item.sourceMessageIndex + 1}` : ""}</span>
                   {item.isArchiveDerived && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: item.qualityBand === "strong" ? "rgba(16,185,129,.12)" : item.qualityBand === "moderate" ? "rgba(245,158,11,.12)" : "rgba(239,68,68,.12)", color: item.qualityBand === "strong" ? "#10b981" : item.qualityBand === "moderate" ? "#d97706" : "#ef4444" }}>Qualità {item.qualityScore}/100</span>}
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">

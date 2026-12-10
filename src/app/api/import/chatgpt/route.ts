@@ -51,6 +51,7 @@ export async function POST(request: Request) {
     let created = 0;
     let updated = 0;
     let skipped = 0;
+    let unchanged = 0;
 
     for (const raw of body.conversations as ImportedConversation[]) {
       if (!raw || typeof raw.id !== "string" || typeof raw.transcript !== "string") {
@@ -65,6 +66,15 @@ export async function POST(request: Request) {
       }
 
       const chunks = splitText(raw.transcript);
+      const existingNotes = await db.note.findMany({
+        where: { tags: { contains: "chatgpt_" + archiveId + "_part_" } },
+        select: { id: true, title: true, content: true, tags: true },
+      });
+      const existingByMarker = new Map<string, typeof existingNotes[number]>();
+      for (const note of existingNotes) {
+        const markerToken = note.tags.split(/\s+/).find(tag => /^chatgpt_[a-z0-9_-]+_part_\d+$/.test(tag));
+        if (markerToken && markerToken.startsWith("chatgpt_" + archiveId + "_part_")) existingByMarker.set(markerToken, note);
+      }
       for (let index = 0; index < chunks.length; index++) {
         const marker = `chatgpt_${archiveId}_part_${index + 1}`;
         const titleBase = normalizeDatabaseText(raw.title || "Conversazione senza titolo").slice(0, 130);
@@ -79,18 +89,34 @@ export async function POST(request: Request) {
           "",
           chunks[index],
         ].join("\n");
-        const existing = await db.note.findFirst({ where: { tags: { contains: marker } }, select: { id: true } });
+        const existing = existingByMarker.get(marker);
         if (existing) {
-          await db.note.update({ where: { id: existing.id }, data: { title, content, tags: `#chatgpt-archive #conversation ${marker}` } });
+          if (existing.content === content && existing.title === title) {
+            unchanged++;
+            continue;
+          }
+          const contentChanged = existing.content !== content;
+          const preservedTags = existing.tags.split(/\s+/).filter(tag =>
+            tag && !(contentChanged && (tag === "#chatgpt-analyzed" || tag === "#chatgpt-no-user-text"))
+          );
+          for (const tag of ["#chatgpt-archive", "#conversation", marker]) {
+            if (!preservedTags.includes(tag)) preservedTags.push(tag);
+          }
+          await db.note.update({
+            where: { id: existing.id },
+            data: { title, content, tags: preservedTags.join(" ") },
+          });
           updated++;
+          existingByMarker.set(marker, { ...existing, title, content, tags: preservedTags.join(" ") });
         } else {
-          await db.note.create({ data: { title, content, tags: `#chatgpt-archive #conversation ${marker}` } });
+          const createdNote = await db.note.create({ data: { title, content, tags: "#chatgpt-archive #conversation " + marker }, select: { id: true, title: true, content: true, tags: true } });
+          existingByMarker.set(marker, createdNote);
           created++;
         }
       }
     }
 
-    return NextResponse.json({ ok: true, received: body.conversations.length, created, updated, skipped });
+    return NextResponse.json({ ok: true, received: body.conversations.length, created, updated, skipped, unchanged });
   } catch (error) {
     console.error("ChatGPT archive import failed:", error);
     const detail = error instanceof Error ? error.message.slice(0, 500) : "Errore sconosciuto";

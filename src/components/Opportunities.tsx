@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Sparkles, ArrowRight, Target, ShieldAlert, Lightbulb } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
@@ -14,6 +14,9 @@ export function Opportunities() {
   const [loadingSwot, setLoadingSwot] = useState(false);
   const [validationData, setValidationData] = useState<any>(null);
   const [validatingId, setValidatingId] = useState<string | null>(null);
+  const [convertingId, setConvertingId] = useState<string | null>(null);
+  const validationRequestRef = useRef(0);
+  const swotRequestRef = useRef(0);
 
   const load = async () => {
     try {
@@ -39,6 +42,8 @@ export function Opportunities() {
   };
 
   const convert = async (id: string) => {
+    if (convertingId) return;
+    setConvertingId(id);
     try {
       const response = await fetch("/api/opportunities/convert", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ opportunityId: id }) });
       const data = await response.json();
@@ -46,28 +51,50 @@ export function Opportunities() {
       toast.success(`Progetto creato con ${data.tasksCreated || 0} attività iniziali.`);
       await load();
     } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante la conversione."); }
+    finally { setConvertingId(null); }
   };
 
   const validateOpportunity = async (opportunityId: string) => {
-    setValidatingId(opportunityId); setValidationData(null);
+    const requestId = ++validationRequestRef.current;
+    setValidatingId(opportunityId);
+    setValidationData(null);
     try {
       const response = await fetch("/api/opportunities/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ opportunityId }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Validazione non riuscita.");
-      setValidationData(data.validation);
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore durante la validazione."); }
-    finally { setValidatingId(null); }
+      if (requestId === validationRequestRef.current) setValidationData(data.validation);
+    } catch (error) {
+      if (requestId === validationRequestRef.current) toast.error(error instanceof Error ? error.message : "Errore durante la validazione.");
+    } finally {
+      if (requestId === validationRequestRef.current) setValidatingId(null);
+    }
+  };
+
+  const closeValidation = () => {
+    validationRequestRef.current += 1;
+    setValidatingId(null);
+    setValidationData(null);
   };
 
   const analyzeSWOT = async (idea: string) => {
+    const requestId = ++swotRequestRef.current;
     setLoadingSwot(true); setSwotData(null);
     try {
       const r = await fetch("/api/opportunities/swot", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ idea }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Analisi SWOT non riuscita.");
-      setSwotData(d.swot);
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nell'analisi SWOT."); }
-    finally { setLoadingSwot(false); }
+      if (requestId === swotRequestRef.current) setSwotData(d.swot);
+    } catch (error) {
+      if (requestId === swotRequestRef.current) toast.error(error instanceof Error ? error.message : "Errore nell'analisi SWOT.");
+    } finally {
+      if (requestId === swotRequestRef.current) setLoadingSwot(false);
+    }
+  };
+
+  const closeSwot = () => {
+    swotRequestRef.current += 1;
+    setLoadingSwot(false);
+    setSwotData(null);
   };
 
   const averageScore = items.length ? items.reduce((sum, item) => sum + (Number(item.weightedScore) || 0), 0) / items.length : 0;
@@ -148,7 +175,7 @@ export function Opportunities() {
                   </div>
                 )}
                 
-                <button onClick={() => analyzeSWOT(o.name + ": " + o.description)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-zinc-800" style={{ borderColor: "var(--border)" }}>
+                <button type="button" onClick={() => analyzeSWOT(o.name + ": " + o.description)} disabled={loadingSwot} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-zinc-800" style={{ borderColor: "var(--border)" }}>
                   <Target size={14} className="text-orange-400" /> Analisi SWOT
                 </button>
                   </div>
@@ -161,8 +188,8 @@ export function Opportunities() {
                   <div className="text-4xl font-bold" style={{ color: "var(--accent)" }}>{o.weightedScore?.toFixed(1)}<span>/5</span></div><div className="opportunity-studio-score-track"><i style={{ width: `${Math.max(0, Math.min(100, (Number(o.weightedScore) || 0) / 5 * 100))}%` }}/></div>
                 </div>
                 {o.status !== "CONVERTED_TO_PROJECT" ? (
-                  <button onClick={() => convert(o.id)} className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border transition-colors hover:bg-indigo-500 hover:text-white" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>
-                    Trasforma <ArrowRight size={16} />
+                  <button type="button" onClick={() => convert(o.id)} disabled={convertingId !== null} className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border transition-colors hover:bg-indigo-500 hover:text-white" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>
+                    {convertingId === o.id ? "Creazione…" : "Trasforma"} <ArrowRight size={16} />
                   </button>
                 ) : (
                   <div className="text-center text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">Già convertita</div>
@@ -174,7 +201,7 @@ export function Opportunities() {
       </div>
 
       {validationData && (
-        <div className="fixed inset-0 z-[110] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setValidationData(null)}>
+        <div className="fixed inset-0 z-[110] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={closeValidation}>
           <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl p-6 glass-panel" style={{ borderColor: "var(--border)" }} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-3 mb-4">
               <div><div className="text-xs uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>Opportunity validation</div><h2 className="text-xl font-bold mt-1">Verifica dell'opportunità</h2></div>
@@ -196,7 +223,7 @@ export function Opportunities() {
       </div>
       {/* MODAL SWOT */}
       {(swotData || loadingSwot) && (
-        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => { setSwotData(null); setLoadingSwot(false); }}>
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={closeSwot}>
           <div className="w-full max-w-2xl rounded-xl border shadow-2xl p-6 glass-panel animate-enter" style={{ borderColor: "var(--border)" }} onClick={e => e.stopPropagation()}>
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><ShieldAlert className="text-orange-500"/> Analisi SWOT</h2>
             {loadingSwot ? <div className="text-center py-10 animate-pulse">L'AI sta analizzando l'idea...</div> : (
@@ -219,7 +246,7 @@ export function Opportunities() {
                 </div>
               </div>
             )}
-            <button onClick={() => setSwotData(null)} className="mt-6 w-full py-2 rounded-lg border font-medium hover:bg-zinc-800" style={{ borderColor: "var(--border)" }}>Chiudi</button>
+            <button onClick={closeSwot} className="mt-6 w-full py-2 rounded-lg border font-medium hover:bg-zinc-800" style={{ borderColor: "var(--border)" }}>Chiudi</button>
           </div>
         </div>
       )}

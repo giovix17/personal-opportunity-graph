@@ -216,6 +216,20 @@ model MemoryRelation {
   @@index([targetFactId, relationType])
 }
 
+model AuthRateLimit {
+  key             String   @id
+  windowStartedAt DateTime
+  attempts        Int      @default(0)
+  updatedAt       DateTime @updatedAt
+  @@index([updatedAt])
+}
+
+model PrivacyPreference {
+  id                String   @id @default("global")
+  externalAIEnabled Boolean  @default(false)
+  updatedAt         DateTime @updatedAt
+}
+
 model DecisionRecord {
   id              String   @id @default(cuid())
   title           String

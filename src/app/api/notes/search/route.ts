@@ -11,23 +11,32 @@ export async function POST(req: Request) {
     if (!parsed.success) return NextResponse.json({ results: [] });
     const query = parsed.data.query;
     const scope = parsed.data.scope;
-    const embedding = await getEmbedding(query);
-    const vectorString = `[${embedding.join(",")}]`;
-    const results = await db.$queryRaw<Array<{id:string;title:string;content:string;tags:string;score:number}>>`
-      SELECT id, title, content, tags,
-             1 - (embedding <=> ${vectorString}::vector) as score
-      FROM "Note"
-      WHERE embedding IS NOT NULL
-        AND (
-          ${scope} = 'all' OR
-          (${scope} = 'archive' AND tags LIKE '%#chatgpt-archive%') OR
-          (${scope} = 'insights' AND tags LIKE '%#chatgpt-insight%') OR
-          (${scope} = 'personal' AND tags NOT LIKE '%#chatgpt-archive%' AND tags NOT LIKE '%#chatgpt-insight%')
-        )
-      ORDER BY embedding <=> ${vectorString}::vector
-      LIMIT 8;
-    `;
-    if (results.length) return NextResponse.json({ results, mode: "semantic" });
+    let embedding: number[] | null = null;
+    try {
+      embedding = await getEmbedding(query);
+    } catch {
+      // Consent may be disabled or the free embedding provider unavailable.
+      // Keep keyword search fully usable without sending the query externally.
+    }
+
+    if (embedding) {
+      const vectorString = `[${embedding.join(",")}]`;
+      const results = await db.$queryRaw<Array<{id:string;title:string;content:string;tags:string;score:number}>>`
+        SELECT id, title, content, tags,
+               1 - (embedding <=> ${vectorString}::vector) as score
+        FROM "Note"
+        WHERE embedding IS NOT NULL
+          AND (
+            ${scope} = 'all' OR
+            (${scope} = 'archive' AND tags LIKE '%#chatgpt-archive%') OR
+            (${scope} = 'insights' AND tags LIKE '%#chatgpt-insight%') OR
+            (${scope} = 'personal' AND tags NOT LIKE '%#chatgpt-archive%' AND tags NOT LIKE '%#chatgpt-insight%')
+          )
+        ORDER BY embedding <=> ${vectorString}::vector
+        LIMIT 8;
+      `;
+      if (results.length) return NextResponse.json({ results, mode: "semantic" });
+    }
 
     // Existing notes without embeddings remain discoverable.
     const keywordResults = await db.note.findMany({

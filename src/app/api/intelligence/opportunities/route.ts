@@ -10,7 +10,7 @@ const trustedWhere = { confidence: { in: ["DECLARED", "VERIFIED", "MANUAL"] } };
 async function readSignals() {
   const [nodes, edges, skills, opportunities] = await Promise.all([
     db.graphNode.findMany({ where: trustedWhere, select: { id:true,type:true,label:true,description:true,confidence:true }, take:100, orderBy:{updatedAt:"desc"} }),
-    db.graphEdge.findMany({ where:{approved:true}, select:{sourceId:true,targetId:true,type:true,motivation:true,relevance:true}, take:250 }),
+    db.graphEdge.findMany({ where:{approved:true}, select:{sourceId:true,targetId:true,type:true,motivation:true,relevance:true,approved:true}, take:250 }),
     db.skill.findMany({ select:{name:true,category:true,currentLevel:true,targetLevel:true} }),
     db.opportunity.findMany({ select:{name:true,status:true}, take:200 }),
   ]);
@@ -42,7 +42,7 @@ export async function POST(request:Request) {
         problem:candidate.evidence.map(signal=>signal.label).join(" × "),
         target:"Da validare con un piccolo esperimento",
         solution:candidate.experiment,
-        scores:JSON.stringify({evidenceScore:candidate.score,explanation:candidate.scoreExplanation,evidenceStrength:candidate.evidenceStrength}),
+        scores:JSON.stringify({evidenceScore:candidate.score,explanation:candidate.scoreExplanation,evidenceStrength:candidate.evidenceStrength,connection:candidate.connection}),
         weightedScore:candidate.score/20,status:"NEW",linkedNodeIds:JSON.stringify(candidate.evidence.map(signal=>signal.id)),
       }});
     });
