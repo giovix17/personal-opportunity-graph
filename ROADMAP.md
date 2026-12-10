@@ -41,7 +41,7 @@ Preserve the existing product model and working capabilities. Prefer additive, t
    - Keep deterministic and local/database-backed workflows useful when AI processing is disabled.
    - Do not silently change providers or send private content to a provider whose data terms have not been accepted.
 2. **Authentication hardening**
-   - Design login throttling that works across serverless instances; do not rely on process-local memory as a security boundary.
+   - [x] Add PostgreSQL-backed atomic login throttling across serverless instances; do not rely on process-local memory as a security boundary.
    - Keep generic public errors and avoid logging credentials, cookies, or personal payloads.
    - Verify session expiry, cookie flags, and authorization on sensitive API routes.
 3. **Dependency security**
@@ -124,7 +124,7 @@ Preserve the existing product model and working capabilities. Prefer additive, t
 ## Immediate next work queue
 
 1. Finish authenticated visual/interaction review of PR #91's exact Netlify preview.
-2. Validate the external-AI consent migration and server gate on CI and the exact Netlify preview; production migration remains separately gated.
+2. Validate the external-AI consent and login-throttling migrations and server gates on CI and the exact Netlify preview; production migration remains separately gated.
 3. Design deployment-compatible login throttling; reject process-local-only approaches.
 4. Reassess the Cheerio advisory chain and update only with a tested compatible resolution.
 5. Start URL-addressable workspace navigation after the Phase 1 security/privacy gates are addressed.

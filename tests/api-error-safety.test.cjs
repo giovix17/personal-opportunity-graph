@@ -116,3 +116,22 @@ test("note search falls back to local keyword search when AI embeddings are unav
   assert.match(route, /mode: "keyword"/);
   assert.ok(route.indexOf("catch {") < route.indexOf("const keywordResults"));
 });
+
+
+test("login throttling is durable, atomic and uses only the Netlify client IP header", () => {
+  const limiter = read("src/lib/auth-rate-limit.ts");
+  const route = read("src/app/api/auth/route.ts");
+  const schema = read("prisma/schema.prisma");
+  const migration = read("prisma/migrations/20261210181000_auth_rate_limit/migration.sql");
+  assert.match(limiter, /x-nf-client-connection-ip/);
+  assert.doesNotMatch(limiter, /x-forwarded-for/i);
+  assert.match(limiter, /ON CONFLICT \("key"\) DO UPDATE/);
+  assert.match(limiter, /MAX_ATTEMPTS = 8/);
+  assert.match(limiter, /WINDOW_MS = 15 \* 60 \* 1000/);
+  assert.match(route, /consumeLoginAttempt\(req, secret\)/);
+  assert.match(route, /status: 429/);
+  assert.match(route, /Retry-After/);
+  assert.match(route, /clearLoginAttempts\(req, secret\)/);
+  assert.match(schema, /model AuthRateLimit/);
+  assert.match(migration, /CREATE TABLE "AuthRateLimit"/);
+});

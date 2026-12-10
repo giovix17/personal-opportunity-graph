@@ -1,11 +1,25 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { createAuthToken } from "@/lib/auth";
+import { clearLoginAttempts, consumeLoginAttempt } from "@/lib/auth-rate-limit";
 
 export async function POST(req: Request) {
   const secret = process.env.APP_SECRET;
   if (!secret) {
     return NextResponse.json({ error: "Autenticazione non configurata sul server." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+
+  let rateLimit: Awaited<ReturnType<typeof consumeLoginAttempt>>;
+  try {
+    rateLimit = await consumeLoginAttempt(req, secret);
+  } catch {
+    return NextResponse.json({ error: "Accesso temporaneamente non disponibile." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "Troppi tentativi. Riprova tra qualche minuto." },
+      { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(rateLimit.retryAfterSeconds) } },
+    );
   }
 
   try {
@@ -19,6 +33,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Password errata" }, { status: 401, headers: { "Cache-Control": "no-store" } });
     }
 
+    await clearLoginAttempts(req, secret);
     const token = await createAuthToken(secret);
     const response = NextResponse.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
     response.cookies.set("pog_auth", token, {

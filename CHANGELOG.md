@@ -31,3 +31,12 @@
 - Added a Settings opt-in/opt-out control, fallback disclosure, and explanation that revocation does not erase previously transmitted data or stored embeddings.
 - Added an additive Prisma migration; it is validated only by disposable PostgreSQL CI and has not been applied to Neon.
 - Provider connectivity diagnostics remain available because they send only a synthetic technical prompt, not personal workspace content.
+
+
+## Authentication abuse protection — 10 December 2026
+- Added a PostgreSQL-backed atomic login attempt bucket: eight attempts per 15-minute window per client address.
+- Client addresses are HMAC-hashed with APP_SECRET before persistence; raw IP addresses are not stored.
+- Uses the Netlify-provided client connection IP header and does not trust user-supplied X-Forwarded-For values.
+- Returns HTTP 429 with Retry-After after the threshold and clears the bucket after successful authentication.
+- The limiter fails closed with HTTP 503 if its persistence layer is unavailable; no process-local rate-limit state is used.
+- Added an additive migration and regression tests; production Neon remains untouched.
