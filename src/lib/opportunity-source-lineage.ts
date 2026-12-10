@@ -40,7 +40,7 @@ export async function attachOpportunitySourceLineage<T extends { evidence: Evide
       const node = nodeById.get(signal.id);
       const sourceMatch = node?.source?.match(/^chatgpt-archive:(.+)$/);
       if (!sourceMatch) return { ...signal, sourceKind: node?.source ? "recorded" : "unlinked" };
-      const lineage = readSourceLineage(node.description);
+      const lineage = readSourceLineage(node?.description ?? null);
       const sourceTitle = titleById.get(sourceMatch[1]) ?? null;
       return {
         ...signal,
