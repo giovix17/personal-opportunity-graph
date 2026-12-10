@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ReactFlow, Background, Controls, MiniMap, useNodesState, useEdgesState, addEdge, Connection, Edge } from "@xyflow/react";
 import dagre from "@dagrejs/dagre";
 import "@xyflow/react/dist/style.css";
@@ -24,7 +24,7 @@ const getLayoutedElements = (nodes: any[], edges: any[], direction = 'TB') => {
   });
 };
 
-export function GraphView() {
+export function GraphView({ focusNodeId }: { focusNodeId?: string }) {
   const [allNodes, setAllNodes] = useState<any[]>([]);
   const [allEdges, setAllEdges] = useState<any[]>([]);
   const [nodes, setNodes, onNodesChange] = useNodesState<any>([]);
@@ -33,6 +33,7 @@ export function GraphView() {
   const [busy, setBusy] = useState(false); const [filter, setFilter] = useState<string>("ALL");
   const [selectedNode, setSelectedNode] = useState<any>(null);
   const [darkMode, setDarkMode] = useState(true);
+  const lastFocusedNodeRef = useRef<string | null>(null);
 
   useEffect(() => {
     const updateTheme = () => setDarkMode(document.documentElement.classList.contains("dark"));
@@ -69,6 +70,18 @@ export function GraphView() {
     if (rfNodes.some(n => n.position.x === 0)) rfNodes = getLayoutedElements(rfNodes, rfEdges);
     setNodes(rfNodes); setEdges(rfEdges);
   }, [filter, allNodes, allEdges, setNodes, setEdges]);
+
+  useEffect(() => {
+    if (!focusNodeId) {
+      lastFocusedNodeRef.current = null;
+      return;
+    }
+    if (lastFocusedNodeRef.current === focusNodeId) return;
+    const target = allNodes.find(node => node.id === focusNodeId);
+    if (!target) return;
+    lastFocusedNodeRef.current = focusNodeId;
+    setSelectedNode({ id: target.id, data: { ...target } });
+  }, [allNodes, focusNodeId]);
 
   const onNodeDragStop = useCallback(async (event: any, node: any) => {
     try {
