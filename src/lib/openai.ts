@@ -121,7 +121,7 @@ async function createCompletion(params: ChatParams): Promise<any> {
         const normalizedContent = typeof rawContent === "string"
           ? rawContent.trim()
           : Array.isArray(rawContent)
-            ? rawContent.map((part: any) => typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\\n").trim()
+            ? rawContent.map((part: any) => typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\n").trim()
             : "";
         if (!normalizedContent) {
           const emptyResponse = new Error("Risposta vuota") as Error & { status: number };
