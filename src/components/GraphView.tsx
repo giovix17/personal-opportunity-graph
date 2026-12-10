@@ -80,6 +80,7 @@ export function GraphView({ focusNodeId }: { focusNodeId?: string }) {
     const target = allNodes.find(node => node.id === focusNodeId);
     if (!target) return;
     lastFocusedNodeRef.current = focusNodeId;
+    setFilter("ALL");
     setSelectedNode({ id: target.id, data: { ...target } });
   }, [allNodes, focusNodeId]);
 
