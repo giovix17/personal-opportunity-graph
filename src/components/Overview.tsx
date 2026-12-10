@@ -2,13 +2,17 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowUpRight, BrainCircuit, Compass, Lightbulb, Link2, Network, Sparkles, Target, TrendingUp, Zap, Plus, FolderKanban, BookOpen, GraduationCap } from "lucide-react";
+import {
+  ArrowRight, ArrowUpRight, BrainCircuit, BookOpen, CheckCircle2, ChevronDown,
+  Compass, FolderKanban, GraduationCap, Lightbulb, Link2, Network, Plus,
+  RefreshCw, Sparkles, Target, TrendingUp, Zap,
+} from "lucide-react";
 import { toast } from "sonner";
 import { DeferredMount } from "@/components/DeferredMount";
 
 const ProfileCompositionChart = dynamic(
   () => import("@/components/ProfileCompositionChart").then(module => module.ProfileCompositionChart),
-  { ssr: false, loading: () => <div className="command-chart-wrap animate-pulse" aria-label="Caricamento composizione del profilo" style={{ background: "var(--surface-soft)" }} /> },
+  { ssr: false, loading: () => <div className="h-44 rounded-xl animate-pulse" style={{ background: "var(--surface-soft)" }} /> },
 );
 
 const ExecutionCockpit = dynamic(() => import("@/components/ExecutionCockpit").then(module => module.ExecutionCockpit), { ssr: false });
@@ -25,36 +29,45 @@ const MemoryIntegrityPanel = dynamic(() => import("@/components/MemoryIntegrityP
 const ProfileReadiness = dynamic(() => import("@/components/ProfileReadiness").then(module => module.ProfileReadiness), { ssr: false });
 const PersonalDigitalTwin = dynamic(() => import("@/components/PersonalDigitalTwin").then(module => module.PersonalDigitalTwin), { ssr: false });
 
+type DashboardStats = { nodes: number; edges: number; opportunities: number };
+
 export function Overview({ onNavigate }: { onNavigate: (destination: string) => void }) {
-  const [stats, setStats] = useState({ nodes: 0, edges: 0, opportunities: 0 });
-  const [chartData, setChartData] = useState<any[]>([]);
+  const [stats, setStats] = useState<DashboardStats>({ nodes: 0, edges: 0, opportunities: 0 });
+  const [chartData, setChartData] = useState<Array<{ name: string; value: number }>>([]);
   const [briefing, setBriefing] = useState("");
+  const [briefingError, setBriefingError] = useState("");
   const [loading, setLoading] = useState(true);
   const [insightsBusy, setInsightsBusy] = useState(false);
   const [hasGenerated, setHasGenerated] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [resurfaceData, setResurfaceData] = useState<any>(null);
   const [radarData, setRadarData] = useState<any>(null);
   const [dateLabel, setDateLabel] = useState("");
 
   useEffect(() => {
-    setDateLabel(new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()));
+    setDateLabel(new Intl.DateTimeFormat("it-IT", {
+      weekday: "long", day: "numeric", month: "long",
+    }).format(new Date()));
     let cancelled = false;
     Promise.allSettled([
-      fetch("/api/graph", { cache: "no-store" }).then(async r => r.ok ? r.json() : {}),
-      fetch("/api/opportunities", { cache: "no-store" }).then(async r => r.ok ? r.json() : {}),
-    ]).then(([graphResult, opportunitiesResult]) => {
+      fetch("/api/graph", { cache: "no-store" }).then(async response => response.ok ? response.json() : {}),
+      fetch("/api/opportunities", { cache: "no-store" }).then(async response => response.ok ? response.json() : {}),
+    ]).then(([graphResult, opportunityResult]) => {
       if (cancelled) return;
-      const graphData = graphResult.status === "fulfilled" ? graphResult.value : {};
-      const oppData = opportunitiesResult.status === "fulfilled" ? opportunitiesResult.value : {};
-      if (graphResult.status === "rejected" || opportunitiesResult.status === "rejected") {
-        toast.error("Alcuni dati della panoramica non sono disponibili. Riprova più tardi.");
-      }
-      const nodes = Array.isArray(graphData.nodes) ? graphData.nodes : [];
-      const edges = Array.isArray(graphData.edges) ? graphData.edges : [];
-      const opportunities = Array.isArray(oppData.items) ? oppData.items : [];
+      const graph = graphResult.status === "fulfilled" ? graphResult.value : {};
+      const opportunityData = opportunityResult.status === "fulfilled" ? opportunityResult.value : {};
+      const nodes = Array.isArray(graph.nodes) ? graph.nodes : [];
+      const edges = Array.isArray(graph.edges) ? graph.edges : [];
+      const opportunities = Array.isArray(opportunityData.items) ? opportunityData.items : [];
       setStats({ nodes: nodes.length, edges: edges.length, opportunities: opportunities.length });
-      const counts = nodes.reduce((acc: Record<string, number>, node: any) => { acc[node.type] = (acc[node.type] || 0) + 1; return acc; }, {});
-      setChartData(Object.entries(counts).map(([name, value]) => ({ name, value })));
+      const counts = nodes.reduce((acc: Record<string, number>, node: any) => {
+        acc[node.type] = (acc[node.type] || 0) + 1;
+        return acc;
+      }, {});
+      setChartData(Object.entries(counts).map(([name, value]) => ({ name, value: Number(value) })));
+      if (graphResult.status === "rejected" && opportunityResult.status === "rejected") {
+        toast.error("La panoramica non è riuscita a caricare i dati. Riprova tra poco.");
+      }
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
@@ -62,162 +75,176 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
   const generateInsights = async () => {
     if (insightsBusy) return;
     setInsightsBusy(true);
-    try {
-      const responses = await Promise.all([fetch("/api/briefing", { method: "POST" }), fetch("/api/resurface"), fetch("/api/radar")]);
-      const data = await Promise.all(responses.map(async response => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error || "Un suggerimento non è disponibile.");
-        return body;
-      }));
-      setBriefing(typeof data[0].briefing === "string" ? data[0].briefing : "Aggiungi progetti e opportunità per ricevere un focus.");
-      setResurfaceData(data[1].resurface || null);
-      setRadarData(data[2].radar || null);
-      setHasGenerated(true);
-      toast.success("La tua analisi personale è aggiornata.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Non è stato possibile generare i suggerimenti.");
-    } finally { setInsightsBusy(false); }
+    setBriefingError("");
+    const request = async (url: string, init?: RequestInit) => {
+      const response = await fetch(url, init);
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || `Servizio non disponibile (${response.status}).`);
+      return body;
+    };
+    const [briefingResult, resurfaceResult, radarResult] = await Promise.allSettled([
+      request("/api/briefing", { method: "POST" }),
+      request("/api/resurface"),
+      request("/api/radar"),
+    ]);
+    let successes = 0;
+    if (briefingResult.status === "fulfilled") {
+      setBriefing(typeof briefingResult.value.briefing === "string" ? briefingResult.value.briefing : "");
+      successes++;
+    } else {
+      setBriefingError(briefingResult.reason instanceof Error ? briefingResult.reason.message : "Il briefing AI non è disponibile.");
+    }
+    if (resurfaceResult.status === "fulfilled") {
+      setResurfaceData(resurfaceResult.value.resurface || null);
+      successes++;
+    }
+    if (radarResult.status === "fulfilled") {
+      setRadarData(radarResult.value.radar || null);
+      successes++;
+    }
+    setHasGenerated(true);
+    if (successes > 0) toast.success("Analisi aggiornata: disponibili " + successes + " risultati su 3.");
+    else toast.error("Nessuna analisi disponibile. Controlla i provider AI nelle Impostazioni.");
+    setInsightsBusy(false);
   };
 
-  const metrics = [
-    { label: "Elementi del profilo", value: stats.nodes, detail: "Interessi, idee e conoscenze", icon: Network, tone: "violet", target: "graph" },
-    { label: "Connessioni", value: stats.edges, detail: "Relazioni che creano valore", icon: Link2, tone: "cyan", target: "graph" },
-    { label: "Opportunità", value: stats.opportunities, detail: "Possibilità da esplorare", icon: Lightbulb, tone: "amber", target: "opportunities" },
+  if (loading) {
+    return (
+      <div className="home-dashboard space-y-4" aria-label="Caricamento panoramica">
+        <div className="h-36 rounded-2xl animate-pulse" style={{ background: "var(--surface-soft)" }} />
+        <div className="grid gap-3 md:grid-cols-3">
+          {[0, 1, 2].map(item => <div key={item} className="h-24 rounded-xl animate-pulse" style={{ background: "var(--surface-soft)" }} />)}
+        </div>
+        <div className="h-52 rounded-2xl animate-pulse" style={{ background: "var(--surface-soft)" }} />
+      </div>
+    );
+  }
+
+  const destinations = [
+    { id: "work", title: "Progetti", detail: "Obiettivi e attività", icon: FolderKanban },
+    { id: "knowledge", title: "Conoscenza", detail: "Note e idee collegate", icon: BookOpen },
+    { id: "growth", title: "Competenze", detail: "Apprendimento e crescita", icon: GraduationCap },
+    { id: "opportunities", title: "Opportunità", detail: "Possibilità da valutare", icon: Lightbulb },
   ];
 
-  if (loading) return <div className="space-y-6"><div className="h-72 rounded-[30px] animate-pulse" style={{ background: "var(--surface-soft)" }}/><div className="grid gap-4 md:grid-cols-3">{[0,1,2].map(i => <div key={i} className="h-36 rounded-2xl animate-pulse" style={{ background: "var(--surface-soft)" }}/>)}</div></div>;
-
   return (
-    <div className="overview-v2 animate-enter">
-      <section className="command-hero">
-        <div className="command-hero-grid"/>
-        <div className="command-orbit command-orbit-one"/><div className="command-orbit command-orbit-two"/>
-        <div className="command-hero-content">
-          <div className="command-kicker"><span className="command-live-dot"/>{dateLabel || "IL TUO SPAZIO PERSONALE"} <span className="command-kicker-divider">/</span> PERSONAL INTELLIGENCE</div>
-          <div className="command-headline-wrap">
-            <div className="min-w-0">
-              <h2 className="command-headline">Dai forma alle tue<br/><span>prossime possibilità.</span></h2>
-              <p className="command-subtitle">Un sistema che mette in relazione ciò che sai, ciò che ami e ciò che vuoi realizzare. Ogni informazione può diventare il punto di partenza di qualcosa di grande.</p>
-              <div className="command-actions">
-                <button onClick={() => onNavigate("creation")} className="command-primary"><Plus size={16}/> Cattura un'idea <ArrowUpRight size={15}/></button>
-                <button onClick={() => onNavigate("graph")} className="command-secondary"><Network size={16}/> Esplora la tua mappa</button>
-              </div>
-            </div>
-            <div className="command-visual" aria-hidden="true">
-              <div className="command-visual-glow"/>
-              <div className="command-visual-ring ring-a"/><div className="command-visual-ring ring-b"/><div className="command-visual-ring ring-c"/>
-              <div className="command-node node-center"><BrainCircuit size={27}/></div>
-              <div className="command-node node-top"><Lightbulb size={17}/></div>
-              <div className="command-node node-right"><Target size={17}/></div>
-              <div className="command-node node-bottom"><Zap size={17}/></div>
-              <div className="command-node node-left"><Compass size={17}/></div>
-              <div className="command-connector connector-a"/><div className="command-connector connector-b"/><div className="command-connector connector-c"/><div className="command-connector connector-d"/>
-            </div>
-          </div>
-          <div className="command-bottomline"><span><Sparkles size={13}/> IL TUO SECONDO CERVELLO, IN EVOLUZIONE</span><span className="command-encrypted">PRIVATE WORKSPACE <span>•</span> YOUR DATA</span></div>
+    <div className="home-dashboard animate-enter">
+      <section className="home-welcome">
+        <div className="home-welcome-copy">
+          <div className="home-eyebrow"><span className="home-live-dot" /> IL TUO WORKSPACE <span>·</span> {dateLabel}</div>
+          <h2>Buon lavoro.<br /><span>Da dove vuoi iniziare?</span></h2>
+          <p>Un unico spazio per organizzare idee, conoscenze, progetti e decisioni. Parti da ciò che conta adesso.</p>
+        </div>
+        <div className="home-welcome-actions">
+          <button type="button" onClick={() => onNavigate("creation")} className="home-primary-action"><Plus size={16} /> Cattura un’idea</button>
+          <button type="button" onClick={() => onNavigate("graph")} className="home-secondary-action"><Network size={16} /> Apri la mappa</button>
+        </div>
+        <div className="home-welcome-mark" aria-hidden="true"><BrainCircuit size={48} strokeWidth={1.2} /></div>
+      </section>
+
+      <section className="home-overview-stats" aria-label="Riepilogo del workspace">
+        <button type="button" onClick={() => onNavigate("graph")} className="home-stat">
+          <span className="home-stat-icon"><Network size={16} /></span>
+          <span className="home-stat-copy"><strong>{stats.nodes.toLocaleString("it-IT")}</strong><small>Elementi nel profilo</small></span>
+          <ArrowUpRight size={15} className="home-stat-arrow" />
+        </button>
+        <button type="button" onClick={() => onNavigate("graph")} className="home-stat">
+          <span className="home-stat-icon"><Link2 size={16} /></span>
+          <span className="home-stat-copy"><strong>{stats.edges.toLocaleString("it-IT")}</strong><small>Connessioni</small></span>
+          <ArrowUpRight size={15} className="home-stat-arrow" />
+        </button>
+        <button type="button" onClick={() => onNavigate("opportunities")} className="home-stat">
+          <span className="home-stat-icon"><Lightbulb size={16} /></span>
+          <span className="home-stat-copy"><strong>{stats.opportunities.toLocaleString("it-IT")}</strong><small>Opportunità</small></span>
+          <ArrowUpRight size={15} className="home-stat-arrow" />
+        </button>
+      </section>
+
+      <section className="home-section">
+        <div className="home-section-heading">
+          <div><span className="home-section-kicker">01 / OPERATIVITÀ</span><h3>Il prossimo passo</h3></div>
+          <span className="home-section-note">Concentrati su una cosa alla volta</span>
+        </div>
+        <div className="home-primary-panel">
+          <DeferredMount placeholderHeight={150} rootMargin="180px">
+            <ExecutionCockpit onNavigate={onNavigate} />
+          </DeferredMount>
         </div>
       </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">01</span><span>Il tuo ecosistema</span></div><span className="command-section-hint">Una visione d'insieme, aggiornata in tempo reale</span></div>
-      <section className="command-metrics" aria-label="Statistiche del profilo">
-        {metrics.map((metric, index) => {
-          const Icon = metric.icon;
-          return <button key={metric.label} onClick={() => onNavigate(metric.target)} className={`command-metric metric-${metric.tone}`}>
-            <div className="command-metric-top"><span className="command-metric-icon"><Icon size={18}/></span><span className="command-metric-index">0{index + 1} <ArrowUpRight size={13}/></span></div>
-            <div className="command-metric-value">{metric.value.toLocaleString("it-IT")}</div>
-            <div className="command-metric-label">{metric.label}</div>
-            <div className="command-metric-detail">{metric.detail}</div>
-            <div className="command-metric-track"><span style={{ width: `${Math.min(100, metric.value ? 22 + metric.value * 4 : 4)}%` }}/></div>
-          </button>;
-        })}
+      <section className="home-section">
+        <div className="home-section-heading">
+          <div><span className="home-section-kicker">02 / WORKSPACE</span><h3>Le tue aree di lavoro</h3></div>
+          <span className="home-section-note">Apri direttamente ciò che ti serve</span>
+        </div>
+        <div className="home-destinations">
+          {destinations.map(({ id, title, detail, icon: Icon }) => (
+            <button type="button" key={id} onClick={() => onNavigate(id)} className="home-destination">
+              <span className="home-destination-icon"><Icon size={18} /></span>
+              <span className="home-destination-copy"><strong>{title}</strong><small>{detail}</small></span>
+              <ArrowRight size={16} className="home-destination-arrow" />
+            </button>
+          ))}
+        </div>
       </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">02</span><span>Il tuo prossimo passo</span></div><span className="command-section-hint">Una direzione concreta per trasformare le idee in azione</span></div>
-      <DeferredMount placeholderHeight={145} rootMargin="220px">
-        <ExecutionCockpit onNavigate={onNavigate}/>
-      </DeferredMount>
-
-      <DeferredMount placeholderHeight={150} rootMargin="180px">
-        <ProfileReadiness />
-      </DeferredMount>
-
-      <div className="command-section-label"><div><span className="command-section-index">02A</span><span>Focus adattivo</span></div><span className="command-section-hint">Costruisci una sessione concreta in base al tempo che hai</span></div>
-      <DeferredMount placeholderHeight={460} rootMargin="180px">
-        <AdaptiveFocusPlanner onNavigate={onNavigate}/>
-      </DeferredMount>
-
-      <div className="command-section-label"><div><span className="command-section-index">02A</span><span>Simulatore decisionale</span></div><span className="command-section-hint">Confronta alternative e rendi espliciti i tuoi criteri</span></div>
-      <DeferredMount placeholderHeight={560} rootMargin="180px">
-        <DecisionSimulator />
-      </DeferredMount>
-
-      <div className="command-section-label"><div><span className="command-section-index">02B</span><span>Salute del portafoglio</span></div><span className="command-section-hint">Progetti da riattivare, avviare o portare a chiusura</span></div>
-      <DeferredMount placeholderHeight={520} rootMargin="180px">
-        <ProjectHealthIntelligence onNavigate={onNavigate}/>
-      </DeferredMount>
-
-      <div className="command-section-label"><div><span className="command-section-index">02C</span><span>Il tuo modello personale</span></div><span className="command-section-hint">Conoscenze, competenze e progetti in un unico profilo verificabile</span></div>
-      <DeferredMount placeholderHeight={420} rootMargin="180px">
-        <PersonalDigitalTwin />
-      </DeferredMount>
-
-      <div className="command-section-label"><div><span className="command-section-index">03</span><span>Intelligenza e direzione</span></div><span className="command-section-hint">Dai dati a decisioni migliori</span></div>
-      <section className="command-intelligence-grid">
-        <article className="command-briefing">
-          <div className="command-card-top"><div className="command-card-title"><span className="command-card-icon"><BrainCircuit size={17}/></span><div><h3>Il tuo briefing</h3><p>Una lettura strategica del tuo momento</p></div></div><span className={`command-status ${hasGenerated ? "is-ready" : ""}`}><i/>{hasGenerated ? "AGGIORNATO" : "IN ATTESA"}</span></div>
-          <div className="command-briefing-body">{briefing ? <p>{briefing}</p> : <div className="command-briefing-empty"><div className="command-empty-orb"><Sparkles size={21}/></div><div><strong>La prossima intuizione potrebbe essere già nei tuoi dati.</strong><p>Analizza progetti, idee e competenze per individuare connessioni e nuove direzioni.</p></div></div>}</div>
-          <button onClick={generateInsights} disabled={insightsBusy} className="command-ai-action"><span className="command-ai-action-icon"><Sparkles size={15}/></span>{insightsBusy ? "Sto collegando i segnali…" : hasGenerated ? "Aggiorna la mia analisi" : "Analizza il mio potenziale"}<ArrowUpRight size={15}/></button>
-        </article>
-        <article className="command-profile">
-          <div className="command-card-top"><div className="command-card-title"><span className="command-card-icon profile-icon"><Compass size={17}/></span><div><h3>La tua composizione</h3><p>Come si distribuisce il tuo profilo</p></div></div><button onClick={() => onNavigate("graph")} className="command-icon-link" aria-label="Apri mappa"><ArrowUpRight size={16}/></button></div>
-          {chartData.length ? <ProfileCompositionChart data={chartData} total={stats.nodes}/> : <div className="command-chart-empty"><Network size={24}/><span>La tua mappa prende forma con ogni nuova idea.</span></div>}
-        </article>
+      <section className="home-section home-insights-section">
+        <div className="home-section-heading">
+          <div><span className="home-section-kicker">03 / INTELLIGENCE</span><h3>Una lettura del tuo momento</h3></div>
+          <button type="button" onClick={generateInsights} disabled={insightsBusy} className="home-refresh-button">
+            <RefreshCw size={14} className={insightsBusy ? "animate-spin" : ""} />
+            {insightsBusy ? "Analisi…" : hasGenerated ? "Aggiorna" : "Genera briefing"}
+          </button>
+        </div>
+        <div className="home-insights-card">
+          <div className="home-insights-icon"><Sparkles size={18} /></div>
+          <div className="home-insights-copy">
+            {briefing ? <p>{briefing}</p> : briefingError ? <><strong>Briefing temporaneamente non disponibile</strong><p>{briefingError}</p><button type="button" onClick={() => onNavigate("settings")}>Controlla i provider AI <ArrowUpRight size={13} /></button></> : <><strong>Trasforma i tuoi dati in una direzione concreta.</strong><p>Genera un breve riepilogo basato su progetti, attività, competenze e note.</p></>}
+          </div>
+          {hasGenerated && !briefingError && <span className="home-insights-status"><CheckCircle2 size={13} /> Aggiornato</span>}
+        </div>
+        {(radarData || resurfaceData) && (
+          <div className="home-discoveries">
+            {radarData && <article><span><TrendingUp size={14} /> OPPORTUNITÀ</span><strong>{radarData.title}</strong><p>{radarData.description}</p><small>Primo passo: {radarData.action}</small></article>}
+            {resurfaceData && <article><span><BrainCircuit size={14} /> DALLA TUA MEMORIA</span><strong>Un’idea da riprendere</strong><p>{resurfaceData.item}</p><small>{resurfaceData.question}</small></article>}
+          </div>
+        )}
       </section>
 
-      {(radarData || resurfaceData) && <section className="command-discoveries">
-        {radarData && <article className="command-discovery discovery-cyan"><div><TrendingUp size={17}/><span>OPPORTUNITY RADAR</span></div><h3>{radarData.title}</h3><p>{radarData.description}</p><footer>PRIMO PASSO <b>{radarData.action}</b></footer></article>}
-        {resurfaceData && <article className="command-discovery discovery-violet"><div><BrainCircuit size={17}/><span>MEMORIA ATTIVA</span></div><h3>Un'intuizione da riscoprire</h3><blockquote>“{resurfaceData.item}”</blockquote><footer>{resurfaceData.question}</footer></article>}
-      </section>}
-
-      <div className="command-section-label"><div><span className="command-section-index">04</span><span>Dal pensiero all'azione</span></div><span className="command-section-hint">Il valore nasce da ciò che metti in pratica</span></div>
-      <section className="command-launchpad">
-        {[
-          { id: "work", icon: FolderKanban, title: "Realizza", text: "Porta avanti i tuoi progetti", color: "violet" },
-          { id: "growth", icon: GraduationCap, title: "Evolvi", text: "Sviluppa competenze strategiche", color: "green" },
-          { id: "knowledge", icon: BookOpen, title: "Connetti", text: "Costruisci la tua base di conoscenza", color: "blue" },
-          { id: "opportunities", icon: Lightbulb, title: "Scopri", text: "Individua nuove opportunità", color: "amber" },
-        ].map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => onNavigate(item.id)} className="command-launch-item"><span className={`command-launch-icon ${item.color}`}><Icon size={18}/></span><span><strong>{item.title}</strong><small>{item.text}</small></span><ArrowUpRight size={15} className="command-launch-arrow"/></button>; })}
+      <section className="home-advanced">
+        <button type="button" className="home-advanced-toggle" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen(value => !value)}>
+          <span className="home-advanced-icon"><SlidersHorizontalIcon /></span>
+          <span className="home-advanced-copy"><strong>Strumenti e analisi avanzate</strong><small>Simulazioni, diagnostica, memoria e monitoraggio del profilo</small></span>
+          <span className="home-advanced-count">12 strumenti</span>
+          <ChevronDown size={17} className={advancedOpen ? "is-open" : ""} />
+        </button>
+        {advancedOpen && (
+          <div className="home-advanced-content">
+            <div className="home-advanced-intro"><Target size={16} /><p>Questi strumenti sono disponibili quando ti servono. La panoramica resta volutamente essenziale.</p></div>
+            <DeferredMount placeholderHeight={130}><ProfileReadiness /></DeferredMount>
+            <div className="home-tool-grid">
+              <div><span className="home-tool-label">PIANIFICAZIONE</span><DeferredMount placeholderHeight={300}><AdaptiveFocusPlanner onNavigate={onNavigate} /></DeferredMount></div>
+              <div><span className="home-tool-label">DECISIONI</span><DeferredMount placeholderHeight={300}><DecisionSimulator /></DeferredMount></div>
+              <div><span className="home-tool-label">PROGETTI</span><DeferredMount placeholderHeight={300}><ProjectHealthIntelligence onNavigate={onNavigate} /></DeferredMount></div>
+              <div><span className="home-tool-label">PROFILO PERSONALE</span><DeferredMount placeholderHeight={300}><PersonalDigitalTwin /></DeferredMount></div>
+              <div><span className="home-tool-label">COMPOSIZIONE</span><div className="home-tool-card">{chartData.length ? <ProfileCompositionChart data={chartData} total={stats.nodes} /> : <p className="home-muted">La composizione apparirà quando saranno disponibili elementi nel profilo.</p>}</div></div>
+              <div><span className="home-tool-label">EVOLUZIONE</span><DeferredMount placeholderHeight={260}><EvolutionTracker /></DeferredMount></div>
+              <div><span className="home-tool-label">PATTERN PERSONALI</span><DeferredMount placeholderHeight={300}><PersonalPatternEngine /></DeferredMount></div>
+              <div><span className="home-tool-label">QUALITÀ DELLA CONOSCENZA</span><DeferredMount placeholderHeight={300}><KnowledgeQualityExplorer /></DeferredMount></div>
+              <div><span className="home-tool-label">INTELLIGENCE</span><DeferredMount placeholderHeight={220}><IntelligencePanel /></DeferredMount></div>
+              <div><span className="home-tool-label">REVISIONE SETTIMANALE</span><DeferredMount placeholderHeight={220}><WeeklyReview /></DeferredMount></div>
+              <div><span className="home-tool-label">INTEGRITÀ DELLA MEMORIA</span><DeferredMount placeholderHeight={260}><MemoryIntegrityPanel /></DeferredMount></div>
+              <div><span className="home-tool-label">MEMORIA DA RIVEDERE</span><DeferredMount placeholderHeight={220}><MemoryReview /></DeferredMount></div>
+            </div>
+          </div>
+        )}
       </section>
 
-      <div className="command-section-label"><div><span className="command-section-index">05</span><span>La tua evoluzione</span></div><span className="command-section-hint">Misura i cambiamenti reali e registra i tuoi progressi</span></div>
-      <DeferredMount placeholderHeight={300}>
-        <EvolutionTracker />
-      </DeferredMount>
-
-      <div className="command-section-label"><div><span className="command-section-index">05A</span><span>I tuoi pattern personali</span></div><span className="command-section-hint">Segnali osservabili da attività, decisioni e memoria</span></div>
-      <DeferredMount placeholderHeight={420}>
-        <PersonalPatternEngine />
-      </DeferredMount>
-
-      <div className="command-section-label"><div><span className="command-section-index">05B</span><span>Qualità della conoscenza</span></div><span className="command-section-hint">Verifica fonti, lacune, contraddizioni e competenze</span></div>
-      <DeferredMount placeholderHeight={560}>
-        <KnowledgeQualityExplorer />
-      </DeferredMount>
-
-      <div className="command-section-label"><div><span className="command-section-index">06</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
-      <DeferredMount placeholderHeight={220}>
-        <IntelligencePanel/>
-      </DeferredMount>
-      <DeferredMount placeholderHeight={220}>
-        <WeeklyReview/>
-      </DeferredMount>
-      <DeferredMount placeholderHeight={320}>
-        <MemoryIntegrityPanel/>
-      </DeferredMount>
-      <DeferredMount placeholderHeight={220}>
-        <MemoryReview/>
-      </DeferredMount>
-      <div className="command-footer"><span>PERSONAL INTELLIGENCE</span><span>Costruisci connessioni. Trasforma intuizioni in realtà.</span></div>
+      <footer className="home-footer"><span>PERSONAL INTELLIGENCE</span><span>Un sistema chiaro per pensare, scegliere e realizzare.</span></footer>
     </div>
   );
+}
+
+function SlidersHorizontalIcon() {
+  return <Compass size={17} />;
 }
