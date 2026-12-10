@@ -105,7 +105,7 @@ export function LifeCommandCenter({ onNavigate }: { onNavigate: (destination: st
       </div>
     </div>
 
-    {data?.previewMode && <div role="status" className="rounded-2xl border p-3 text-xs" style={{ background: "var(--surface-soft)", borderColor: "var(--border)" }}><strong>Anteprima interattiva in sola lettura.</strong> Stai visualizzando dati dimostrativi: nessun dato personale viene letto da Neon e le modifiche non vengono salvate.</div>}
+    {data?.previewMode && <div role="status" className="rounded-2xl border p-3 text-xs" style={{ background: "var(--surface-soft)", borderColor: "var(--border)" }}><strong>Anteprima interattiva in sola lettura.</strong> Questo pannello usa dati dimostrativi e non legge dati personali da Neon. Le scritture sono disabilitate in tutta la preview.</div>}
 
     <div className="grid gap-4 xl:grid-cols-2">
       <section className="rounded-3xl border p-5" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
