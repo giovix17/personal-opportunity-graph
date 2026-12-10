@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { buildDailyBriefing, buildWeeklyReview } from "@/lib/life-proactivity";
+import { buildLifePreviewFixture } from "@/lib/life-preview-fixture";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -214,6 +215,9 @@ export async function GET(request: Request) {
     const localDate = dateKeySchema.safeParse(searchParams.get("date") || localDateKey(now, timeZone));
     if (!localDate.success) return NextResponse.json({ error: "Data non valida." }, { status: 400 });
     const dateKey = localDate.data;
+    if (process.env.PIS_DEPLOY_CONTEXT === "deploy-preview" || process.env.PIS_DEPLOY_CONTEXT === "branch-deploy") {
+      return NextResponse.json(buildLifePreviewFixture(dateKey, timeZone), { headers: { "Cache-Control": "no-store" } });
+    }
     const dayStart = localDateTimeToUtc(dateKey, "00:00", timeZone);
     const dayEnd = localDateTimeToUtc(addDays(dateKey, 1), "00:00", timeZone);
     const eventsEnd = localDateTimeToUtc(addDays(dateKey, 8), "00:00", timeZone);
@@ -296,6 +300,8 @@ export async function GET(request: Request) {
       decisions,
       memories,
       dailyPlan,
+      dailyBriefing,
+      weeklyReview,
       generatedAt: now.toISOString(),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
