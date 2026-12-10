@@ -24,10 +24,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Deploy Previews and branch deploys may share the single production Neon
-  // database. Keep authenticated browsing available, but block application
-  // mutations so a preview cannot change personal workspace data.
-  const deployContext = process.env.CONTEXT;
+  // Netlify exposes CONTEXT at build time. next.config.js embeds this
+  // non-secret deploy label into the server bundle for runtime enforcement.
+  // Preview deploys can share the single Neon database but cannot mutate
+  // application data through non-safe HTTP methods.
+  const deployContext = process.env.PIS_DEPLOY_CONTEXT;
   if (READ_ONLY_DEPLOY_CONTEXTS.has(deployContext ?? "") && !SAFE_HTTP_METHODS.has(request.method)) {
     return NextResponse.json(
       { error: "Questa anteprima è in sola lettura. Le modifiche sono disabilitate." },
