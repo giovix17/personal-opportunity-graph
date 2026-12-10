@@ -18,6 +18,7 @@ const EvolutionTracker = dynamic(() => import("@/components/EvolutionTracker").t
 const PersonalPatternEngine = dynamic(() => import("@/components/PersonalPatternEngine").then(module => module.PersonalPatternEngine), { ssr: false });
 const ProjectHealthIntelligence = dynamic(() => import("@/components/ProjectHealthIntelligence").then(module => module.ProjectHealthIntelligence), { ssr: false });
 const KnowledgeQualityExplorer = dynamic(() => import("@/components/KnowledgeQualityExplorer").then(module => module.KnowledgeQualityExplorer), { ssr: false });
+const GraphConnectivityExplorer = dynamic(() => import("@/components/GraphConnectivityExplorer").then(module => module.GraphConnectivityExplorer), { ssr: false });
 const IntelligencePanel = dynamic(() => import("@/components/IntelligencePanel").then(module => module.IntelligencePanel), { ssr: false });
 const WeeklyReview = dynamic(() => import("@/components/WeeklyReview").then(module => module.WeeklyReview), { ssr: false });
 const MemoryReview = dynamic(() => import("@/components/MemoryReview").then(module => module.MemoryReview), { ssr: false });
@@ -202,6 +203,11 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
       <div className="command-section-label"><div><span className="command-section-index">05B</span><span>Qualità della conoscenza</span></div><span className="command-section-hint">Verifica fonti, lacune, contraddizioni e competenze</span></div>
       <DeferredMount placeholderHeight={560}>
         <KnowledgeQualityExplorer />
+      </DeferredMount>
+
+      <div className="command-section-label"><div><span className="command-section-index">05C</span><span>Architettura del grafo</span></div><span className="command-section-hint">Individua nodi isolati, gruppi separati e connessioni da verificare</span></div>
+      <DeferredMount placeholderHeight={520}>
+        <GraphConnectivityExplorer />
       </DeferredMount>
 
       <div className="command-section-label"><div><span className="command-section-index">06</span><span>Il tuo ritmo</span></div><span className="command-section-hint">Riflessione, memoria e miglioramento continuo</span></div>
