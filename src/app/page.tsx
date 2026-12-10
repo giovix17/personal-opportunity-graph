@@ -61,8 +61,6 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requested = params.get("workspace");
     const readLocation = () => {
       const params = new URLSearchParams(window.location.search);
       const current = params.get("workspace");
