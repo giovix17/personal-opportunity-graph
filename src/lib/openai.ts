@@ -166,7 +166,7 @@ export async function runAIProviderDiagnostics() {
         temperature: 0,
         stream: false,
       } as ChatParams) as OpenAI.Chat.Completions.ChatCompletion;
-      const answer = response.choices?.[0]?.message?.content;
+      const answer: unknown = response.choices?.[0]?.message?.content;
       const normalizedAnswer = typeof answer === "string"
         ? answer.trim()
         : Array.isArray(answer)
