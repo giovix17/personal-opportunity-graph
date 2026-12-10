@@ -10,7 +10,7 @@ export function Chat() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState("default");
+  const [mode, setMode] = useState("life_assistant");
   const [isRecording, setIsRecording] = useState(false);
   const [speechAvailable, setSpeechAvailable] = useState(false);
   const recognitionRef = useRef<any>(null);
@@ -110,12 +110,13 @@ export function Chat() {
 
   return (
     <div className="workspace-page animate-enter">
-      <SectionHeader eyebrow="Supporto intelligente" title="Assistente AI" description="Un interlocutore per ragionare, organizzare il lavoro e sviluppare idee. Verifica sempre le informazioni e le fonti prima di usarle in decisioni importanti." icon={<MessageSquare size={20}/>}/>
+      <SectionHeader eyebrow="Il tuo compagno di percorso" title="Assistente personale" description="Un assistente che collega ciò che stai vivendo ai tuoi obiettivi, alle decisioni e alle attività. Ti aiuta a fare chiarezza e a scegliere il prossimo passo." icon={<MessageSquare size={20}/>}/>
       <div className="chat-workspace flex flex-col gap-4">
       <div className="flex items-center gap-3 p-3 rounded-xl border glass-panel" style={{ borderColor: "var(--border)" }}>
         <span className="text-sm font-medium">Modalità:</span>
         <select value={mode} onChange={e => setMode(e.target.value)} className="px-3 py-1.5 rounded-lg text-sm border outline-none" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>
-          <option value="default">Assistente Generale</option>
+          <option value="life_assistant">Assistente di vita personale</option>
+          <option value="default">Assistente generale</option>
           <option value="socratic">Mentore socratico</option>
           <option value="analyst">Analista personale</option>
           <option value="strategist">Strategia di prodotto</option>
@@ -133,7 +134,7 @@ export function Chat() {
           <div className="h-full min-h-40 flex flex-col items-center justify-center text-center gap-2" style={{ color: "var(--text-muted)" }}>
             <Bot size={30} />
             <p className="font-medium">Da dove vuoi iniziare?</p>
-            <p className="text-sm">Chiedimi di collegare un'idea ai tuoi interessi, valutare un progetto o individuare la prossima competenza da sviluppare.</p>
+            <p className="text-sm">Parliamo di ciò che conta: organizzare la giornata, studiare, decidere, affrontare un problema o capire il prossimo passo.</p>
           </div>
         )}
         {messages.map((m, i) => (
