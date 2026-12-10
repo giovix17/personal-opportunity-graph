@@ -52,8 +52,8 @@ export async function GET(request: Request) {
 
     const enriched = candidates.map(item => {
       const evidence = readEvidence(item.description);
-      const archiveMatch = item.source?.match(/^chatgpt-archive:(.+)$/);
-      const isArchiveDerived = Boolean(archiveMatch);
+      const archiveSourceMatch = item.source?.match(/^chatgpt-archive:(.+)$/);
+      const isArchiveDerived = Boolean(archiveSourceMatch);
       const confidence = readConfidence(item.description);
       const quality = scoreMemoryCandidate({
         category: categoryForPersonalNodeType(item.type),
@@ -67,7 +67,7 @@ export async function GET(request: Request) {
         ...item,
         evidence,
         sourceMessageIndex: readSourceMessageIndex(item.description),
-        sourceTitle: archiveMatch ? sourceTitleById.get(archiveMatch[1]) ?? null : null,
+        sourceTitle: archiveSourceMatch ? sourceTitleById.get(archiveSourceMatch[1]) ?? null : null,
         isArchiveDerived,
         qualityScore: isArchiveDerived ? quality.score : 100,
         qualityReasons: isArchiveDerived ? quality.reasons : [],
