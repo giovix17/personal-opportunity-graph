@@ -63,3 +63,11 @@
 - Opportunity candidates now distinguish approved graph relationships from unapproved suggestions, expose relationship type/motivation/relevance, and incorporate approved relationship relevance into their internal score.
 - Saved opportunities and activated experiment blueprints preserve the connection provenance used to justify the recommendation.
 - Older archive facts without a message index remain a known lineage-review backlog; no automatic repair or inferred source index is applied.
+
+
+## Single-Neon preview safety — 10 December 2026
+- Added a server-side read-only guard for Netlify Deploy Preview and branch-deploy contexts.
+- Embedded Netlify's build-time `CONTEXT` label into the Next.js server bundle because Netlify's built-in `CONTEXT` variable is build-only and not available to serverless functions at runtime.
+- Authenticated preview browsing remains available; non-safe HTTP methods are rejected with HTTP 405 and `Cache-Control: no-store`.
+- Login remains exempt so users can authenticate; the existing rate limiter writes only HMAC-hashed authentication-attempt metadata.
+- Updated preview guidance and regression tests for the single-Neon operating model. No migration or production data write.
