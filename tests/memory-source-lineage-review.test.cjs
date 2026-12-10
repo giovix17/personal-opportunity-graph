@@ -19,6 +19,8 @@ test("memory review exposes source title, original USER message index and exact 
   assert.match(component, /Fonte: \{item\.sourceTitle\}/);
   assert.match(component, /Messaggio USER #\{item\.sourceMessageIndex \+ 1\}/);
   assert.match(component, /Evidenza USER:/);
+  assert.match(component, /Provenienza incompleta/);
+  assert.match(component, /sourceMessageIndex === null/);
 });
 
 test("archive source lookup does not return the full note content to the browser", () => {
