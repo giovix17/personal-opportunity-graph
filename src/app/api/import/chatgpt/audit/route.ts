@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
+import { verifyAuthToken } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,7 +17,23 @@ function sha256(value: string) {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
+async function hasValidSession(request: Request, secret: string) {
+  const cookie = (request.headers.get("cookie") || "")
+    .split(";")
+    .map(value => value.trim())
+    .find(value => value.startsWith("pog_auth="));
+  return verifyAuthToken(cookie ? cookie.slice("pog_auth=".length) : undefined, secret);
+}
+
 export async function POST(request: Request) {
+  const secret = process.env.APP_SECRET;
+  if (!secret) {
+    return NextResponse.json({ error: "Autenticazione non configurata." }, { status: 503 });
+  }
+  if (!(await hasValidSession(request, secret))) {
+    return NextResponse.json({ error: "Sessione non valida." }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
     if (!Array.isArray(body.conversations) || body.conversations.length < 1 || body.conversations.length > 1500) {
@@ -50,7 +67,7 @@ export async function POST(request: Request) {
       select: { tags: true, content: true },
     });
     const byMarker = new Map<string, string>();
-    const markerPattern = /(?:^|\s)(chatgpt_[a-z0-9_-]+_part_\d+)(?=\s|$)/g;
+    const markerPattern = /(?:^|\\s)(chatgpt_[a-z0-9_-]+_part_\\d+)(?=\\s|$)/g;
     for (const note of existing) {
       for (const match of note.tags.matchAll(markerPattern)) {
         if (!byMarker.has(match[1])) byMarker.set(match[1], note.content);
@@ -77,7 +94,7 @@ export async function POST(request: Request) {
         }
         const partHeader = `Parte: ${index + 1}/${item.chunkHashes.length}`;
         const headerIndex = stored.indexOf(partHeader);
-        const separatorIndex = headerIndex >= 0 ? stored.indexOf("\n\n", headerIndex) : -1;
+        const separatorIndex = headerIndex >= 0 ? stored.indexOf("\\n\\n", headerIndex) : -1;
         const storedChunk = separatorIndex >= 0 ? stored.slice(separatorIndex + 2) : null;
         if (storedChunk === null || sha256(storedChunk) !== item.chunkHashes[index]) {
           mismatchedChunks++;
