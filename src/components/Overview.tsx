@@ -188,29 +188,6 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         </div>
       </section>
 
-      <section className="home-section home-insights-section">
-        <div className="home-section-heading">
-          <div><span className="home-section-kicker">03 / INTELLIGENCE</span><h3>Una lettura del tuo momento</h3></div>
-          <button type="button" onClick={generateInsights} disabled={insightsBusy} className="home-refresh-button">
-            <RefreshCw size={14} className={insightsBusy ? "animate-spin" : ""} />
-            {insightsBusy ? "Analisi…" : hasGenerated ? "Aggiorna" : "Genera briefing"}
-          </button>
-        </div>
-        <div className="home-insights-card">
-          <div className="home-insights-icon"><Sparkles size={18} /></div>
-          <div className="home-insights-copy">
-            {briefing ? <p>{briefing}</p> : briefingError ? <><strong>Briefing temporaneamente non disponibile</strong><p>{briefingError}</p><button type="button" onClick={() => onNavigate("settings")}>Controlla i provider AI <ArrowUpRight size={13} /></button></> : <><strong>Trasforma i tuoi dati in una direzione concreta.</strong><p>Genera un breve riepilogo basato su progetti, attività, competenze e note.</p></>}
-          </div>
-          {hasGenerated && !briefingError && <span className="home-insights-status"><CheckCircle2 size={13} /> Aggiornato</span>}
-        </div>
-        {(radarData || resurfaceData) && (
-          <div className="home-discoveries">
-            {radarData && <article><span><TrendingUp size={14} /> OPPORTUNITÀ</span><strong>{radarData.title}</strong><p>{radarData.description}</p><small>Primo passo: {radarData.action}</small></article>}
-            {resurfaceData && <article><span><BrainCircuit size={14} /> DALLA TUA MEMORIA</span><strong>Un’idea da riprendere</strong><p>{resurfaceData.item}</p><small>{resurfaceData.question}</small></article>}
-          </div>
-        )}
-      </section>
-
       <section className="home-advanced">
         <button type="button" className="home-advanced-toggle" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen(value => !value)}>
           <span className="home-advanced-icon"><SlidersHorizontal size={17} /></span>
@@ -221,6 +198,28 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         {advancedOpen && (
           <div className="home-advanced-content">
             <div className="home-advanced-intro"><Target size={16} /><p>Questi strumenti sono disponibili quando ti servono. La panoramica resta volutamente essenziale.</p></div>
+            <section className="home-section home-insights-section">
+                    <div className="home-section-heading">
+                      <div><span className="home-section-kicker">03 / INTELLIGENCE</span><h3>Una lettura del tuo momento</h3></div>
+                      <button type="button" onClick={generateInsights} disabled={insightsBusy} className="home-refresh-button">
+                        <RefreshCw size={14} className={insightsBusy ? "animate-spin" : ""} />
+                        {insightsBusy ? "Analisi…" : hasGenerated ? "Aggiorna" : "Genera briefing"}
+                      </button>
+                    </div>
+                    <div className="home-insights-card">
+                      <div className="home-insights-icon"><Sparkles size={18} /></div>
+                      <div className="home-insights-copy">
+                        {briefing ? <p>{briefing}</p> : briefingError ? <><strong>Briefing temporaneamente non disponibile</strong><p>{briefingError}</p><button type="button" onClick={() => onNavigate("settings")}>Controlla i provider AI <ArrowUpRight size={13} /></button></> : <><strong>Trasforma i tuoi dati in una direzione concreta.</strong><p>Genera un breve riepilogo basato su progetti, attività, competenze e note.</p></>}
+                      </div>
+                      {hasGenerated && !briefingError && <span className="home-insights-status"><CheckCircle2 size={13} /> Aggiornato</span>}
+                    </div>
+                    {(radarData || resurfaceData) && (
+                      <div className="home-discoveries">
+                        {radarData && <article><span><TrendingUp size={14} /> OPPORTUNITÀ</span><strong>{radarData.title}</strong><p>{radarData.description}</p><small>Primo passo: {radarData.action}</small></article>}
+                        {resurfaceData && <article><span><BrainCircuit size={14} /> DALLA TUA MEMORIA</span><strong>Un’idea da riprendere</strong><p>{resurfaceData.item}</p><small>{resurfaceData.question}</small></article>}
+                      </div>
+                    )}
+                  </section>
             <DeferredMount placeholderHeight={130}><ProfileReadiness /></DeferredMount>
             <div className="home-tool-grid">
               <div><span className="home-tool-label">PIANIFICAZIONE</span><DeferredMount placeholderHeight={300}><AdaptiveFocusPlanner onNavigate={onNavigate} /></DeferredMount></div>
