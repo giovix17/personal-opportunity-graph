@@ -248,3 +248,98 @@ model DecisionRecord {
   @@index([status, reviewAt])
   @@index([createdAt])
 }
+
+
+model LifeGoal {
+  id          String     @id @default(cuid())
+  title       String
+  description String     @default("")
+  area        String     @default("PERSONAL")
+  status      String     @default("ACTIVE")
+  progress    Int        @default(0)
+  targetDate  DateTime?
+  tasks       LifeTask[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  @@index([status, targetDate])
+}
+
+model LifeTask {
+  id               String    @id @default(cuid())
+  title            String
+  description      String?
+  area             String    @default("PERSONAL")
+  status           String    @default("OPEN")
+  priority         Int       @default(3)
+  estimatedMinutes Int?
+  dueAt            DateTime?
+  scheduledFor     DateTime?
+  carryOverCount   Int       @default(0)
+  goalId           String?
+  goal             LifeGoal? @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  @@index([status, dueAt])
+  @@index([scheduledFor, status])
+  @@index([goalId])
+}
+
+model CalendarEvent {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  startAt     DateTime
+  endAt       DateTime
+  location    String?
+  allDay      Boolean  @default(false)
+  source      String   @default("MANUAL")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([startAt, endAt])
+}
+
+model LifeRoutine {
+  id               String       @id @default(cuid())
+  title            String
+  description      String       @default("")
+  category         String       @default("PERSONAL")
+  cadence          String       @default("DAILY")
+  weekdays         Json         @default("[1,2,3,4,5]")
+  targetPerWeek    Int          @default(5)
+  estimatedMinutes Int          @default(15)
+  energy           String       @default("ANY")
+  active           Boolean      @default(true)
+  logs             RoutineLog[]
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  @@index([active, category])
+}
+
+model RoutineLog {
+  id        String      @id @default(cuid())
+  routineId String
+  dayKey    String
+  status    String      @default("DONE")
+  note      String?
+  createdAt DateTime    @default(now())
+  routine   LifeRoutine @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  @@unique([routineId, dayKey])
+  @@index([dayKey, status])
+}
+
+model DailyPlan {
+  id               String   @id @default(cuid())
+  localDate        String   @unique
+  timeZone         String   @default("Europe/Rome")
+  energy           String   @default("MEDIUM")
+  availableMinutes Int      @default(240)
+  startTime        String   @default("09:00")
+  priorities       Json
+  schedule         Json
+  status           String   @default("DRAFT")
+  generatedAt      DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  @@index([localDate, status])
+}
