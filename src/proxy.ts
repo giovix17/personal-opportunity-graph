@@ -4,7 +4,7 @@ import { verifyAuthToken } from "@/lib/auth";
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  if (pathname.startsWith("/login") || pathname.startsWith("/api/auth")) {
+  if (pathname === "/login" || pathname.startsWith("/login/") || pathname === "/api/auth") {
     return NextResponse.next();
   }
 
@@ -16,7 +16,8 @@ export async function proxy(request: NextRequest) {
   const authCookie = request.cookies.get("pog_auth")?.value;
   if (!(await verifyAuthToken(authCookie, secret))) {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("next", pathname);
+    const requestedPath = `${pathname}${request.nextUrl.search}`;
+    loginUrl.searchParams.set("next", requestedPath);
     return NextResponse.redirect(loginUrl);
   }
 
