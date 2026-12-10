@@ -19,7 +19,7 @@ async function readOptionalTable<T>(query: () => Promise<T>): Promise<OptionalRe
     return { value: await query(), available: true };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021") {
-      return { value: [] as T, available: false };
+      return { value: [] as unknown as T, available: false };
     }
     throw error;
   }
@@ -27,7 +27,7 @@ async function readOptionalTable<T>(query: () => Promise<T>): Promise<OptionalRe
 
 /** Stable JSON representation: object keys are sorted recursively, array order is preserved. */
 function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   const record = value as Record<string, unknown>;
   return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
