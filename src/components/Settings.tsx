@@ -113,7 +113,7 @@ export function Settings() {
           <div>
             <p className="font-semibold text-sm">Attenzione: elaborazione tramite servizi esterni</p>
             <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-              Quando usi funzioni AI, il testo necessario alla richiesta può essere inviato al provider selezionato. In base alla funzione, può includere note personali, conversazioni importate, progetti, attività, competenze o idee. I provider hanno condizioni di trattamento e conservazione differenti: non inserire dati altamente sensibili e verifica le condizioni del servizio prima di abilitarne l'uso. Il fallback automatico può trasferire la stessa richiesta a un provider diverso.
+              Quando usi funzioni AI, il testo necessario alla richiesta può essere inviato al provider selezionato. In base alla funzione, può includere note personali, conversazioni importate, progetti, attività, competenze o idee. I provider hanno condizioni di trattamento e conservazione differenti: non inserire dati altamente sensibili e verifica le condizioni del servizio prima di abilitarne l'uso. Il fallback automatico può trasferire la stessa richiesta a un provider diverso. Se la ricerca web opzionale è configurata, l'analisi di mercato invia anche il testo dell'idea a Tavily.
             </p>
             <p className="text-xs mt-2 font-medium" style={{ color: "var(--text-muted)" }}>
               Per impostazione predefinita l’elaborazione AI esterna è bloccata. Se attivi il consenso, i contenuti necessari alle funzioni AI potranno essere inviati ai provider gratuiti configurati; in caso di fallback, la richiesta potrà passare a un provider diverso.

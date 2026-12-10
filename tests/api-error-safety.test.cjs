@@ -144,3 +144,9 @@ test("market analysis requires consent before sending a user idea to external we
   assert.match(route, /import \{ assertExternalAIConsent \} from "@\/lib\/ai-consent"/);
   assert.ok(route.indexOf("await assertExternalAIConsent()") < route.indexOf('fetch("https://api.tavily.com/search"'));
 });
+
+
+test("AI privacy disclosure names the optional Tavily market-research transfer", () => {
+  const settings = read("src/components/Settings.tsx");
+  assert.match(settings, /testo dell'idea a Tavily/);
+});
