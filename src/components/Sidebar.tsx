@@ -32,17 +32,39 @@ export function Sidebar({ active, onChange, isOpen, onClose }: {
   active: string; onChange: (id: string) => void; isOpen: boolean; onClose: () => void;
 }) {
   const [dark, setDark] = useState(true);
+  const [themeReady, setThemeReady] = useState(false);
   const activeGroup = GROUPS.find(group => group.items.some(item => item.id === active))?.id || null;
   const [expanded, setExpanded] = useState<string | null>(activeGroup);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("pog_theme");
-    if (saved === "light" || saved === "dark") setDark(saved === "dark");
+    try {
+      const saved = window.localStorage.getItem("pog_theme");
+      if (saved === "light" || saved === "dark") setDark(saved === "dark");
+    } catch {
+      // Theme remains usable for this session when browser storage is unavailable.
+    } finally {
+      setThemeReady(true);
+    }
   }, []);
   useEffect(() => {
+    if (!themeReady) return;
     document.documentElement.classList.toggle("dark", dark);
-    window.localStorage.setItem("pog_theme", dark ? "dark" : "light");
-  }, [dark]);
+    try {
+      window.localStorage.setItem("pog_theme", dark ? "dark" : "light");
+    } catch {
+      // Do not block workspace navigation when storage is disabled.
+    }
+  }, [dark, themeReady]);
+  useEffect(() => {
+    if (!themeReady) return;
+    const syncTheme = (event: StorageEvent) => {
+      if (event.key === "pog_theme" && (event.newValue === "light" || event.newValue === "dark")) {
+        setDark(event.newValue === "dark");
+      }
+    };
+    window.addEventListener("storage", syncTheme);
+    return () => window.removeEventListener("storage", syncTheme);
+  }, [themeReady]);
   useEffect(() => { if (activeGroup) setExpanded(activeGroup); }, [activeGroup]);
 
   const navigate = (id: string) => { onChange(id); onClose(); };
@@ -103,7 +125,7 @@ export function Sidebar({ active, onChange, isOpen, onClose }: {
           <div className="sidebar-footer shrink-0">
             <button type="button" onClick={() => navigate("settings")} aria-current={active === "settings" ? "page" : undefined}
               className={`sidebar-utility ${active === "settings" ? "is-active" : ""}`}><Settings size={16}/><span>Impostazioni</span></button>
-            <button type="button" onClick={() => setDark(!dark)} className="sidebar-utility" aria-label={dark ? "Passa al tema chiaro" : "Passa al tema scuro"} aria-pressed={dark}>
+            <button type="button" onClick={() => setDark(value => !value)} className="sidebar-utility" aria-label={dark ? "Passa al tema chiaro" : "Passa al tema scuro"} aria-pressed={dark}>
               {dark ? <Sun size={16}/> : <Moon size={16}/>}<span>{dark ? "Tema chiaro" : "Tema scuro"}</span>
               <span className="sidebar-theme-state">{dark ? "Scuro" : "Chiaro"}</span>
             </button>
