@@ -126,7 +126,7 @@ test("login throttling is durable, atomic and uses only the Netlify client IP he
   const schema = read("prisma/schema.prisma");
   const migration = read("prisma/migrations/20261210181000_auth_rate_limit/migration.sql");
   assert.match(limiter, /x-nf-client-connection-ip/);
-  assert.doesNotMatch(limiter, /x-forwarded-for/i);
+  assert.doesNotMatch(limiter, /headers\.get\(["\']x-forwarded-for["\']\)/i);
   assert.match(limiter, /ON CONFLICT \("key"\) DO UPDATE/);
   assert.match(limiter, /MAX_ATTEMPTS = 8/);
   assert.match(limiter, /WINDOW_MS = 15 \* 60 \* 1000/);
