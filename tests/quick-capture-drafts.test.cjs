@@ -30,6 +30,7 @@ test("quick capture modal has focus management and keyboard navigation", () => {
 test("quick capture remains usable when local storage is unavailable", () => {
   assert.match(capture, /Salvataggio della bozza non disponibile/);
   assert.match(capture, /catch \{/);
+  assert.match(capture, /disabled=\{saving\}/);
   assert.match(capture, /disabled=\{saving \|\| !content\.trim\(\)\}/);
 });
 
