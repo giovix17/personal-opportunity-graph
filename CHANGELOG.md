@@ -88,3 +88,11 @@
 - Missing source titles are surfaced as a provenance warning; confirmation still revalidates the original note, message index and exact quote inside the existing transaction.
 - Added regression tests for archive-tag filtering, minimal source selection and visible provenance.
 - No schema migration, production data access, external provider call or new dependency.
+
+
+## Opportunity evidence lineage — 10 December 2026
+- Added source citations to opportunity evidence: archive note title, original USER message index and stored evidence excerpt.
+- Source lookup is restricted to notes tagged `#chatgpt-archive` and selects only ID/title; archive content is not returned to the browser.
+- Preserved enriched evidence in saved opportunity scores and activated experiment blueprints.
+- Added regression tests for archive scoping, data minimization, UI display and persistence paths.
+- No schema migration, production Neon access, new dependency or paid provider.
