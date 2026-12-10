@@ -25,3 +25,16 @@ test("home dashboard consumes the aggregate endpoint and does not fetch full gra
   assert.match(overview, /Number\.isSafeInteger/);
   assert.match(overview, /setLoading\(false\)/);
 });
+
+
+test("workspace navigation is URL-addressable and supports browser back/forward", () => {
+  const page = read("src/app/page.tsx");
+  assert.match(page, /useCallback/);
+  assert.match(page, /searchParams\.get\("workspace"\)/);
+  assert.match(page, /searchParams\.set\("workspace", id\)/);
+  assert.match(page, /searchParams\.delete\("workspace"\)/);
+  assert.match(page, /addEventListener\("popstate", handlePopState\)/);
+  assert.match(page, /hasOwnProperty\.call\(TITLES, id\)/);
+  assert.match(page, /onNavigate=\{navigate\}/);
+  assert.doesNotMatch(page, /onNavigate=\{setActive\}/);
+});
