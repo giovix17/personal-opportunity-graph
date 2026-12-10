@@ -33,7 +33,7 @@ const Nutrition = dynamic(() => import("@/components/Nutrition").then(m => m.Nut
 const Thesis = dynamic(() => import("@/components/Thesis").then(m => m.Thesis), { ssr: false, loading: WorkspaceLoading });
 
 const TITLES: Record<string, string> = {
-  overview: "Oggi · Centro di comando", graph: "Mappa personale", creation: "Idee e cattura", work: "Progetti e attività", growth: "Competenze e crescita",
+  overview: "Oggi · Centro di comando", decisions: "Diario decisionale", graph: "Mappa personale", creation: "Idee e cattura", work: "Progetti e attività", growth: "Competenze e crescita",
   opportunities: "Opportunità", nutrition: "Diario alimentare", knowledge: "Note e conoscenza", thesis: "Tesi e ricerca",
   market: "Analisi di mercato", insights: "Progressi e insight", settings: "Impostazioni", chat: "Assistente AI",
 };
@@ -128,6 +128,7 @@ export default function Home() {
           {active === "graph" && <GraphView focusNodeId={focusTarget?.kind === "node" ? focusTarget.id : undefined}/> }
           {active === "creation" && <CreationHub/>}
           {active === "work" && <WorkHub focusProjectId={focusTarget?.kind === "project" ? focusTarget.id : undefined}/> }
+          {active === "decisions" && <WorkHub initialTab="intelligence"/>}
           {active === "growth" && <GrowthHub/>}
           {active === "opportunities" && <Opportunities/>}
           {active === "nutrition" && <Nutrition/>}
