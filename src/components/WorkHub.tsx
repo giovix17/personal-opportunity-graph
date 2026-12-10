@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { Projects } from "@/components/Projects";
 import { Planner } from "@/components/Planner";
@@ -21,6 +21,7 @@ const tabs = [
 
 export function WorkHub({ focusProjectId }: { focusProjectId?: string }) {
   const [active, setActive] = useState<"projects" | "planner" | "roadmap" | "intelligence">("projects");
+  useEffect(() => { if (focusProjectId) setActive("projects"); }, [focusProjectId]);
   return <div className="workspace-page animate-enter">
     <SectionHeader eyebrow="Esecuzione" title="Progetti e pianificazione" description="Trasforma gli obiettivi in lavoro concreto: organizza iniziative, attività e prossimi traguardi." icon={<ListChecks size={20}/>}/>
       <section className="hub-spotlight hub-work"><div><span className="hub-spotlight-kicker">EXECUTION OS <i/> STRATEGY TO ACTION</span><h2>Le intenzioni diventano <span>risultati misurabili.</span></h2><p>Un unico spazio per decidere cosa conta, organizzare il lavoro e trasformare i tuoi obiettivi in progressi visibili.</p></div><div className="hub-spotlight-mark"><FolderKanban size={28}/><span>01</span></div></section>
