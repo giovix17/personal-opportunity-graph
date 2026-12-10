@@ -14,6 +14,16 @@ const noteSchema = z.object({
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
+    const noteId = searchParams.get("id");
+    if (noteId) {
+      if (noteId.length > 128) return NextResponse.json({ error: "Identificativo nota non valido.", items: [] }, { status: 400 });
+      const note = await db.note.findUnique({ where: { id: noteId } });
+      if (!note) return NextResponse.json({ error: "Nota non trovata.", items: [] }, { status: 404 });
+      return NextResponse.json(
+        { items: [note], total: 1, hasMore: false, scope: "selected" },
+        { headers: { "Cache-Control": "private, no-store, max-age=0" } },
+      );
+    }
     const scope = searchParams.get("scope") || "all";
     const offsetValue = Number(searchParams.get("offset") || 0);
     const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(10000, Math.floor(offsetValue))) : 0;

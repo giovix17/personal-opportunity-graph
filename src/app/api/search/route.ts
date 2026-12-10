@@ -25,7 +25,11 @@ export async function GET(req: Request) {
     // complete note bodies or unrelated database fields into search responses.
     const [nodes, projects, notes] = await Promise.all([
       db.graphNode.findMany({
-        where: { label: { contains: q, mode: "insensitive" } },
+        where: {
+          label: { contains: q, mode: "insensitive" },
+          confidence: { not: "REJECTED" },
+          NOT: { AND: [{ source: { startsWith: "chatgpt-archive:" } }, { type: "KNOWLEDGE" }] },
+        },
         select: { id: true, label: true, type: true },
         take: RESULT_LIMIT,
         orderBy: { updatedAt: "desc" },

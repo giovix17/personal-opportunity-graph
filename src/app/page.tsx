@@ -43,27 +43,38 @@ export default function Home() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [focusTarget, setFocusTarget] = useState<{ id: string; kind: "node" | "project" | "note" } | null>(null);
 
-  const navigate = useCallback((id: string) => {
+  const navigate = useCallback((id: string, focus?: { id: string; kind: "node" | "project" | "note" }) => {
     if (!Object.prototype.hasOwnProperty.call(TITLES, id)) return;
     setActive(id);
+    setFocusTarget(focus ?? null);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       if (id === "overview") url.searchParams.delete("workspace");
       else url.searchParams.set("workspace", id);
-      window.history.pushState({ workspace: id }, "", url);
+      if (focus) { url.searchParams.set("focusId", focus.id); url.searchParams.set("focusKind", focus.kind); }
+      else { url.searchParams.delete("focusId"); url.searchParams.delete("focusKind"); }
+      window.history.pushState({ workspace: id, focus }, "", url);
     }
     setSidebarOpen(false);
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requested = params.get("workspace");
-    if (requested && Object.prototype.hasOwnProperty.call(TITLES, requested)) setActive(requested);
-    const handlePopState = () => {
-      const current = new URLSearchParams(window.location.search).get("workspace");
+    const readLocation = () => {
+      const params = new URLSearchParams(window.location.search);
+      const current = params.get("workspace");
       setActive(current && Object.prototype.hasOwnProperty.call(TITLES, current) ? current : "overview");
+      const focusId = params.get("focusId");
+      const focusKind = params.get("focusKind");
+      setFocusTarget(
+        focusId && (focusKind === "node" || focusKind === "project" || focusKind === "note")
+          ? { id: focusId, kind: focusKind }
+          : null
+      );
     };
+    readLocation();
+    const handlePopState = () => readLocation();
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
@@ -114,13 +125,13 @@ export default function Home() {
 
         <div className="app-content"><div className="app-content-inner animate-enter">
           {active === "overview" && <Overview onNavigate={navigate}/>}
-          {active === "graph" && <GraphView/>}
+          {active === "graph" && <GraphView focusNodeId={focusTarget?.kind === "node" ? focusTarget.id : undefined}/> }
           {active === "creation" && <CreationHub/>}
-          {active === "work" && <WorkHub/>}
+          {active === "work" && <WorkHub focusProjectId={focusTarget?.kind === "project" ? focusTarget.id : undefined}/> }
           {active === "growth" && <GrowthHub/>}
           {active === "opportunities" && <Opportunities/>}
           {active === "nutrition" && <Nutrition/>}
-          {active === "knowledge" && <Knowledge/>}
+          {active === "knowledge" && <Knowledge focusNoteId={focusTarget?.kind === "note" ? focusTarget.id : undefined} onClearFocus={() => navigate("knowledge")}/> }
           {active === "thesis" && <Thesis/>}
           {active === "market" && <Market/>}
           {active === "insights" && <Insights/>}
