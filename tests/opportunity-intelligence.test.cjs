@@ -44,3 +44,39 @@ test("unapproved relationships cannot complete a three-signal opportunity",()=>{
  const result=buildOpportunityCandidates(nodes,edges,[],[]);
  assert.equal(result.some(item=>item.angle==="Interesse × competenza × problema"),false);
 });
+
+test("goal-project-skill triads preserve the project path and both approved connections",()=>{
+ const signals=[
+  {id:"goal",type:"GOAL",label:"Lanciare il prodotto",description:null,confidence:"DECLARED"},
+  {id:"project",type:"PROJECT",label:"Personal Intelligence System",description:null,confidence:"VERIFIED"},
+  {id:"skill",type:"SKILL",label:"TypeScript",description:null,confidence:"MANUAL"}
+ ];
+ const edges=[
+  {sourceId:"goal",targetId:"project",type:"SUPPORTS",motivation:"Il progetto serve l'obiettivo.",relevance:.9,approved:true},
+  {sourceId:"project",targetId:"skill",type:"REQUIRES",motivation:"Il progetto richiede questa competenza.",relevance:.8,approved:true}
+ ];
+ const result=buildOpportunityCandidates(signals,edges,[],[]);
+ const item=result.find(candidate=>candidate.angle==="Progetto × obiettivo × competenza");
+ assert.ok(item);
+ assert.match(item.title,/Personal Intelligence System/);
+ assert.equal(item.evidence.length,3);
+ assert.equal(item.connections.length,2);
+});
+
+test("existing opportunity titles suppress duplicate triadic suggestions",()=>{
+ const edges=[
+  {sourceId:"interest",targetId:"skill",type:"RELATED",motivation:null,relevance:.8,approved:true},
+  {sourceId:"skill",targetId:"problem",type:"RELATED",motivation:null,relevance:.8,approved:true}
+ ];
+ const title="Validare Musica rap per risolvere Promozione artisti emergenti";
+ const result=buildOpportunityCandidates(nodes,edges,[],[{name:title,status:"PAUSED"}]);
+ assert.equal(result.some(item=>item.title===title),false);
+});
+
+test("saved opportunities and activated experiments retain all approved relationship provenance",()=>{
+ const saveRoute=fs.readFileSync(path.resolve(__dirname,"../src/app/api/intelligence/opportunities/route.ts"),"utf8");
+ const activationRoute=fs.readFileSync(path.resolve(__dirname,"../src/app/api/intelligence/opportunities/activate/route.ts"),"utf8");
+ assert.match(saveRoute,/connections:candidate\.connections/);
+ assert.match(activationRoute,/connections:candidate\.connections/);
+ assert.match(activationRoute,/connections: candidate\.connections/);
+});
