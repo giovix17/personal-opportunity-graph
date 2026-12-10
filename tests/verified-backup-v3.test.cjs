@@ -41,3 +41,9 @@ test("backup is private, non-cacheable and does not export authentication rate-l
   assert.match(route, /X-Content-Type-Options/);
   assert.doesNotMatch(route, /authRateLimit\.findMany/);
 });
+
+test("Settings describes the integrity manifest and downloads with the v3 filename", () => {
+  const settings = fs.readFileSync("src/components/Settings.tsx", "utf8");
+  assert.match(settings, /personal-intelligence-system-backup-v3\.json/);
+  assert.match(settings, /manifest SHA-256/);
+});
