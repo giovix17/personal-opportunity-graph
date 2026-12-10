@@ -23,7 +23,7 @@ Last verified: 10 December 2026.
 - Prisma 5.x with PostgreSQL and pgvector.
 - Node.js 22 in GitHub Actions.
 - Authentication enforced through src/proxy.ts using APP_SECRET and the pog_auth cookie.
-- Netlify is the intended preview/development host per AGENTS.md. Live deployment status was not independently verified in this audit.
+- Netlify is the intended preview/development host per AGENTS.md. The open browser exposed deploy-preview-70, whose rendered page still shows the pre-PR-89 crowded dashboard. The exact deployed commit and a preview for PR #89/#90 were not verified.
 
 ## Data safety
 No production database was queried or changed during this code audit. No migration or schema change is included in the dashboard summary improvement.
