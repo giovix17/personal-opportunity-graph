@@ -9,6 +9,7 @@ const workHub = fs.readFileSync("src/components/WorkHub.tsx", "utf8");
 const graph = fs.readFileSync("src/components/GraphView.tsx", "utf8");
 const knowledge = fs.readFileSync("src/components/Knowledge.tsx", "utf8");
 const notesApi = fs.readFileSync("src/app/api/notes/route.ts", "utf8");
+const searchApi = fs.readFileSync("src/app/api/search/route.ts", "utf8");
 
 test("global search preserves selected record identity in workspace URLs and browser history", () => {
   assert.match(page, /focusId/);
@@ -47,4 +48,10 @@ test("note search results load the exact note through an authenticated no-store 
   assert.match(knowledge, /#chatgpt-insight/);
   assert.match(knowledge, /Torna all’elenco/);
   assert.match(knowledge, /void load\(scope\)/);
+});
+
+test("global search does not surface graph records hidden from the graph workspace", () => {
+  assert.match(searchApi, /confidence: \{ not: "REJECTED" \}/);
+  assert.match(searchApi, /source: \{ startsWith: "chatgpt-archive:" \}/);
+  assert.match(searchApi, /type: "KNOWLEDGE"/);
 });
