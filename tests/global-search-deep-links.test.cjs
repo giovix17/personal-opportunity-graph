@@ -42,4 +42,6 @@ test("note search results load the exact note through an authenticated no-store 
   assert.match(knowledge, /setNotes\(\[note\]\)/);
   assert.match(knowledge, /#chatgpt-archive/);
   assert.match(knowledge, /#chatgpt-insight/);
+  assert.match(knowledge, /Torna all’elenco/);
+  assert.match(knowledge, /void load\(scope\)/);
 });
