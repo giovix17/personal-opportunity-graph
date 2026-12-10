@@ -31,8 +31,10 @@ function isValidTimer(value: unknown): value is PersistedTimer {
     Number.isSafeInteger(timer.remainingSeconds) &&
     Number(timer.remainingSeconds) >= 0 &&
     Number(timer.remainingSeconds) <= Number(timer.durationSeconds) &&
-    (timer.endsAt === null || (typeof timer.endsAt === "number" && Number.isFinite(timer.endsAt))) &&
-    typeof timer.isRunning === "boolean";
+    typeof timer.isRunning === "boolean" &&
+    (timer.isRunning
+      ? typeof timer.endsAt === "number" && Number.isFinite(timer.endsAt) && Number(timer.remainingSeconds) > 0
+      : timer.endsAt === null);
 }
 
 function formatTime(seconds: number) {
