@@ -47,3 +47,13 @@ test("Settings describes the integrity manifest and downloads with the v3 filena
   assert.match(settings, /personal-intelligence-system-backup-v3\.json/);
   assert.match(settings, /manifest SHA-256/);
 });
+
+test("backup integrity verification runs locally in the browser without uploading the file", () => {
+  const settings = fs.readFileSync("src/components/Settings.tsx", "utf8");
+  assert.match(settings, /await file\.text\(\)/);
+  assert.match(settings, /window\.crypto\.subtle\.digest\("SHA-256"/);
+  assert.match(settings, /delete payload\.integrity/);
+  assert.match(settings, /actual !== manifest\.digest/);
+  assert.match(settings, /Il file non viene caricato né inviato a servizi esterni/);
+  assert.match(settings, /file\.size > 100 \* 1024 \* 1024/);
+});
