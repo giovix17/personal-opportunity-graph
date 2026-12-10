@@ -53,19 +53,15 @@ test("login compares credentials in constant time and prevents caching auth resp
   assert.match(route, /Cache-Control/);
 });
 
-test("login returns only to a validated same-origin workspace path", () => {
+test("login validates redirect origin and preserves safe path, query and hash", () => {
   const page = read("src/app/login/page.tsx");
-  assert.match(page, /new URLSearchParams\(window\.location\.search\)\.get\("next"\)/);
-  assert.match(page, /startsWith\("\/\/"\)/);
-  assert.match(page, /!requestedNext\.includes\(/);
-  assert.match(page, /router\.replace\(safeNext\)/);
+  assert.match(page, /function getSafeReturnPath/);
+  assert.match(page, /new URL\\(value, window\\.location\\.origin\\)/);
+  assert.match(page, /target\\.origin !== window\\.location\\.origin/);
+  assert.match(page, /target\\.pathname.*target\\.search.*target\\.hash/);
+  assert.ok(page.includes("getSafeReturnPath(new URLSearchParams(window.location.search).get(\\"next\\"))"));
+  assert.ok(page.includes('value.includes("\\\\")'));
 });
-
-test("login rejects backslash characters in redirect destinations", () => {
-  const page = read("src/app/login/page.tsx");
-  assert.ok(page.includes('!requestedNext.includes("\\\\")'));
-});
-
 
 test("proxy preserves requested query parameters through login and exempts only exact auth routes", () => {
   const proxy = read("src/proxy.ts");
