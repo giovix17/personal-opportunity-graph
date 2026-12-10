@@ -24,8 +24,10 @@ function isNumber(value: unknown): value is number {
 function isFocusData(value: unknown): value is FocusData {
   if (!isRecord(value) || !isRecord(value.counts) || !Array.isArray(value.recommendations) || !isRecord(value.coverage)) return false;
   const counts = value.counts;
-  const coverageValid = !("truncated" in value.coverage) ||
-    (isRecord(value.coverage.truncated) && ["projects", "tasks", "decisions"].every(key => typeof value.coverage.truncated[key] === "boolean"));
+  const coverage = value.coverage;
+  const truncated = coverage.truncated;
+  const coverageValid = truncated === undefined ||
+    (isRecord(truncated) && ["projects", "tasks", "decisions"].every(key => typeof truncated[key] === "boolean"));
   return coverageValid &&
     ["dueDecisionReviews", "longOpenTasks", "projectsWithoutTasks", "totalSuggestions"].every(key => isNumber(counts[key])) &&
     value.recommendations.every(item => isRecord(item) &&
@@ -40,11 +42,14 @@ function isFocusData(value: unknown): value is FocusData {
 
 function isPortfolioData(value: unknown): value is PortfolioData {
   if (!isRecord(value) || !isRecord(value.totals)) return false;
-  const coverageValid = !("coverage" in value) ||
-    (isRecord(value.coverage) && (!("truncated" in value.coverage) ||
-      (isRecord(value.coverage.truncated) && ["projects", "tasks"].every(key => typeof value.coverage.truncated[key] === "boolean"))));
+  const totals = value.totals;
+  const coverage = value.coverage;
+  const truncated = isRecord(coverage) ? coverage.truncated : undefined;
+  const coverageValid = coverage === undefined ||
+    (isRecord(coverage) && (truncated === undefined ||
+      (isRecord(truncated) && ["projects", "tasks"].every(key => typeof truncated[key] === "boolean"))));
   return coverageValid && ["activeProjects", "completedProjects", "openTasks", "completedTasks", "projectsReadyToExecute", "projectsNeedingFirstTask", "projectsToReview"]
-    .every(key => isNumber(value.totals[key]));
+    .every(key => isNumber(totals[key]));
 }
 
 function isOpportunityData(value: unknown): value is OpportunityData {
@@ -62,8 +67,9 @@ function isOpportunityData(value: unknown): value is OpportunityData {
 
 function isGrowthData(value: unknown): value is GrowthData {
   if (!isRecord(value) || !isRecord(value.summary)) return false;
+  const summary = value.summary;
   return ["skillsTracked", "skillsWithGap", "skillsLinkedToProjects", "skillsLinkedToOpportunities"]
-    .every(key => isNumber(value.summary[key]));
+    .every(key => isNumber(summary[key]));
 }
 
 async function readJson<T>(path: string, signal: AbortSignal, validate: (value: unknown) => value is T): Promise<T> {
