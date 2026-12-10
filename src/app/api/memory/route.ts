@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { scoreMemoryCandidate } from "@/lib/memory-quality";
+import { categoryForPersonalNodeType, isReviewablePersonalNodeType, PERSONAL_NODE_TYPE_CATEGORIES, scoreMemoryCandidate } from "@/lib/memory-quality";
 import { getMemoryFreshness, readTemporalMemory, writeTemporalMemory } from "@/lib/temporal-memory";
 
 export const dynamic = "force-dynamic";
@@ -21,14 +21,6 @@ function readConfidence(description: string | null) {
   return match?.[1]?.toLowerCase();
 }
 
-function categoryForType(type: string) {
-  const map: Record<string, string> = {
-    INTEREST: "interest", SKILL: "skill", GOAL: "goal", PROJECT: "project",
-    OPPORTUNITY: "idea", PROBLEM: "open_loop", CURIOSITY: "interest", KNOWLEDGE: "profile",
-  };
-  return map[type] || "profile";
-}
-
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -36,7 +28,7 @@ export async function GET(request: Request) {
     const offset = Number.isFinite(offsetValue) ? Math.max(0, Math.min(10000, Math.floor(offsetValue))) : 0;
     const includeLowQuality = searchParams.get("includeLowQuality") === "true";
     const candidates = await db.graphNode.findMany({
-      where: { confidence: { in: ["HYPOTHESIS", "DECLARED"] } },
+      where: { confidence: { in: ["HYPOTHESIS", "DECLARED"] }, type: { in: Object.keys(PERSONAL_NODE_TYPE_CATEGORIES) } },
       orderBy: { updatedAt: "desc" },
       take: 500,
       select: { id: true, type: true, label: true, description: true, source: true, confidence: true, createdAt: true, updatedAt: true },
@@ -47,7 +39,7 @@ export async function GET(request: Request) {
       const isArchiveDerived = Boolean(item.source?.startsWith("chatgpt-archive:"));
       const confidence = readConfidence(item.description);
       const quality = scoreMemoryCandidate({
-        category: categoryForType(item.type),
+        category: categoryForPersonalNodeType(item.type),
         statement: item.label,
         evidence,
         confidence,
@@ -91,6 +83,9 @@ export async function POST(request: Request) {
     const { nodeId, decision } = parsed.data;
     const existing = await db.graphNode.findUnique({ where: { id: nodeId }, select: { id: true, type: true, label: true, source: true, confidence: true, description: true, createdAt: true } });
     if (!existing) return NextResponse.json({ error: "Elemento non trovato." }, { status: 404 });
+    if (!isReviewablePersonalNodeType(existing.type)) {
+      return NextResponse.json({ error: "Questo elemento appartiene alla base di conoscenza e non può diventare una memoria personale." }, { status: 409 });
+    }
 
     if (decision === "reconfirm") {
       if (existing.confidence !== "DECLARED") return NextResponse.json({ error: "Solo le informazioni confermate possono essere riconfermate." }, { status: 409 });
@@ -152,7 +147,7 @@ export async function POST(request: Request) {
       const fact = await tx.memoryFact.create({
         data: {
           subjectKey: "user",
-          propertyKey: categoryForType(existing.type),
+          propertyKey: categoryForPersonalNodeType(existing.type),
           value: existing.label,
           observedAt: existing.createdAt,
           confirmedAt: now,
