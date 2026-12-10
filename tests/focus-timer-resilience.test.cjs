@@ -8,6 +8,8 @@ test("focus timer restores a validated versioned session from local storage", ()
   assert.match(timer, /STORAGE_KEY = "pis-focus-timer-v1"/);
   assert.match(timer, /function isValidTimer\(value: unknown\)/);
   assert.match(timer, /Number\(timer\.durationSeconds\) <= 4 \* 60 \* 60/);
+  assert.match(timer, /timer\.isRunning\s*\? typeof timer\.endsAt === "number"/);
+  assert.match(timer, /Number\(timer\.remainingSeconds\) > 0/);
   assert.match(timer, /window\.localStorage\.getItem\(STORAGE_KEY\)/);
   assert.match(timer, /window\.localStorage\.setItem\(STORAGE_KEY, JSON\.stringify\(persisted\)\)/);
 });
