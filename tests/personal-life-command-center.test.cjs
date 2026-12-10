@@ -35,7 +35,7 @@ test("daily planning carries overdue work forward and respects fixed calendar ev
   const route = read("src/app/api/life/command-center/route.ts");
   assert.match(route, /task\.scheduledFor && task\.scheduledFor < start/);
   assert.match(route, /carryOverCount/);
-  assert.match(route, /events\.filter\(event => !event\.allDay\)/);
+  assert.match(route, /events\s*\.filter\(event => !event\.allDay\)/);
   assert.match(route, /nextEvent\.start - cursor/);
   assert.match(route, /kind: "BREAK"/);
   assert.match(route, /db\.dailyPlan\.upsert/);
