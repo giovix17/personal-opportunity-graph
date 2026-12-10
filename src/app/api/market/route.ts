@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { openai } from "@/lib/openai";
 import { withRetry } from "@/lib/retry";
+import { assertExternalAIConsent } from "@/lib/ai-consent";
 
 const requestSchema = z.object({
   idea: z.string().trim().min(3).max(2000),
@@ -23,6 +24,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Inserisci un'idea valida (3–2000 caratteri)." }, { status: 400 });
     }
     const idea = parsedInput.data.idea;
+    // The idea is sent to an external search provider when Tavily is configured.
+    await assertExternalAIConsent();
 
     // Web research is optional: a Tavily failure must not block local model analysis.
     let webContext = "";

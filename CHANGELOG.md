@@ -40,3 +40,9 @@
 - Returns HTTP 429 with Retry-After after the threshold and clears the bucket after successful authentication.
 - The limiter fails closed with HTTP 503 if its persistence layer is unavailable; no process-local rate-limit state is used.
 - Added an additive migration and regression tests; production Neon remains untouched.
+
+
+## Final security gate verification — 10 December 2026
+- Added an explicit consent check before optional Tavily market research so user ideas are not sent to external search before consent.
+- GitHub Actions run #535 passed on d1db801: PostgreSQL migrations, schema diff, unit/regression tests, TypeScript and production build.
+- Netlify Deploy Preview is ready on d1db801; authenticated visual review remains open.

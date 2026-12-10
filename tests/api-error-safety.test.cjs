@@ -137,3 +137,10 @@ test("login throttling is durable, atomic and uses only the Netlify client IP he
   assert.match(schema, /model AuthRateLimit/);
   assert.match(migration, /CREATE TABLE "AuthRateLimit"/);
 });
+
+
+test("market analysis requires consent before sending a user idea to external web research", () => {
+  const route = read("src/app/api/market/route.ts");
+  assert.match(route, /import \{ assertExternalAIConsent \} from "@\/lib\/ai-consent"/);
+  assert.ok(route.indexOf("await assertExternalAIConsent()") < route.indexOf('fetch("https://api.tavily.com/search"'));
+});

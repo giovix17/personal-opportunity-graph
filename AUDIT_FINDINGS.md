@@ -73,3 +73,10 @@ Last verified: 10 December 2026.
 - Login brute-force protection now uses a PostgreSQL atomic upsert with a 15-minute window and eight attempts per client address; addresses are stored only as keyed HMAC digests.
 - Additive migrations for PrivacyPreference and AuthRateLimit are part of the PR branch. They have not been applied to Neon; a production rollout requires a separately approved migration plan.
 - The CI run on the initial privacy-control commit exposed a migration/schema default mismatch and two outdated regression assertions. These were corrected in follow-up commits; the latest branch validation must be green before the phase is accepted.
+
+
+## Verification after security/privacy hardening — 10 December 2026
+- GitHub Actions run #535 passed on integration HEAD d1db801: disposable PostgreSQL migrations, migration/schema diff, all Node tests, TypeScript and production build.
+- Netlify Deploy Preview reports ready on the exact same HEAD d1db801. Authenticated visual/interaction review has not yet been performed.
+- External AI consent is checked before the optional Tavily request in market analysis as well as before shared chat completions and embeddings.
+- The latest known npm audit remains four moderate findings in the Cheerio selector dependency chain (css-what < 8.1.0); no high or critical findings were reported. The straightforward npm remediation requires a major downgrade of Cheerio, so it is not being forced without a compatibility review.

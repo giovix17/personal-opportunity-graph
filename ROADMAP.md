@@ -31,13 +31,14 @@ Preserve the existing product model and working capabilities. Prefer additive, t
 
 ## Phase 1 — Security, privacy, and operational reliability
 
-**Status: server-enforced AI consent implemented on the integration branch; migration and preview verification remain pending.**
+**Status: server-enforced consent and durable login throttling implemented; CI and exact Netlify preview are green. Authenticated interaction review and production migration approval remain pending.**
 
 1. **External AI data controls**
    - [x] Make it explicit when personal notes, projects, skills, or opportunities are sent to external AI providers.
    - [x] Provide a clear opt-in/opt-out control and enforce it server-side, not only in the UI.
    - [x] Default to denied when the preference row is missing or the database cannot be reached.
    - [x] Apply the same gate to chat completions and embedding generation.
+   - [x] Gate optional Tavily market research before any user idea is sent externally.
    - Keep deterministic and local/database-backed workflows useful when AI processing is disabled.
    - Do not silently change providers or send private content to a provider whose data terms have not been accepted.
 2. **Authentication hardening**
