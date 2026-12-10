@@ -48,3 +48,11 @@ Last verified: 10 December 2026.
 4. Review and resolve the four moderate dependency advisories.
 5. Add URL-addressable navigation and Playwright core journeys.
 6. Plan additive data-integrity improvements only after a read-only production schema/migration audit and explicit approval.
+
+
+## Remediations applied after the initial audit
+- `POST /api/briefing`: replaced raw exception responses with a generic 503 response, no-store caching, and sanitized server logging.
+- `POST /api/market`: added Zod input bounds (3–2000 characters), response validation, generic error responses, and a system/user prompt boundary that treats idea text and external web research as untrusted input. Tavily remains optional and is called only when `TAVILY_API_KEY` is configured; its cost and data terms must be checked before enabling it.
+- Added `tests/api-error-safety.test.cjs`; both regression checks passed locally with Node's test runner (2/2). Full GitHub Actions validation for the latest commit is still queued.
+- PR #88 Graph Connectivity Intelligence should not be integrated unchanged: its aggregation route excludes rejected nodes but does not apply the archive-KNOWLEDGE visibility exclusion used by `/api/graph` and `/api/dashboard/summary`. This can distort connectivity totals. Align the filters before integration.
+- PR #86 Decision Robustness Lab is a separate, additive UI improvement with its own successful test run; it can be considered after PR #91's current pipeline and preview are verified.
