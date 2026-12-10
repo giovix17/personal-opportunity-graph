@@ -65,3 +65,22 @@ test("login rejects backslash characters in redirect destinations", () => {
   const page = read("src/app/login/page.tsx");
   assert.ok(page.includes('!requestedNext.includes("\\\\")'));
 });
+
+
+test("proxy preserves requested query parameters through login and exempts only exact auth routes", () => {
+  const proxy = read("src/proxy.ts");
+  assert.match(proxy, /pathname === "\/login"/);
+  assert.match(proxy, /pathname === "\/api\/auth"/);
+  assert.match(proxy, /const requestedPath = `${pathname}${request\.nextUrl\.search}`/);
+  assert.match(proxy, /loginUrl\.searchParams\.set\("next", requestedPath\)/);
+  assert.doesNotMatch(proxy, /pathname\.startsWith\("\/api\/auth"\)/);
+});
+
+test("login validates redirect origin and preserves safe path, query and hash", () => {
+  const page = read("src/app/login/page.tsx");
+  assert.match(page, /function getSafeReturnPath/);
+  assert.match(page, /new URL\(value, window\.location\.origin\)/);
+  assert.match(page, /target\.origin !== window\.location\.origin/);
+  assert.match(page, /target\.pathname.*target\.search.*target\.hash/);
+  assert.match(page, /getSafeReturnPath\(new URLSearchParams/);
+});
