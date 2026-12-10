@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { assertExternalAIConsent } from "@/lib/ai-consent";
 
 type ChatParams = Parameters<OpenAI["chat"]["completions"]["create"]>[0];
 
@@ -101,6 +102,7 @@ function orderProviders(providers: Provider[], intent: ReturnType<typeof request
 }
 
 async function createCompletion(params: ChatParams): Promise<any> {
+  await assertExternalAIConsent();
   const providers = orderProviders(getProviders(), requestIntent(params));
   if (!providers.length) {
     throw new Error("Nessun provider AI gratuito configurato. Configura GEMINI_API_KEY, GROQ_API_KEY o OPENROUTER_API_KEY. I provider a pagamento sono disabilitati.");

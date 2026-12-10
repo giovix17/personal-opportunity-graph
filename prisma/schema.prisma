@@ -216,6 +216,12 @@ model MemoryRelation {
   @@index([targetFactId, relationType])
 }
 
+model PrivacyPreference {
+  id                String   @id @default("global")
+  externalAIEnabled Boolean  @default(false)
+  updatedAt         DateTime @updatedAt
+}
+
 model DecisionRecord {
   id              String   @id @default(cuid())
   title           String

@@ -22,3 +22,12 @@
 - Compared login credentials using Node's constant-time comparison primitive and disabled caching for auth responses.
 - Added regression coverage for navigation, redirect validation and authentication response behavior.
 - Login rate limiting remains a separate open security task; this release does not claim brute-force protection.
+
+
+## External AI privacy controls — 10 December 2026
+- Added a persistent PrivacyPreference record with external AI processing disabled by default.
+- Added authenticated GET/PUT preference endpoints with no-store responses and strict boolean validation.
+- Enforced fail-closed consent checks centrally before every chat completion and before Gemini embedding requests.
+- Added a Settings opt-in/opt-out control, fallback disclosure, and explanation that revocation does not erase previously transmitted data or stored embeddings.
+- Added an additive Prisma migration; it is validated only by disposable PostgreSQL CI and has not been applied to Neon.
+- Provider connectivity diagnostics remain available because they send only a synthetic technical prompt, not personal workspace content.

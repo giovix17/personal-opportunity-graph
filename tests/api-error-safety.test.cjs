@@ -71,3 +71,37 @@ test("proxy preserves requested query parameters through login and exempts only 
   assert.ok(proxy.includes('loginUrl.searchParams.set("next", requestedPath)'));
   assert.ok(!proxy.includes('pathname.startsWith("/api/auth")'));
 });
+
+
+test("external AI processing is disabled by default and consent is persisted server-side", () => {
+  const schema = read("prisma/schema.prisma");
+  const migration = read("prisma/migrations/20261210180000_external_ai_consent/migration.sql");
+  const route = read("src/app/api/privacy/ai-consent/route.ts");
+  assert.match(schema, /model PrivacyPreference/);
+  assert.match(schema, /externalAIEnabled Boolean\s+@default\(false\)/);
+  assert.match(migration, /"externalAIEnabled" BOOLEAN NOT NULL DEFAULT false/);
+  assert.match(route, /updateSchema = z\.object\(\{ enabled: z\.boolean\(\) \}\)/);
+  assert.match(route, /db\.privacyPreference\.upsert/);
+  assert.match(route, /enabled: preference\?\.externalAIEnabled === true/);
+  assert.match(route, /Cache-Control/);
+});
+
+test("chat completions and embedding generation fail closed without external AI consent", () => {
+  const consent = read("src/lib/ai-consent.ts");
+  const completion = read("src/lib/openai.ts");
+  const embeddings = read("src/lib/embeddings.ts");
+  assert.match(consent, /db\.privacyPreference\.findUnique/);
+  assert.match(consent, /preference\?\.externalAIEnabled !== true/);
+  assert.match(consent, /EXTERNAL_AI_CONSENT_REQUIRED/);
+  assert.ok(completion.indexOf("await assertExternalAIConsent()") < completion.indexOf("getProviders()"));
+  assert.ok(embeddings.indexOf("await assertExternalAIConsent()") < embeddings.indexOf("fetch("));
+});
+
+test("Settings exposes a default-off consent control and explains revocation limits", () => {
+  const settings = read("src/components/Settings.tsx");
+  assert.match(settings, /checked=\{aiConsent\}/);
+  assert.match(settings, /saveAIConsent\(event\.target\.checked\)/);
+  assert.match(settings, /Disattivo: le richieste AI personali e la creazione di embeddings restano bloccate/);
+  assert.match(settings, /non elimina eventuali dati già trasmessi/);
+  assert.match(settings, /prompt tecnico sintetico/);
+});
