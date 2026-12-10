@@ -24,7 +24,9 @@ export default function Login() {
         setError("Chiave non valida. Controlla e riprova.");
         return;
       }
-      router.replace("/");
+      const requestedNext = new URLSearchParams(window.location.search).get("next");
+      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\") ? requestedNext : "/";
+      router.replace(safeNext);
       router.refresh();
     } catch {
       setError("Connessione non disponibile. Riprova tra qualche istante.");
