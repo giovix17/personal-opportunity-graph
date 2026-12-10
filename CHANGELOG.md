@@ -52,5 +52,5 @@
 - Added an explicit allowlist of graph node types that can represent personal profile evidence; KNOWLEDGE and unknown types cannot be promoted into personal facts.
 - Memory review now excludes KNOWLEDGE/reference nodes and rejects direct API confirmation attempts for non-personal node types.
 - Graph discovery excludes KNOWLEDGE nodes and edges touching them, preserving the boundary between study/reference material and the personal profile.
-- Graph intelligence ignores rejected nodes when calculating active hubs, approved connections and isolation metrics, while retaining them in overall inventory counts.
+- Graph intelligence ignores rejected and KNOWLEDGE nodes when calculating active hubs, approved connections and isolation metrics, while retaining them in overall inventory counts.
 - Added regression tests for knowledge/profile separation, rejected-node handling and graph discovery filters.
