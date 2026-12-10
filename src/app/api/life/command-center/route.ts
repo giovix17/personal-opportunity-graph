@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { buildDailyBriefing, buildWeeklyReview } from "@/lib/life-proactivity";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -218,7 +219,8 @@ export async function GET(request: Request) {
     const eventsEnd = localDateTimeToUtc(addDays(dateKey, 8), "00:00", timeZone);
     const historyStart = addDays(dateKey, -29);
 
-    const [tasks, projectTasks, projects, events, routines, logs, goals, skills, decisions, memories, dailyPlan] = await Promise.all([
+    const weekStart = localDateTimeToUtc(addDays(dateKey, -6), "00:00", timeZone);
+    const [tasks, projectTasks, projects, events, routines, logs, goals, skills, decisions, memories, dailyPlan, completedLifeTasks, reviewedDecisionsThisWeek] = await Promise.all([
       db.lifeTask.findMany({ where: { status: { in: ["OPEN", "IN_PROGRESS"] } }, orderBy: [{ priority: "asc" }, { dueAt: "asc" }, { createdAt: "asc" }], take: 100 }),
       db.task.findMany({ where: { completed: false }, orderBy: { createdAt: "asc" }, take: 300, select: { id: true, projectId: true, title: true, createdAt: true } }),
       db.project.findMany({ where: { status: { not: "COMPLETED" } }, orderBy: { updatedAt: "desc" }, take: 100, select: { id: true, name: true, status: true, description: true, updatedAt: true } }),
@@ -230,6 +232,8 @@ export async function GET(request: Request) {
       db.decisionRecord.findMany({ where: { status: "OPEN", reviewAt: { lte: dayEnd } }, orderBy: { reviewAt: "asc" }, take: 30, select: { id: true, title: true, confidence: true, reviewAt: true, expectedOutcome: true } }),
       db.memoryFact.findMany({ where: { status: "CONFIRMED", archivedAt: null, supersededById: null, validTo: null }, orderBy: [{ lastVerifiedAt: "desc" }, { observedAt: "desc" }], take: 12, select: { id: true, propertyKey: true, value: true, sourceTitle: true, lastVerifiedAt: true, confidence: true } }),
       db.dailyPlan.findUnique({ where: { localDate: dateKey } }),
+      db.lifeTask.findMany({ where: { status: "COMPLETED", completedAt: { gte: weekStart, lt: dayEnd } }, select: { id: true, title: true, completedAt: true } }),
+      db.decisionRecord.count({ where: { reviewedAt: { gte: weekStart, lt: dayEnd } } }),
     ]);
     const projectNames = new Map(projects.map(project => [project.id, project.name]));
     const dayOfWeek = new Date(dateKey + "T12:00:00Z").getUTCDay();
@@ -256,6 +260,23 @@ export async function GET(request: Request) {
     const carryOverTasks = tasks.filter(task => task.scheduledFor && task.scheduledFor < dayStart).length;
     const oldOpenProjectTasks = projectTasks.filter(task => task.createdAt < new Date(now.getTime() - 7 * 86400000)).length;
     const activeProjectNames = new Map(projects.map(project => [project.id, project.name]));
+    const localHour = Number(partsAt(now, timeZone).hour);
+    const dailyBriefing = buildDailyBriefing({
+      localHour,
+      tasks: tasks.map(task => ({ title: task.title, dueAt: task.dueAt, scheduledFor: task.scheduledFor, carryOverCount: task.carryOverCount })),
+      decisions: decisions.map(item => ({ title: item.title, reviewAt: item.reviewAt })),
+      events: events.map(item => ({ title: item.title, startAt: item.startAt, allDay: item.allDay })),
+      routines: dueRoutines.map(item => ({ title: item.title, todayStatus: item.todayLog?.status || null })),
+      completedToday: completedLifeTasks.filter(item => item.completedAt && item.completedAt >= dayStart).length,
+    });
+    const weeklyReview = buildWeeklyReview({
+      completedTasks: completedLifeTasks.length,
+      openTasks: tasks.length,
+      carryOverTasks,
+      routineProgress: routineStats.map(item => ({ title: item.title, last7: item.last7, targetPerWeek: item.targetPerWeek })),
+      reviewedDecisions: reviewedDecisionsThisWeek,
+      activeGoals: goals.length,
+    });
 
     return NextResponse.json({
       date: dateKey, timeZone,
