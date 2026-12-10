@@ -145,7 +145,7 @@ export async function POST() {
               data: {
                 type: graphType,
                 label,
-                description: ("Estratto da: " + source.title + "\nEvidenza USER: " + evidence + "\nConfidenza AI: " + (item.confidence || "non specificata") + ". Da verificare prima di considerarlo un dato attuale.").slice(0, 1900),
+                description: ("Estratto da: " + source.title + "\nEvidenza USER: " + evidence + "\nIndice messaggio USER: " + sourceMessageIndex + "\nConfidenza AI: " + (item.confidence || "non specificata") + ". Da verificare prima di considerarlo un dato attuale.").slice(0, 1900),
                 source: sourceMarker,
                 confidence: "HYPOTHESIS",
               },

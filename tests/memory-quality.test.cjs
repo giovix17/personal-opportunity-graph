@@ -210,7 +210,7 @@ test("evidence must be contained in one USER message and cannot be stitched acro
     "[USER] Mi piace sviluppare prodotti digitali con strumenti open source.",
     "[ASSISTANT] Risposta non attribuibile.",
     "[USER] Preferisco costruire applicazioni con database PostgreSQL.",
-  ].join("\\n");
+  ].join("\n");
   assert.equal(extractUserMessageList(transcript).length, 2);
   assert.equal(findUserMessageIndex(transcript, "Mi piace sviluppare prodotti digitali con strumenti open source."), 0);
   assert.equal(findUserMessageIndex(transcript, "Preferisco costruire applicazioni con database PostgreSQL."), 1);

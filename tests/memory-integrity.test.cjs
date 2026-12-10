@@ -52,5 +52,6 @@ test("archive memory confirmation revalidates the original USER message and pers
   assert.match(route, /evidenceIsGrounded\(sourceMessage, evidence\)/);
   assert.match(route, /sourceMessageIndex: sourceType === "CHATGPT_ARCHIVE" \? sourceMessageIndex : null/);
   assert.match(route, /La citazione non è più verificabile nel singolo messaggio originale/);
-  assert.ok(route.indexOf("evidenceIsGrounded(sourceMessage, evidence)") < route.indexOf('where: { id: nodeId, confidence: "HYPOTHESIS" }'));
+  const confirmationFlow = route.slice(route.indexOf("const updated = await db.$transaction", route.indexOf("const archiveMatch")));
+  assert.ok(confirmationFlow.indexOf("evidenceIsGrounded(sourceMessage, evidence)") < confirmationFlow.indexOf('where: { id: nodeId, confidence: "HYPOTHESIS" }'));
 });
