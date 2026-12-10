@@ -11,7 +11,7 @@ test("memory review resolves only archive note titles for archive-derived candid
   assert.match(route, /db\.note\.findMany/);
   assert.match(route, /tags:\s*\{\s*contains:\s*"#chatgpt-archive"\s*\}/);
   assert.match(route, /select:\s*\{\s*id:\s*true,\s*title:\s*true\s*\}/);
-  assert.match(route, /sourceTitle:\\s*archiveSourceMatch\\s*\\?\\s*sourceTitleById\\.get/);
+  assert.match(route, /sourceTitle:\s*archiveSourceMatch\s*\?\s*sourceTitleById\.get/);
 });
 
 test("memory review exposes source title, original USER message index and exact evidence excerpt", () => {
