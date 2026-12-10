@@ -105,3 +105,14 @@ test("Settings exposes a default-off consent control and explains revocation lim
   assert.match(settings, /non elimina eventuali dati già trasmessi/);
   assert.match(settings, /prompt tecnico sintetico/);
 });
+
+
+test("note search falls back to local keyword search when AI embeddings are unavailable or not consented", () => {
+  const route = read("src/app/api/notes/search/route.ts");
+  assert.match(route, /let embedding: number\[\] \| null = null/);
+  assert.match(route, /embedding = await getEmbedding\(query\)/);
+  assert.match(route, /catch \{/);
+  assert.match(route, /if \(embedding\)/);
+  assert.match(route, /mode: "keyword"/);
+  assert.ok(route.indexOf("catch {") < route.indexOf("const keywordResults"));
+});
