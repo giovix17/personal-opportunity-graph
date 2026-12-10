@@ -18,4 +18,4 @@ The inspected .github/workflows/ci.yml runs:
 - Database backup/restore rehearsal.
 
 ## Current branch
-feat/dashboard-summary-performance adds tests/dashboard-summary.test.cjs. Its test results are pending a CI run; do not infer success from the tests being committed.
+feat/dashboard-summary-performance adds tests/dashboard-summary.test.cjs. GitHub Actions run #501 completed successfully: 120 tests passed, 0 failed; Prisma generation and disposable PostgreSQL migration checks passed; TypeScript and production build passed.
