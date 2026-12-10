@@ -45,7 +45,8 @@ export function Settings() {
   const [providerConfig, setProviderConfig] = useState<ProviderConfiguration | null>(null);
   const [aiConsent, setAiConsent] = useState(false);
   const [consentLoaded, setConsentLoaded] = useState(false);
-  const [savingConsent, setSavingConsent] = useState(false);\n  const [backupVerification, setBackupVerification] = useState<BackupVerification | null>(null);
+  const [savingConsent, setSavingConsent] = useState(false);
+  const [backupVerification, setBackupVerification] = useState<BackupVerification | null>(null);
 
   useEffect(() => {
     let active = true;
