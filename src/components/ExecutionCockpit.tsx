@@ -13,16 +13,62 @@ type CockpitData = { focus?: FocusData; portfolio?: PortfolioData; opportunities
 
 const kindLabels = { DECISION: "DECISIONE DA RIVEDERE", TASK: "ATTIVITÀ FERMA", PROJECT: "PROGETTO DA ATTIVARE" };
 
-async function readJson<T>(path: string, signal: AbortSignal): Promise<T> {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isFocusData(value: unknown): value is FocusData {
+  if (!isRecord(value) || !isRecord(value.counts) || !Array.isArray(value.recommendations) || !isRecord(value.coverage)) return false;
+  const counts = value.counts;
+  return ["dueDecisionReviews", "longOpenTasks", "projectsWithoutTasks", "totalSuggestions"].every(key => isNumber(counts[key])) &&
+    value.recommendations.every(item => isRecord(item) &&
+      typeof item.id === "string" &&
+      ["DECISION", "TASK", "PROJECT"].includes(String(item.kind)) &&
+      typeof item.title === "string" &&
+      typeof item.detail === "string" &&
+      typeof item.reason === "string");
+}
+
+function isPortfolioData(value: unknown): value is PortfolioData {
+  if (!isRecord(value) || !isRecord(value.totals)) return false;
+  return ["activeProjects", "completedProjects", "openTasks", "completedTasks", "projectsReadyToExecute", "projectsNeedingFirstTask", "projectsToReview"]
+    .every(key => isNumber(value.totals[key]));
+}
+
+function isOpportunityData(value: unknown): value is OpportunityData {
+  return isRecord(value) && Array.isArray(value.items) && value.items.every(item =>
+    isRecord(item) &&
+    typeof item.key === "string" &&
+    typeof item.title === "string" &&
+    typeof item.angle === "string" &&
+    typeof item.rationale === "string" &&
+    typeof item.experiment === "string" &&
+    isNumber(item.score) &&
+    (item.evidenceStrength === "strong" || item.evidenceStrength === "moderate")
+  );
+}
+
+function isGrowthData(value: unknown): value is GrowthData {
+  if (!isRecord(value) || !isRecord(value.summary)) return false;
+  return ["skillsTracked", "skillsWithGap", "skillsLinkedToProjects", "skillsLinkedToOpportunities"]
+    .every(key => isNumber(value.summary[key]));
+}
+
+async function readJson<T>(path: string, signal: AbortSignal, validate: (value: unknown) => value is T): Promise<T> {
   const response = await fetch(path, { cache: "no-store", signal });
   const result: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = typeof result === "object" && result !== null && "error" in result && typeof result.error === "string"
+    const message = isRecord(result) && typeof result.error === "string"
       ? result.error
       : "Un dato non è disponibile.";
     throw new Error(message);
   }
-  return result as T;
+  if (!validate(result)) throw new Error("La risposta del servizio non ha il formato atteso.");
+  return result;
 }
 
 export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: string) => void }) {
@@ -38,10 +84,10 @@ export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: str
     setLoading(true);
     setError("");
     const results = await Promise.allSettled([
-      readJson<FocusData>("/api/intelligence/execution-focus", controller.signal),
-      readJson<PortfolioData>("/api/intelligence/portfolio", controller.signal),
-      readJson<OpportunityData>("/api/intelligence/opportunities", controller.signal),
-      readJson<GrowthData>("/api/growth/roadmap", controller.signal),
+      readJson("/api/intelligence/execution-focus", controller.signal, isFocusData),
+      readJson("/api/intelligence/portfolio", controller.signal, isPortfolioData),
+      readJson("/api/intelligence/opportunities", controller.signal, isOpportunityData),
+      readJson("/api/growth/roadmap", controller.signal, isGrowthData),
     ]);
     if (controller.signal.aborted) return;
     const [focus, portfolio, opportunities, growth] = results;
