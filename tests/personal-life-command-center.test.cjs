@@ -123,7 +123,7 @@ test("Netlify deploy previews use synthetic life data and never query the produc
   assert.match(route, /PIS_DEPLOY_CONTEXT === "deploy-preview"/);
   assert.match(route, /PIS_DEPLOY_CONTEXT === "branch-deploy"/);
   assert.match(route, /buildLifePreviewFixture\(dateKey, timeZone\)/);
-  assert.ok(route.indexOf("buildLifePreviewFixture") < route.indexOf("db.lifeTask.findMany"));
+  assert.ok(route.indexOf('if (process.env.PIS_DEPLOY_CONTEXT') < route.indexOf("db.lifeTask.findMany"));
   assert.match(fixture, /previewMode: true, readOnly: true/);
   assert.match(fixture, /demo-task-1/);
   assert.match(fixture, /demo-goal-1/);
