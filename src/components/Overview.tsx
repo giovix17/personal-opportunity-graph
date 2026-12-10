@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   ArrowRight, ArrowUpRight, BrainCircuit, BookOpen, CheckCircle2, ChevronDown,
-  Compass, FolderKanban, GraduationCap, Lightbulb, Link2, Network, Plus,
+  FolderKanban, GraduationCap, Lightbulb, Link2, Network, Plus,
   RefreshCw, SlidersHorizontal, Sparkles, Target, TrendingUp,
 } from "lucide-react";
 import { toast } from "sonner";
