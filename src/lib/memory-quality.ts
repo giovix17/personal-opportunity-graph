@@ -142,3 +142,28 @@ export function extractUserMessages(transcript: string) {
   }
   return userMessages.join("\n\n");
 }
+
+
+/**
+ * Only explicit personal-profile node types may be reviewed as personal memory.
+ * KNOWLEDGE is reference/study material and is deliberately kept separate.
+ */
+export const PERSONAL_NODE_TYPE_CATEGORIES = {
+  INTEREST: "interest",
+  SKILL: "skill",
+  GOAL: "goal",
+  PROJECT: "project",
+  OPPORTUNITY: "idea",
+  PROBLEM: "open_loop",
+  CURIOSITY: "interest",
+} as const;
+
+export function isReviewablePersonalNodeType(type: unknown): type is keyof typeof PERSONAL_NODE_TYPE_CATEGORIES {
+  return typeof type === "string" && Object.prototype.hasOwnProperty.call(PERSONAL_NODE_TYPE_CATEGORIES, type);
+}
+
+export function categoryForPersonalNodeType(type: unknown): string {
+  if (type === "KNOWLEDGE") return "knowledge";
+  if (!isReviewablePersonalNodeType(type)) return "unknown";
+  return PERSONAL_NODE_TYPE_CATEGORIES[type];
+}
