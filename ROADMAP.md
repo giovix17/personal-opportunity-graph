@@ -177,3 +177,11 @@ A roadmap item is not complete because code was committed. It is complete only w
 - [x] Add deep linking to the decision journal and regression coverage.
 - [ ] Integrate external calendar providers only after a privacy/permission review; current calendar is manually managed inside the workspace.
 - [ ] Enable production writes only after the single-Neon migration is reviewed and explicitly authorized.
+
+
+## Proactive Life Intelligence — 10 December 2026
+- [x] Add context-aware daily briefing (morning / daytime / evening) with overdue work, carry-over, decision reviews, upcoming events, routine check-ins, one suggested next action and a reflection prompt.
+- [x] Add weekly review based on completed/open/carry-over tasks, routine target consistency, reviewed decisions and active goals.
+- [x] Keep the proactivity engine deterministic and grounded in persisted user activity; no external AI calls or paid services.
+- [x] Add isolated synthetic demo data for Netlify Deploy Preview so the Life Command Center can be viewed without querying new life-domain tables in production Neon.
+- [x] Clearly label preview data and prevent Life Command Center writes from the preview UI; the existing server-side preview guard continues to reject all non-safe requests.
