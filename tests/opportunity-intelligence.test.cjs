@@ -14,3 +14,33 @@ test("existing generated titles are suppressed and result count is bounded",()=>
 test("unapproved edges cannot strengthen candidate evidence or appear as approved rationale",()=>{const result=buildOpportunityCandidates(nodes,[{sourceId:"skill",targetId:"problem",type:"RELATES_TO",motivation:"Suggerimento AI non revisionato.",relevance:1,approved:false}],[],[]);const item=result.find(x=>x.angle==="Problema × competenza");assert.ok(item);assert.equal(item.evidenceStrength,"moderate");assert.equal(item.connection,null);assert.ok(item.scoreExplanation.some(x=>x.includes("Nessuna connessione approvata")));});
 
 test("approved connection provenance and motivation are returned explicitly",()=>{const result=buildOpportunityCandidates(nodes,[{sourceId:"skill",targetId:"problem",type:"RELATES_TO",motivation:"Competenza utile al problema.",relevance:.8,approved:true}],[],[]);const item=result.find(x=>x.angle==="Problema × competenza");assert.equal(item.connection.type,"RELATES_TO");assert.equal(item.connection.motivation,"Competenza utile al problema.");assert.equal(item.connection.relevance,.8);assert.ok(item.scoreExplanation.some(x=>x.includes("Connessione approvata")));});
+
+test("three-signal opportunities require at least two approved relationships and preserve all provenance",()=>{
+ const edges=[
+  {sourceId:"interest",targetId:"skill",type:"INTEREST_TO_SKILL",motivation:"La competenza può essere applicata al settore.",relevance:.8,approved:true},
+  {sourceId:"skill",targetId:"problem",type:"SKILL_TO_PROBLEM",motivation:"La competenza affronta il problema.",relevance:.9,approved:true}
+ ];
+ const result=buildOpportunityCandidates(nodes,edges,[{name:"Video editing",category:"Creative",currentLevel:2,targetLevel:4}],[]);
+ const item=result.find(x=>x.angle==="Interesse × competenza × problema");
+ assert.ok(item);
+ assert.equal(item.evidence.length,3);
+ assert.equal(item.connections.length,2);
+ assert.equal(item.evidenceStrength,"strong");
+ assert.match(item.title,/Musica rap/);
+ assert.ok(item.scoreExplanation.some(line=>line.includes("2 relazioni approvate")));
+ assert.match(item.skillGap,/2\/5/);
+});
+
+test("a single approved edge is insufficient to manufacture a three-signal opportunity",()=>{
+ const result=buildOpportunityCandidates(nodes,[{sourceId:"interest",targetId:"skill",type:"RELATED",motivation:null,relevance:1,approved:true}],[],[]);
+ assert.equal(result.some(item=>item.angle==="Interesse × competenza × problema"),false);
+});
+
+test("unapproved relationships cannot complete a three-signal opportunity",()=>{
+ const edges=[
+  {sourceId:"interest",targetId:"skill",type:"RELATED",motivation:null,relevance:1,approved:true},
+  {sourceId:"skill",targetId:"problem",type:"SUGGESTED",motivation:"AI suggestion",relevance:1,approved:false}
+ ];
+ const result=buildOpportunityCandidates(nodes,edges,[],[]);
+ assert.equal(result.some(item=>item.angle==="Interesse × competenza × problema"),false);
+});
