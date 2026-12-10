@@ -2,7 +2,6 @@
 
 ## P0 — Reliability and clarity
 - Keep the dashboard fast by using aggregate endpoints rather than full collections.
-- Complete CI validation for feat/dashboard-summary-performance.
 - Review PR #70/#88/#89 dependency graph and consolidate without losing capabilities.
 - Verify the Netlify preview commit and runtime independently.
 - Audit authentication and authorization on every sensitive API route.
