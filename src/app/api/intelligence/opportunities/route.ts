@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { buildOpportunityCandidates } from "@/lib/opportunity-intelligence";
+import { attachOpportunitySourceLineage } from "@/lib/opportunity-source-lineage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,8 @@ async function readSignals() {
 export async function GET() {
   try {
     const {nodes,edges,skills,opportunities}=await readSignals();
-    const items=buildOpportunityCandidates(nodes,edges,skills,opportunities);
+    const candidates=buildOpportunityCandidates(nodes,edges,skills,opportunities);
+    const items=await attachOpportunitySourceLineage(candidates,nodes);
     return NextResponse.json({ items, meta:{confirmedSignals:nodes.length,approvedConnections:edges.length,generatedAt:new Date().toISOString(),method:"deterministic-pair-and-triad-evidence-rules",persisted:false} }, {headers:{"Cache-Control":"no-store"}});
   } catch(error) {
     console.error("Opportunity intelligence failed:",error);
@@ -34,6 +36,7 @@ export async function POST(request:Request) {
     const {nodes,edges,skills,opportunities}=await readSignals();
     const candidate=buildOpportunityCandidates(nodes,edges,skills,opportunities).find(item=>item.key===input.data.key);
     if(!candidate) return NextResponse.json({error:"La proposta non è più disponibile o è già stata salvata. Aggiorna il radar."},{status:409});
+    const [enrichedCandidate]=await attachOpportunitySourceLineage([candidate],nodes);
     const item=await db.$transaction(async tx=>{
       const duplicate=await tx.opportunity.findFirst({where:{name:candidate.title}});
       if(duplicate) return null;
@@ -43,7 +46,7 @@ export async function POST(request:Request) {
         problem:candidate.evidence.map(signal=>signal.label).join(" × "),
         target:"Da validare con un piccolo esperimento",
         solution:candidate.experiment,
-        scores:JSON.stringify({evidenceScore:candidate.score,explanation:candidate.scoreExplanation,evidenceStrength:candidate.evidenceStrength,connection:candidate.connection,connections:candidate.connections}),
+        scores:JSON.stringify({evidenceScore:candidate.score,explanation:candidate.scoreExplanation,evidenceStrength:candidate.evidenceStrength,connection:candidate.connection,connections:candidate.connections,evidence:candidate.evidence,sourceLineage:enrichedCandidate.evidence}),
         weightedScore:candidate.score/20,status:"NEW",linkedNodeIds:JSON.stringify(candidate.evidence.map(signal=>signal.id)),
       }});
     });
