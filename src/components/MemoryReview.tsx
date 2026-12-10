@@ -140,7 +140,7 @@ export function MemoryReview() {
                   </span>
                 </div>
                 {evidence && <p className="mt-2 rounded-lg px-3 py-2 text-xs leading-relaxed" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>{evidence}</p>}
-                {item.isArchiveDerived && !item.sourceTitle && <p className="mt-2 text-[10px]" style={{ color: "var(--text-muted)" }}>Titolo della fonte non disponibile: la provenienza verrà ricontrollata prima della conferma.</p>}
+                {item.isArchiveDerived && (!item.sourceTitle || item.sourceMessageIndex === null || item.sourceMessageIndex === undefined) && <p className="mt-2 text-[10px]" style={{ color: "var(--text-muted)" }}>Provenienza incompleta: titolo della fonte o indice del messaggio non disponibile. La conferma richiederà il recupero della fonte originale.</p>}
                 {item.qualityReasons && item.qualityReasons.length > 0 && <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>Da valutare: {item.qualityReasons.join("; ")}.</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {item.confidence === "DECLARED" ? (
