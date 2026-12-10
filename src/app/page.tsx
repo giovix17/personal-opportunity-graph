@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { Sidebar } from "@/components/Sidebar";
 import { Overview } from "@/components/Overview";
@@ -44,6 +44,30 @@ export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
+  const navigate = useCallback((id: string) => {
+    if (!Object.prototype.hasOwnProperty.call(TITLES, id)) return;
+    setActive(id);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (id === "overview") url.searchParams.delete("workspace");
+      else url.searchParams.set("workspace", id);
+      window.history.pushState({ workspace: id }, "", url);
+    }
+    setSidebarOpen(false);
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("workspace");
+    if (requested && Object.prototype.hasOwnProperty.call(TITLES, requested)) setActive(requested);
+    const handlePopState = () => {
+      const current = new URLSearchParams(window.location.search).get("workspace");
+      setActive(current && Object.prototype.hasOwnProperty.call(TITLES, current) ? current : "overview");
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
   useEffect(() => {
     const handleShortcuts = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -66,8 +90,8 @@ export default function Home() {
       <Toaster position="top-right" richColors closeButton toastOptions={{ duration: 3800 }} />
       <FocusTimer />
       {quickAddOpen && <QuickAdd isOpen onClose={() => setQuickAddOpen(false)} />}
-      {paletteOpen && <CommandPalette isOpen onClose={() => setPaletteOpen(false)} onNavigate={setActive} onQuickAdd={() => setQuickAddOpen(true)} />}
-      <Sidebar active={active} onChange={setActive} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      {paletteOpen && <CommandPalette isOpen onClose={() => setPaletteOpen(false)} onNavigate={navigate} onQuickAdd={() => setQuickAddOpen(true)} />}
+      <Sidebar active={active} onChange={navigate} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <main id="main-content" className="app-main">
         <header className="app-topbar">
@@ -89,7 +113,7 @@ export default function Home() {
         </header>
 
         <div className="app-content"><div className="app-content-inner animate-enter">
-          {active === "overview" && <Overview onNavigate={setActive}/>}
+          {active === "overview" && <Overview onNavigate={navigate}/>}
           {active === "graph" && <GraphView/>}
           {active === "creation" && <CreationHub/>}
           {active === "work" && <WorkHub/>}
