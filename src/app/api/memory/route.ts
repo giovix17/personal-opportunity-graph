@@ -39,9 +39,21 @@ export async function GET(request: Request) {
       select: { id: true, type: true, label: true, description: true, source: true, confidence: true, createdAt: true, updatedAt: true },
     });
 
+    const archiveNoteIds = [...new Set(candidates
+      .map(item => item.source?.match(/^chatgpt-archive:(.+)$/)?.[1])
+      .filter((id): id is string => Boolean(id)))];
+    const sourceNotes = archiveNoteIds.length
+      ? await db.note.findMany({
+          where: { id: { in: archiveNoteIds }, tags: { contains: "#chatgpt-archive" } },
+          select: { id: true, title: true },
+        })
+      : [];
+    const sourceTitleById = new Map(sourceNotes.map(note => [note.id, note.title]));
+
     const enriched = candidates.map(item => {
       const evidence = readEvidence(item.description);
-      const isArchiveDerived = Boolean(item.source?.startsWith("chatgpt-archive:"));
+      const archiveSourceMatch = item.source?.match(/^chatgpt-archive:(.+)$/);
+      const isArchiveDerived = Boolean(archiveSourceMatch);
       const confidence = readConfidence(item.description);
       const quality = scoreMemoryCandidate({
         category: categoryForPersonalNodeType(item.type),
@@ -55,6 +67,7 @@ export async function GET(request: Request) {
         ...item,
         evidence,
         sourceMessageIndex: readSourceMessageIndex(item.description),
+        sourceTitle: archiveSourceMatch ? sourceTitleById.get(archiveSourceMatch[1]) ?? null : null,
         isArchiveDerived,
         qualityScore: isArchiveDerived ? quality.score : 100,
         qualityReasons: isArchiveDerived ? quality.reasons : [],

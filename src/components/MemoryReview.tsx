@@ -10,6 +10,7 @@ type MemoryItem = {
   label: string;
   description: string | null;
   source: string | null;
+  sourceTitle?: string | null;
   createdAt: string;
   evidence?: string;
   sourceMessageIndex?: number | null;
@@ -127,7 +128,9 @@ export function MemoryReview() {
               <article key={item.id} className="memory-review-item">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="memory-review-type">{typeLabels[item.type] || item.type}</span>
-                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{sourceLabel}{item.sourceMessageIndex !== null && item.sourceMessageIndex !== undefined ? ` · Messaggio USER #${item.sourceMessageIndex + 1}` : ""}</span>
+                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{sourceLabel}</span>
+                  {item.sourceTitle && <span className="max-w-full truncate text-[10px]" style={{ color: "var(--text-muted)" }}>· Fonte: {item.sourceTitle}</span>}
+                  {item.sourceMessageIndex !== null && item.sourceMessageIndex !== undefined && <span className="rounded-full px-2 py-0.5 text-[10px] font-medium" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>{`Messaggio USER #${item.sourceMessageIndex + 1}`}</span>}
                   {item.isArchiveDerived && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: item.qualityBand === "strong" ? "rgba(16,185,129,.12)" : item.qualityBand === "moderate" ? "rgba(245,158,11,.12)" : "rgba(239,68,68,.12)", color: item.qualityBand === "strong" ? "#10b981" : item.qualityBand === "moderate" ? "#d97706" : "#ef4444" }}>Qualità {item.qualityScore}/100</span>}
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -136,7 +139,8 @@ export function MemoryReview() {
                     {item.freshness === "stale" ? "Da riconfermare" : item.freshness === "aging" ? "Da aggiornare" : "Recente"} · {item.ageDays || 0} gg
                   </span>
                 </div>
-                {evidence && <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>{evidence}</p>}
+                {evidence && <p className="mt-2 rounded-lg px-3 py-2 text-xs leading-relaxed" style={{ background: "var(--surface-soft)", color: "var(--text-muted)" }}>{evidence}</p>}
+                {item.isArchiveDerived && (!item.sourceTitle || item.sourceMessageIndex === null || item.sourceMessageIndex === undefined) && <p className="mt-2 text-[10px]" style={{ color: "var(--text-muted)" }}>Provenienza incompleta: titolo della fonte o indice del messaggio non disponibile. La conferma richiederà il recupero della fonte originale.</p>}
                 {item.qualityReasons && item.qualityReasons.length > 0 && <p className="mt-2 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>Da valutare: {item.qualityReasons.join("; ")}.</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {item.confidence === "DECLARED" ? (
