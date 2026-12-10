@@ -154,7 +154,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
     <div className="home-dashboard animate-enter">
       <section className="home-welcome">
         <div className="home-welcome-copy">
-          <div className="home-eyebrow"><span className="home-live-dot" /> IL TUO WORKSPACE <span>·</span> {dateLabel}</div>
+          <div className="home-eyebrow"><span className="home-live-dot" /> IL TUO SPAZIO PERSONALE <span>·</span> {dateLabel}</div>
           <h2>Cosa conta oggi?<br /><span>Partiamo da qui.</span></h2>
           <p>Un assistente per mettere ordine tra vita personale, studio, lavoro, idee e decisioni. Un passo alla volta, senza perdere di vista ciò che conta.</p>
         </div>
