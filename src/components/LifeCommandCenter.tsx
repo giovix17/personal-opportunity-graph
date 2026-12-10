@@ -70,7 +70,63 @@ export function LifeCommandCenter({ onNavigate }: { onNavigate: (destination: st
   useEffect(() => { void refresh(); }, [refresh]);
 
   const mutate = async (action: string, payload: Record<string, unknown> = {}) => {
-    if (data?.readOnly) { toast.info("Anteprima dimostrativa: le modifiche non vengono salvate."); return null; }
+    if (data?.readOnly) {
+      const now = new Date().toISOString();
+      setData(current => {
+        if (!current) return current;
+        const next = { ...current, generatedAt: now };
+        if (action === "task.create") {
+          const item = { id: "demo-task-" + Date.now(), title: String(payload.title || "Nuova attività"), priority: Number(payload.priority || 3), overdue: false, carryOver: false, estimatedMinutes: Number(payload.estimatedMinutes || 45) };
+          next.tasks = [item, ...current.tasks];
+          next.metrics = { ...current.metrics, openLifeTasks: current.metrics.openLifeTasks + 1 };
+        } else if (action === "task.update") {
+          const id = String(payload.id || "");
+          if (payload.status === "COMPLETED") {
+            const task = current.tasks.find(item => item.id === id);
+            next.tasks = current.tasks.filter(item => item.id !== id);
+            next.metrics = { ...current.metrics, openLifeTasks: Math.max(0, current.metrics.openLifeTasks - (task ? 1 : 0)), carryOverTasks: Math.max(0, current.metrics.carryOverTasks - (task?.carryOver ? 1 : 0)) };
+          } else {
+            next.tasks = current.tasks.map(item => item.id === id ? { ...item, carryOver: Boolean(payload.carryOver) || item.carryOver, overdue: false } : item);
+            if (payload.carryOver) next.metrics = { ...current.metrics, carryOverTasks: current.metrics.carryOverTasks + 1 };
+          }
+        } else if (action === "goal.create") {
+          next.goals = [{ id: "demo-goal-" + Date.now(), title: String(payload.title || "Nuovo obiettivo"), progress: 0, area: "PERSONAL" }, ...current.goals];
+          next.metrics = { ...current.metrics, activeGoals: (current.metrics.activeGoals || 0) + 1 };
+        } else if (action === "goal.update") {
+          next.goals = current.goals.map(item => item.id === payload.id ? { ...item, progress: Number(payload.progress || 0) } : item);
+        } else if (action === "routine.create") {
+          const id = "demo-routine-" + Date.now();
+          next.routines = [...current.routines, { id, title: String(payload.title || "Nuova routine"), estimatedMinutes: 15, targetPerWeek: Number(payload.targetPerWeek || 5), todayLog: null }];
+          next.routineStats = [...current.routineStats, { id, last7: 0, streak: 0, targetPerWeek: Number(payload.targetPerWeek || 5) }];
+          next.metrics = { ...current.metrics, routinesDue: current.metrics.routinesDue + 1 };
+        } else if (action === "routine.log") {
+          const id = String(payload.routineId || "");
+          const status = String(payload.status || "DONE");
+          const routine = current.routines.find(item => item.id === id);
+          const wasDone = routine?.todayLog?.status === "DONE";
+          next.routines = current.routines.map(item => item.id === id ? { ...item, todayLog: { status } } : item);
+          next.routineStats = current.routineStats.map(item => item.id === id ? { ...item, last7: item.last7 + (status === "DONE" && !wasDone ? 1 : 0), streak: status === "DONE" ? item.streak + (wasDone ? 0 : 1) : item.streak } : item);
+          if (status === "DONE" && !wasDone) next.metrics = { ...current.metrics, routinesDone: current.metrics.routinesDone + 1 };
+        } else if (action === "event.create") {
+          const startAt = String(payload.startAt || now);
+          const endAt = String(payload.endAt || now);
+          next.events = [...current.events, { id: "demo-event-" + Date.now(), title: String(payload.title || "Nuovo impegno"), startAt, endAt, allDay: false, isToday: startAt.slice(0, 10) === current.date, location: null }];
+          next.metrics = { ...current.metrics, eventsToday: current.metrics.eventsToday + (startAt.slice(0, 10) === current.date ? 1 : 0) };
+        } else if (action === "event.delete") {
+          const event = current.events.find(item => item.id === payload.id);
+          next.events = current.events.filter(item => item.id !== payload.id);
+          if (event?.isToday) next.metrics = { ...current.metrics, eventsToday: Math.max(0, current.metrics.eventsToday - 1) };
+        } else if (action === "projectTask.complete") {
+          next.projectTasks = current.projectTasks.filter(item => item.id !== payload.id);
+          next.metrics = { ...current.metrics, oldOpenProjectTasks: Math.max(0, current.metrics.oldOpenProjectTasks - 1) };
+        } else if (action === "plan.generate") {
+          next.dailyPlan = { ...(current.dailyPlan || { schedule: [] }), availableMinutes: Number(payload.availableMinutes || minutes), startTime: String(payload.startTime || startTime), energy: String(payload.energy || energy) };
+        }
+        return next;
+      });
+      toast.success("Demo aggiornata. Le modifiche restano solo in questa sessione.");
+      return { ok: true, preview: true };
+    }
     setBusy(action);
     try {
       const response = await fetch("/api/life/command-center", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...payload }) });
@@ -105,7 +161,7 @@ export function LifeCommandCenter({ onNavigate }: { onNavigate: (destination: st
       </div>
     </div>
 
-    {data?.previewMode && <div role="status" className="rounded-2xl border p-3 text-xs" style={{ background: "var(--surface-soft)", borderColor: "var(--border)" }}><strong>Anteprima interattiva in sola lettura.</strong> Questo pannello usa dati dimostrativi e non legge dati personali da Neon. Le scritture sono disabilitate in tutta la preview.</div>}
+    {data?.previewMode && <div role="status" className="rounded-2xl border p-3 text-xs" style={{ background: "var(--surface-soft)", borderColor: "var(--border)" }}><strong>Modalità demo interattiva.</strong> Puoi provare attività, obiettivi, routine, agenda e pianificazione. Le modifiche sono temporanee, restano solo in questa scheda e non vengono inviate a Neon.</div>}
 
     <div className="grid gap-4 xl:grid-cols-2">
       <section className="rounded-3xl border p-5" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
