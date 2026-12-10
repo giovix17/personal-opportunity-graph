@@ -77,6 +77,7 @@ export function GraphView({ focusNodeId }: { focusNodeId?: string }) {
       return;
     }
     if (lastFocusedNodeRef.current === focusNodeId) return;
+    setSelectedNode(null);
     const target = allNodes.find(node => node.id === focusNodeId);
     if (!target) return;
     lastFocusedNodeRef.current = focusNodeId;
