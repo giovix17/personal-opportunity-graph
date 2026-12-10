@@ -104,3 +104,13 @@
 - Home dashboard and navigation now foreground the personal assistant.
 - External AI consent, free-only provider routing and no-automatic-write boundaries remain in force.
 - Added regression coverage for assistant mode, context, autonomy and privacy.
+
+
+## Personal Life Command Center — 10 December 2026
+- Added persistent life goals, personal tasks, calendar events, recurring routines, routine check-ins and daily plans.
+- Added a daily command center to the home dashboard with carry-over handling, routine consistency, calendar, goal progress, decision reviews, skills and confirmed-memory sources.
+- Added a deterministic daily planner that uses actual tasks, overdue work, decisions, routines and fixed events; no external AI provider is called by the life operations API.
+- Added explicit actions for task completion/rescheduling, routine check-ins, goal progress and event management; overlapping calendar events are rejected.
+- Expanded Personal Life Assistant context to include goals, routines, life tasks, upcoming events and the latest daily plan.
+- Added a direct decision-journal deep link and regression tests.
+- Migration adds six new models/tables. No production migration or deployment was performed.
