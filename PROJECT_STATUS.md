@@ -93,3 +93,10 @@ Last verified: 10 December 2026.
 - The source lookup selects only archive note ID/title and never returns full note content to the browser.
 - Regression tests cover the lineage contract and UI/persistence wiring; CI verification is pending.
 - No schema migration, production Neon read/write, new dependency, paid API, merge or production deployment.
+
+
+## Personal Life Assistant — 10 December 2026
+- Draft branch introduces a life-oriented default chat persona, recent decision context, and dashboard/navigation language oriented around daily personal support.
+- The assistant remains subject to existing external-AI consent and free-provider-only policy. It can propose next steps but does not claim to create tasks or reminders.
+- Regression test added for mode selection, decision context, autonomy boundaries and privacy guard.
+- No schema migration, new dependency, paid API, production database access, merge or deployment.
