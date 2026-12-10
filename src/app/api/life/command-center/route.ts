@@ -134,6 +134,7 @@ type PlanCandidate = {
 function buildSchedule(
   candidates: PlanCandidate[],
   events: Array<{ id: string; title: string; startAt: Date; endAt: Date; allDay: boolean }>,
+  localDate: string,
   timeZone: string,
   startTime: string,
   availableMinutes: number,
@@ -142,9 +143,11 @@ function buildSchedule(
   let remaining = availableMinutes;
   let focusSinceBreak = 0;
   let eventIndex = 0;
+  const dayStart = localDateTimeToUtc(localDate, "00:00", timeZone);
+  const dayEnd = localDateTimeToUtc(addDays(localDate, 1), "00:00", timeZone);
   const fixed = events
     .filter(event => !event.allDay)
-    .map(event => ({ ...event, start: localMinute(event.startAt, timeZone), end: localMinute(event.endAt, timeZone) }))
+    .map(event => ({ ...event, start: event.startAt < dayStart ? 0 : localMinute(event.startAt, timeZone), end: event.endAt > dayEnd ? 1440 : localMinute(event.endAt, timeZone) }))
     .filter(event => event.end > cursor)
     .sort((a, b) => a.start - b.start);
   const schedule: Array<Record<string, string | number | boolean>> = [];
@@ -219,7 +222,7 @@ export async function GET(request: Request) {
       db.lifeTask.findMany({ where: { status: { in: ["OPEN", "IN_PROGRESS"] } }, orderBy: [{ priority: "asc" }, { dueAt: "asc" }, { createdAt: "asc" }], take: 100 }),
       db.task.findMany({ where: { completed: false }, orderBy: { createdAt: "asc" }, take: 300, select: { id: true, projectId: true, title: true, createdAt: true } }),
       db.project.findMany({ where: { status: { not: "COMPLETED" } }, orderBy: { updatedAt: "desc" }, take: 100, select: { id: true, name: true, status: true, description: true, updatedAt: true } }),
-      db.calendarEvent.findMany({ where: { startAt: { gte: dayStart, lt: eventsEnd } }, orderBy: { startAt: "asc" }, take: 100 }),
+      db.calendarEvent.findMany({ where: { startAt: { lt: eventsEnd }, endAt: { gt: dayStart } }, orderBy: { startAt: "asc" }, take: 100 }),
       db.lifeRoutine.findMany({ where: { active: true }, orderBy: [{ category: "asc" }, { createdAt: "asc" }], take: 50 }),
       db.routineLog.findMany({ where: { dayKey: { gte: historyStart, lte: dateKey } }, orderBy: { dayKey: "desc" }, take: 1000 }),
       db.lifeGoal.findMany({ where: { status: "ACTIVE" }, orderBy: [{ targetDate: "asc" }, { updatedAt: "desc" }], take: 50 }),
@@ -409,7 +412,7 @@ export async function POST(request: Request) {
         db.lifeRoutine.findMany({ where: { active: true }, take: 50 }),
         db.routineLog.findMany({ where: { dayKey: localDate }, select: { routineId: true, status: true } }),
         db.decisionRecord.findMany({ where: { status: "OPEN", reviewAt: { lte: end } }, orderBy: { reviewAt: "asc" }, take: 20 }),
-        db.calendarEvent.findMany({ where: { startAt: { gte: start, lt: end } }, orderBy: { startAt: "asc" }, take: 100, select: { id: true, title: true, startAt: true, endAt: true, allDay: true } }),
+        db.calendarEvent.findMany({ where: { startAt: { lt: end }, endAt: { gt: start } }, orderBy: { startAt: "asc" }, take: 100, select: { id: true, title: true, startAt: true, endAt: true, allDay: true } }),
       ]);
       const done = new Set(logs.filter(log => log.status === "DONE").map(log => log.routineId));
       const weekday = new Date(localDate + "T12:00:00Z").getUTCDay();
@@ -443,7 +446,7 @@ export async function POST(request: Request) {
           duration: 25, score: 80 + (decision.reviewAt && decision.reviewAt < start ? 20 : 0),
         })),
       ].sort((a, b) => b.score - a.score);
-      const result = buildSchedule(candidates, events, timeZone, startTime, availableMinutes);
+      const result = buildSchedule(candidates, events, localDate, timeZone, startTime, availableMinutes);
       const schedule = result.schedule as any;
       const item = await db.dailyPlan.upsert({
         where: { localDate },
