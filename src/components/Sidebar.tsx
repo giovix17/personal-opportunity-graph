@@ -24,7 +24,7 @@ const GROUPS = [
     { id: "knowledge", label: "Note e conoscenza", icon: BookOpen },
     { id: "market", label: "Mercato", icon: TrendingUp },
     { id: "insights", label: "Progressi e analisi", icon: Sparkles },
-    { id: "chat", label: "Assistente", icon: MessageSquare },
+    { id: "chat", label: "Assistente personale", icon: MessageSquare },
   ]},
 ];
 
