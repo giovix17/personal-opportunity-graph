@@ -52,3 +52,10 @@ Last verified: 10 December 2026.
 2. Open the Netlify preview and smoke-test login, navigation, dashboard summary and one read-only workspace flow.
 3. Review the four moderate dependency advisories and provider privacy implications.
 4. Review PR #88 and #86 for deliberate integration; do not merge automatically.
+
+
+## Security and privacy follow-up — 10 December 2026
+- External AI processing is opt-in and enforced server-side for chat and embeddings. Keyword note search remains available when AI is disabled.
+- Login throttling uses durable PostgreSQL state across serverless instances and fails closed if the rate-limit store is unavailable.
+- New additive migrations are pending deployment approval; production Neon has not been modified.
+- Current integration work remains in draft PR #91. Do not merge or deploy production without explicit approval.

@@ -13,7 +13,7 @@ Last verified: 10 December 2026.
 - Next.js 16 / React 19 / TypeScript / Tailwind, Prisma 5, PostgreSQL, pgvector and pg_trgm.
 - Single-user workspace with global signed-cookie protection in `src/proxy.ts`.
 - Sidebar groups: Create, Execute, Growth, Explore; specialist tools are loaded dynamically.
-- Workspace section selection is local React state, not URL-addressable. Refresh/deep links do not restore the selected section.
+- Workspace selection is URL-addressable and synchronized with browser history; refresh and deep links restore the selected section.
 - Chat completion routes through Gemini, Groq and OpenRouter. OpenAI API billing is intentionally disabled.
 - Embeddings currently use Gemini only with a fixed 1536-dimensional vector space; no cross-provider embedding fallback exists.
 
@@ -25,7 +25,7 @@ Last verified: 10 December 2026.
 
 ## 4. Security and privacy
 - Login uses APP_SECRET as the password and creates a signed HMAC session cookie with HttpOnly, SameSite=Strict, Secure in production and a 30-day max age.
-- No application-level rate limiter is visible in the login handler; confirm whether Netlify edge controls provide one.
+- Login attempts are throttled by a PostgreSQL-backed atomic bucket (8 attempts / 15 minutes). The client address is HMAC-hashed with APP_SECRET; Netlify's client-IP header is used and X-Forwarded-For is not trusted. If the limiter database is unavailable, login fails closed with 503.
 - `/api/briefing` and `/api/market` return caught exception messages to callers. Replace with generic public errors and sanitized server-side diagnostics.
 - The free Gemini Developer API tier says submitted content may be used to improve Google's products. The application sends personal notes, projects, skills and opportunities to Gemini chat and embedding endpoints. This requires informed opt-in, data minimization/redaction, or a provider/plan with acceptable data terms. Source: https://ai.google.dev/gemini-api/docs/pricing
 - OpenRouter's `openrouter/free` routes dynamically among available free models. Free tier limits and provider/model availability can change; verify the data policy of the selected provider. Source: https://openrouter.ai/collections/free-models
@@ -65,3 +65,11 @@ Last verified: 10 December 2026.
 - Regression tests cover the navigation contract, authentication comparison, no-store responses and redirect validation.
 - Login rate limiting remains unresolved: do not treat this change as brute-force protection. A durable, serverless-compatible limiter still requires a reviewed persistence or edge-control design.
 - The latest CI run for the current HEAD is still in progress; no production deployment or merge has been performed.
+
+
+## Remediations added on the integration branch — 10 December 2026
+- External AI consent is stored in PrivacyPreference and enforced by the shared completion client and embedding helper. Settings allows opt-in and revocation; diagnostics use only a synthetic prompt. Revocation does not erase previously transmitted provider data or already stored vectors.
+- Semantic note search now falls back to local keyword search when consent is off or the free embedding provider is unavailable.
+- Login brute-force protection now uses a PostgreSQL atomic upsert with a 15-minute window and eight attempts per client address; addresses are stored only as keyed HMAC digests.
+- Additive migrations for PrivacyPreference and AuthRateLimit are part of the PR branch. They have not been applied to Neon; a production rollout requires a separately approved migration plan.
+- The CI run on the initial privacy-control commit exposed a migration/schema default mismatch and two outdated regression assertions. These were corrected in follow-up commits; the latest branch validation must be green before the phase is accepted.
