@@ -4,7 +4,7 @@ import { Plus, FileText, Search, Sparkles, Tag, Archive, BrainCircuit, BookOpen 
 import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "sonner";
 
-export function Knowledge() {
+export function Knowledge({ focusNoteId }: { focusNoteId?: string }) {
   const [notes, setNotes] = useState<any[]>([]);
   const [title, setTitle] = useState(""); const [content, setContent] = useState("");
   const [searchQuery, setSearchQuery] = useState(""); const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -38,6 +38,46 @@ export function Knowledge() {
     } catch (error) { if (requestId === listRequestRef.current) toast.error(error instanceof Error ? error.message : "Errore nel caricamento delle note."); }
   };
   useEffect(() => { void load(); return () => { listRequestRef.current += 1; loadMoreRequestRef.current += 1; searchRequestRef.current += 1; }; }, []);
+
+  useEffect(() => {
+    if (!focusNoteId) return;
+    const requestId = ++listRequestRef.current;
+    loadMoreRequestRef.current += 1;
+    searchRequestRef.current += 1;
+    setLoadingMore(false);
+    setSearching(true);
+    setHasSearched(false);
+
+    const loadFocusedNote = async () => {
+      try {
+        const response = await fetch(`/api/notes?id=${encodeURIComponent(focusNoteId)}`, { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Nota non disponibile.");
+        if (requestId !== listRequestRef.current) return;
+        const note = Array.isArray(data.items) ? data.items[0] : null;
+        if (!note || note.id !== focusNoteId) throw new Error("Nota non trovata.");
+        const tags = typeof note.tags === "string" ? note.tags : "";
+        const nextScope = tags.includes("#chatgpt-archive") ? "archive" : tags.includes("#chatgpt-insight") ? "insights" : "personal";
+        scopeRef.current = nextScope;
+        setScope(nextScope);
+        setNotes([note]);
+        setSearchResults([]);
+        setHasSearched(false);
+        setSearchMode(null);
+        setTotal(1);
+        setHasMore(false);
+        setSearchQuery(typeof note.title === "string" ? note.title : "");
+      } catch (error) {
+        if (requestId === listRequestRef.current) toast.error(error instanceof Error ? error.message : "Errore nel caricamento della nota.");
+      } finally {
+        if (requestId === listRequestRef.current) setSearching(false);
+      }
+    };
+    void loadFocusedNote();
+    return () => {
+      if (requestId === listRequestRef.current) listRequestRef.current += 1;
+    };
+  }, [focusNoteId]);
 
   const loadMore = async () => {
     if (loadingMore || !hasMore) return;
