@@ -55,28 +55,19 @@ test("login compares credentials in constant time and prevents caching auth resp
 
 test("login validates redirect origin and preserves safe path, query and hash", () => {
   const page = read("src/app/login/page.tsx");
-  assert.match(page, /function getSafeReturnPath/);
-  assert.match(page, /new URL\\(value, window\\.location\\.origin\\)/);
-  assert.match(page, /target\\.origin !== window\\.location\\.origin/);
-  assert.match(page, /target\\.pathname.*target\\.search.*target\\.hash/);
-  assert.ok(page.includes("getSafeReturnPath(new URLSearchParams(window.location.search).get(\\"next\\"))"));
+  assert.ok(page.includes("function getSafeReturnPath"));
+  assert.ok(page.includes("new URL(value, window.location.origin)"));
+  assert.ok(page.includes("target.origin !== window.location.origin"));
+  assert.ok(page.includes("return `${target.pathname}${target.search}${target.hash}`;"));
+  assert.ok(page.includes('getSafeReturnPath(new URLSearchParams(window.location.search).get("next"))'));
   assert.ok(page.includes('value.includes("\\\\")'));
 });
 
 test("proxy preserves requested query parameters through login and exempts only exact auth routes", () => {
   const proxy = read("src/proxy.ts");
-  assert.match(proxy, /pathname === "\/login"/);
-  assert.match(proxy, /pathname === "\/api\/auth"/);
-  assert.match(proxy, /const requestedPath = `${pathname}${request\.nextUrl\.search}`/);
-  assert.match(proxy, /loginUrl\.searchParams\.set\("next", requestedPath\)/);
-  assert.doesNotMatch(proxy, /pathname\.startsWith\("\/api\/auth"\)/);
-});
-
-test("login validates redirect origin and preserves safe path, query and hash", () => {
-  const page = read("src/app/login/page.tsx");
-  assert.match(page, /function getSafeReturnPath/);
-  assert.match(page, /new URL\(value, window\.location\.origin\)/);
-  assert.match(page, /target\.origin !== window\.location\.origin/);
-  assert.match(page, /target\.pathname.*target\.search.*target\.hash/);
-  assert.match(page, /getSafeReturnPath\(new URLSearchParams/);
+  assert.ok(proxy.includes('pathname === "/login"'));
+  assert.ok(proxy.includes('pathname === "/api/auth"'));
+  assert.ok(proxy.includes('const requestedPath = `${pathname}${request.nextUrl.search}`;'));
+  assert.ok(proxy.includes('loginUrl.searchParams.set("next", requestedPath)'));
+  assert.ok(!proxy.includes('pathname.startsWith("/api/auth")'));
 });
