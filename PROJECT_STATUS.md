@@ -100,3 +100,13 @@ Last verified: 10 December 2026.
 - The assistant remains subject to existing external-AI consent and free-provider-only policy. It can propose next steps but does not claim to create tasks or reminders.
 - Regression test added for mode selection, decision context, autonomy boundaries and privacy guard.
 - No schema migration, new dependency, paid API, production database access, merge or deployment.
+
+
+## Personal Life Command Center — 10 December 2026 (draft PR)
+- Introduces six persisted domain models: LifeGoal, LifeTask, CalendarEvent, LifeRoutine, RoutineLog and DailyPlan.
+- Adds `/api/life/command-center` for read-only daily aggregation and validated user-initiated writes.
+- Adds timezone-aware date boundaries, carry-over visibility, routine history/streaks, calendar overlap prevention and deterministic daily scheduling around fixed events.
+- Makes the Life Command Center the first module on the home dashboard; adds direct decision-journal navigation.
+- Extends assistant context with personal tasks, active goals, routines, upcoming calendar events and saved daily plan.
+- No paid AI, external calendar connector, or new package. No production Neon access, migration, merge to main or deploy.
+- Deploy Preview write methods remain blocked by the existing read-only preview policy. The new migration must be reviewed and explicitly authorized before production use.
