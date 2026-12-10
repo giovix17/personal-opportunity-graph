@@ -125,6 +125,7 @@ Preserve the existing product model and working capabilities. Prefer additive, t
 ## Immediate next work queue
 
 1. Finish authenticated visual/interaction review of PR #91's exact Netlify preview.
+2. Complete memory provenance review, including canonical fact lifecycle and conflict resolution UX.
 2. Validate the external-AI consent and login-throttling migrations and server gates on CI and the exact Netlify preview; production migration remains separately gated.
 3. Design deployment-compatible login throttling; reject process-local-only approaches.
 4. Reassess the Cheerio advisory chain and update only with a tested compatible resolution.
