@@ -33,7 +33,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Password errata" }, { status: 401, headers: { "Cache-Control": "no-store" } });
     }
 
-    await clearLoginAttempts(req, secret);
+    try {
+      await clearLoginAttempts(req, secret);
+    } catch {
+      return NextResponse.json({ error: "Accesso temporaneamente non disponibile." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
     const token = await createAuthToken(secret);
     const response = NextResponse.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
     response.cookies.set("pog_auth", token, {

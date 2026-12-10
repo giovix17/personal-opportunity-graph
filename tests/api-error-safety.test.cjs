@@ -42,7 +42,8 @@ test("AI settings disclose external data transfer and do not misrepresent disclo
   assert.match(settings, /elaborazione tramite servizi esterni/);
   assert.match(settings, /conversazioni importate/);
   assert.match(settings, /fallback automatico/);
-  assert.match(settings, /non equivale a un consenso né blocca l'invio dei dati/);
+  assert.match(settings, /elaborazione AI esterna è bloccata/);
+  assert.match(settings, /Consenti elaborazione AI tramite provider esterni/);
 });
 
 
@@ -93,7 +94,8 @@ test("chat completions and embedding generation fail closed without external AI 
   assert.match(consent, /db\.privacyPreference\.findUnique/);
   assert.match(consent, /preference\?\.externalAIEnabled !== true/);
   assert.match(consent, /EXTERNAL_AI_CONSENT_REQUIRED/);
-  assert.ok(completion.indexOf("await assertExternalAIConsent()") < completion.indexOf("getProviders()"));
+  const completionFlow = completion.slice(completion.indexOf("async function createCompletion"));
+  assert.ok(completionFlow.indexOf("await assertExternalAIConsent()") < completionFlow.indexOf("const providers"));
   assert.ok(embeddings.indexOf("await assertExternalAIConsent()") < embeddings.indexOf("fetch("));
 });
 
