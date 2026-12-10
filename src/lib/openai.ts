@@ -74,6 +74,7 @@ function cooldownMs(error: unknown) {
     case "402": return 24 * 60 * 60 * 1000;
     case "404": return 24 * 60 * 60 * 1000;
     case "429": return 5 * 60 * 1000;
+    case "502":
     case "503":
     case "529": return 30 * 1000;
     default: return 0;
@@ -105,28 +106,50 @@ async function createCompletion(params: ChatParams): Promise<any> {
     throw new Error("Nessun provider AI gratuito configurato. Configura GEMINI_API_KEY, GROQ_API_KEY o OPENROUTER_API_KEY. I provider a pagamento sono disabilitati.");
   }
 
-  let lastError: unknown;
+  const failures: string[] = [];
   for (const provider of providers) {
     for (const model of provider.models) {
       const key = `${provider.name}:${model}`;
-      if ((providerCooldowns.get(key) || 0) > Date.now()) continue;
+      if ((providerCooldowns.get(key) || 0) > Date.now()) {
+        failures.push(`${provider.name}: in pausa temporanea`);
+        continue;
+      }
       try {
         const response = await provider.client.chat.completions.create({ ...params, model } as ChatParams);
-        const content = (response as any)?.choices?.[0]?.message?.content;
-        const nonEmpty = typeof content === "string"
-          ? content.trim().length > 0
-          : Array.isArray(content) && content.some((part: any) => typeof part?.text === "string" && part.text.trim().length > 0);
-        if (!nonEmpty) throw new Error(`Provider ${provider.name} ha restituito una risposta vuota.`);
+        const message = (response as any)?.choices?.[0]?.message;
+        const rawContent = message?.content;
+        const normalizedContent = typeof rawContent === "string"
+          ? rawContent.trim()
+          : Array.isArray(rawContent)
+            ? rawContent.map((part: any) => typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\\n").trim()
+            : "";
+        if (!normalizedContent) {
+          const emptyResponse = new Error("Risposta vuota") as Error & { status: number };
+          emptyResponse.status = 502;
+          throw emptyResponse;
+        }
+        // Normalize compatible multimodal content to the string shape expected by
+        // existing application routes and prompts.
+        message.content = normalizedContent;
         return response;
       } catch (error) {
-        lastError = error;
+        const status = statusOf(error);
         const cooldown = cooldownMs(error);
         if (cooldown) providerCooldowns.set(key, Date.now() + cooldown);
-        console.error(`Provider AI ${provider.name} (model ${model}) failed with status ${statusOf(error)}; trying free fallback.`);
+        const reason = status === "401" || status === "403" ? "chiave non autorizzata"
+          : status === "429" ? "quota o rate limit raggiunto"
+          : status === "502" ? "risposta vuota"
+          : status === "503" || status === "529" ? "servizio sovraccarico"
+          : status === "404" ? "modello non disponibile"
+          : `errore ${status}`;
+        failures.push(`${provider.name} (${model}): ${reason}`);
+        console.error(`Provider AI ${provider.name} (model ${model}) failed with status ${status}; trying free fallback.`);
       }
     }
   }
-  throw lastError instanceof Error ? lastError : new Error("Tutti i provider AI gratuiti configurati non sono disponibili.");
+
+  const summary = failures.length ? failures.join("; ") : "nessun provider disponibile";
+  throw new Error(`Nessun provider AI gratuito ha completato la richiesta. ${summary}. Riprova tra poco o verifica le chiavi e le quote nelle Impostazioni.`);
 }
 
 /** Minimal live probes. Never returns keys or raw provider payloads. */
