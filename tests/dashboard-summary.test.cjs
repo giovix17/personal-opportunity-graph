@@ -30,7 +30,8 @@ test("home dashboard consumes the aggregate endpoint and does not fetch full gra
 test("workspace navigation is URL-addressable and supports browser back/forward", () => {
   const page = read("src/app/page.tsx");
   assert.match(page, /useCallback/);
-  assert.match(page, /new URLSearchParams\(window\.location\.search\)/);\n  assert.match(page, /params\.get\("workspace"\)/);
+  assert.match(page, /new URLSearchParams\(window\.location\.search\)/);
+  assert.match(page, /params\.get\("workspace"\)/);
   assert.match(page, /searchParams\.set\("workspace", id\)/);
   assert.match(page, /searchParams\.delete\("workspace"\)/);
   assert.match(page, /addEventListener\("popstate", handlePopState\)/);
