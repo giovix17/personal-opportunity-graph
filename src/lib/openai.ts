@@ -167,7 +167,17 @@ export async function runAIProviderDiagnostics() {
         stream: false,
       } as ChatParams) as OpenAI.Chat.Completions.ChatCompletion;
       const answer = response.choices?.[0]?.message?.content;
-      results.push({ provider: provider.name, model, status: answer ? "ok" : "error", message: answer ? "Connessione e generazione verificate." : "Risposta vuota." });
+      const normalizedAnswer = typeof answer === "string"
+        ? answer.trim()
+        : Array.isArray(answer)
+          ? answer.map((part: any) => typeof part?.text === "string" ? part.text : "").join("").trim()
+          : "";
+      results.push({
+        provider: provider.name,
+        model,
+        status: normalizedAnswer ? "ok" : "error",
+        message: normalizedAnswer ? "Connessione e generazione verificate." : "Il provider ha risposto senza contenuto testuale.",
+      });
     } catch (error) {
       const httpStatus = statusOf(error);
       results.push({
