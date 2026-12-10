@@ -80,3 +80,11 @@
 - Added tests for triad qualification, rejection of unapproved or insufficient links, duplicate suppression, skill-gap context and provenance retention.
 - No AI provider, paid API, new dependency, schema migration or database operation was introduced.
 - Opportunity scores remain evidence-coherence indicators, not success probabilities.
+
+
+## Memory source lineage — review transparency
+- Memory Review now resolves the title of each source note for archive-derived candidates and displays the original USER message index alongside the exact evidence excerpt.
+- The source lookup is restricted to notes tagged as ChatGPT archives and selects only note ID and title; the full archived conversation is not returned to the browser.
+- Missing source titles are surfaced as a provenance warning; confirmation still revalidates the original note, message index and exact quote inside the existing transaction.
+- Added regression tests for archive-tag filtering, minimal source selection and visible provenance.
+- No schema migration, production data access, external provider call or new dependency.
