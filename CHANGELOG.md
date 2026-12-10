@@ -104,3 +104,21 @@
 - Home dashboard and navigation now foreground the personal assistant.
 - External AI consent, free-only provider routing and no-automatic-write boundaries remain in force.
 - Added regression coverage for assistant mode, context, autonomy and privacy.
+
+
+## Personal Life Command Center — 10 December 2026
+- Added persistent life goals, personal tasks, calendar events, recurring routines, routine check-ins and daily plans.
+- Added a daily command center to the home dashboard with carry-over handling, routine consistency, calendar, goal progress, decision reviews, skills and confirmed-memory sources.
+- Added a deterministic daily planner that uses actual tasks, overdue work, decisions, routines and fixed events; no external AI provider is called by the life operations API.
+- Added explicit actions for task completion/rescheduling, routine check-ins, goal progress and event management; overlapping calendar events are rejected.
+- Expanded Personal Life Assistant context to include goals, routines, life tasks, upcoming events and the latest daily plan.
+- Added a direct decision-journal deep link and regression tests.
+- Migration adds six new models/tables. No production migration or deployment was performed.
+
+
+## Proactive Life Intelligence — 10 December 2026
+- Added a context-aware morning/day/evening briefing with carry-over alerts, overdue work, upcoming decisions/events, routine reminders, a suggested next action and a reflection prompt.
+- Added a weekly review summarizing completed/open tasks, carried work, routine consistency, reviewed decisions and active goals, with a grounded next-week suggestion.
+- Added a Netlify Deploy Preview fixture with synthetic sample content. In deploy-preview/branch-deploy context the Life Command Center endpoint returns the fixture before making any database query.
+- Preview UI clearly labels demo content and avoids write requests; server-side preview guard remains authoritative.
+- No new dependencies, paid APIs, production DB access, migration, merge or deployment.

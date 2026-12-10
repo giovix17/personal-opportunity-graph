@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     const { content, mode } = parsed.data;
     await db.message.create({ data: { role: "user", content } });
 
-    const [nodes, edges, projects, skills, opportunities, notes, openTasks, decisions, recentMessages] = await Promise.all([
+    const [nodes, edges, projects, skills, opportunities, notes, openTasks, decisions, recentMessages, lifeTasks, lifeGoals, calendarEvents, lifeRoutines, latestDailyPlan] = await Promise.all([
       db.graphNode.findMany({ where: { confidence: { not: "REJECTED" } }, take: 40, orderBy: { updatedAt: "desc" } }),
       db.graphEdge.findMany({ take: 40, include: { source: true, target: true }, orderBy: { createdAt: "desc" } }),
       db.project.findMany({ take: 10, orderBy: { updatedAt: "desc" } }),
@@ -42,6 +42,11 @@ export async function POST(req: Request) {
       db.task.findMany({ where: { completed: false }, take: 20, orderBy: { createdAt: "asc" } }),
       db.decisionRecord.findMany({ take: 10, orderBy: [{ status: "asc" }, { reviewAt: "asc" }, { updatedAt: "desc" }], select: { title: true, chosenOption: true, expectedOutcome: true, actualOutcome: true, learning: true, confidence: true, status: true, reviewAt: true } }),
       db.message.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
+      db.lifeTask.findMany({ where: { status: { in: ["OPEN", "IN_PROGRESS"] } }, orderBy: [{ priority: "asc" }, { dueAt: "asc" }], take: 20, select: { title: true, status: true, priority: true, dueAt: true, scheduledFor: true, estimatedMinutes: true, carryOverCount: true } }),
+      db.lifeGoal.findMany({ where: { status: "ACTIVE" }, orderBy: [{ targetDate: "asc" }, { updatedAt: "desc" }], take: 12, select: { title: true, area: true, progress: true, targetDate: true } }),
+      db.calendarEvent.findMany({ where: { startAt: { gte: new Date(), lte: new Date(Date.now() + 7 * 86400000) } }, orderBy: { startAt: "asc" }, take: 20, select: { title: true, startAt: true, endAt: true, location: true } }),
+      db.lifeRoutine.findMany({ where: { active: true }, orderBy: { createdAt: "asc" }, take: 15, select: { title: true, cadence: true, estimatedMinutes: true, energy: true } }),
+      db.dailyPlan.findFirst({ orderBy: { updatedAt: "desc" }, select: { localDate: true, energy: true, startTime: true, schedule: true } }),
     ]);
 
     let archiveContext = "Nessuna conversazione dell'archivio recuperata.";
@@ -105,7 +110,12 @@ export async function POST(req: Request) {
       "NOTE RECENTI:\n" + (notes.map(n => "- " + n.title + ": " + n.content.slice(0, 500)).join("\n") || "Nessuna"),
       "ARCHIVIO STORICO CHATGPT (fonti recuperate per pertinenza):\n" + archiveContext,
       "ATTIVITÀ APERTE:\n" + (openTasks.map(t => "- " + t.title).join("\n") || "Nessuna"),
-      "DECISIONI E APPRENDIMENTI:\n" + (decisions.map(d => "- " + d.title + " [" + d.status + ", fiducia " + d.confidence + "/5" + (d.reviewAt ? ", revisione " + d.reviewAt.toISOString().slice(0, 10) : "") + "]: scelta " + d.chosenOption + "; atteso: " + d.expectedOutcome + (d.actualOutcome ? "; risultato: " + d.actualOutcome : "") + (d.learning ? "; apprendimento: " + d.learning : "")).join("\n") || "Nessuna decisione registrata")
+      "DECISIONI E APPRENDIMENTI:\n" + (decisions.map(d => "- " + d.title + " [" + d.status + ", fiducia " + d.confidence + "/5" + (d.reviewAt ? ", revisione " + d.reviewAt.toISOString().slice(0, 10) : "") + "]: scelta " + d.chosenOption + "; atteso: " + d.expectedOutcome + (d.actualOutcome ? "; risultato: " + d.actualOutcome : "") + (d.learning ? "; apprendimento: " + d.learning : "")).join("\n") || "Nessuna decisione registrata"),
+      "ATTIVITÀ PERSONALI E RECUPERI:\n" + (lifeTasks.map(t => "- " + t.title + " [" + t.status + ", priorità " + t.priority + "/5" + (t.dueAt ? ", scadenza " + t.dueAt.toISOString().slice(0, 10) : "") + (t.scheduledFor ? ", pianificata " + t.scheduledFor.toISOString().slice(0, 10) : "") + ", recuperi " + t.carryOverCount + "]").join("\n") || "Nessuna attività personale"),
+      "OBIETTIVI ATTIVI:\n" + (lifeGoals.map(g => "- " + g.title + " [" + g.area + ", avanzamento " + g.progress + "%" + (g.targetDate ? ", obiettivo " + g.targetDate.toISOString().slice(0, 10) : "") + "]").join("\n") || "Nessun obiettivo attivo"),
+      "AGENDA PROSSIMI 7 GIORNI:\n" + (calendarEvents.map(e => "- " + e.title + " " + e.startAt.toISOString() + (e.location ? ", " + e.location : "")).join("\n") || "Nessun impegno registrato"),
+      "ROUTINE ATTIVE:\n" + (lifeRoutines.map(r => "- " + r.title + " [" + r.cadence + ", " + r.estimatedMinutes + " min, energia " + r.energy + "]").join("\n") || "Nessuna routine attiva"),
+      "ULTIMO PIANO GIORNALIERO:\n" + (latestDailyPlan ? JSON.stringify({ date: latestDailyPlan.localDate, energy: latestDailyPlan.energy, startTime: latestDailyPlan.startTime, schedule: latestDailyPlan.schedule }) : "Nessun piano salvato")
     ].join("\n\n");
 
     const personas: Record<string, string> = {

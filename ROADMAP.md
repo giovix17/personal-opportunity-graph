@@ -166,3 +166,22 @@ A roadmap item is not complete because code was committed. It is complete only w
 - [x] Distinguish current recorded context from historical memories and hypotheses; avoid assuming older goals remain current.
 - [x] Keep external-AI consent enforcement and free-provider-only routing unchanged; assistant does not claim to write tasks or reminders.
 - [ ] Expand from contextual conversation to explicit, user-approved actions and reviewable personal routines.
+
+
+## Personal Life Command Center — 10 December 2026
+- [x] Add persistent personal goals, standalone life tasks, routines/check-ins, calendar events and daily plans.
+- [x] Add a daily command-center dashboard as the first home module, with overdue/carry-over visibility, routine consistency, upcoming events, goals, decisions, skill gaps and confirmed-memory provenance.
+- [x] Generate deterministic, user-configurable daily plans using existing work, decisions, routines and fixed calendar events; preserve event boundaries and insert breaks.
+- [x] Add explicit task completion/defer, routine check-in, goal progress and event management actions.
+- [x] Feed the life assistant with current goals, personal tasks, routines, upcoming events and the latest saved plan.
+- [x] Add deep linking to the decision journal and regression coverage.
+- [ ] Integrate external calendar providers only after a privacy/permission review; current calendar is manually managed inside the workspace.
+- [ ] Enable production writes only after the single-Neon migration is reviewed and explicitly authorized.
+
+
+## Proactive Life Intelligence — 10 December 2026
+- [x] Add context-aware daily briefing (morning / daytime / evening) with overdue work, carry-over, decision reviews, upcoming events, routine check-ins, one suggested next action and a reflection prompt.
+- [x] Add weekly review based on completed/open/carry-over tasks, routine target consistency, reviewed decisions and active goals.
+- [x] Keep the proactivity engine deterministic and grounded in persisted user activity; no external AI calls or paid services.
+- [x] Add isolated synthetic demo data for Netlify Deploy Preview so the Life Command Center can be viewed without querying new life-domain tables in production Neon.
+- [x] Clearly label preview data and prevent Life Command Center writes from the preview UI; the existing server-side preview guard continues to reject all non-safe requests.

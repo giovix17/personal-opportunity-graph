@@ -19,8 +19,8 @@ const tabs = [
   { id: "intelligence", label: "Intelligence", hint: "Stato e prossime azioni", icon: BrainCircuit },
 ] as const;
 
-export function WorkHub({ focusProjectId }: { focusProjectId?: string }) {
-  const [active, setActive] = useState<"projects" | "planner" | "roadmap" | "intelligence">("projects");
+export function WorkHub({ focusProjectId, initialTab }: { focusProjectId?: string; initialTab?: "projects" | "planner" | "roadmap" | "intelligence" }) {
+  const [active, setActive] = useState<"projects" | "planner" | "roadmap" | "intelligence">(initialTab || "projects");
   useEffect(() => { if (focusProjectId) setActive("projects"); }, [focusProjectId]);
   return <div className="workspace-page animate-enter">
     <SectionHeader eyebrow="Esecuzione" title="Progetti e pianificazione" description="Trasforma gli obiettivi in lavoro concreto: organizza iniziative, attività e prossimi traguardi." icon={<ListChecks size={20}/>}/>

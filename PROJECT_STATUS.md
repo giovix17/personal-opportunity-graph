@@ -100,3 +100,21 @@ Last verified: 10 December 2026.
 - The assistant remains subject to existing external-AI consent and free-provider-only policy. It can propose next steps but does not claim to create tasks or reminders.
 - Regression test added for mode selection, decision context, autonomy boundaries and privacy guard.
 - No schema migration, new dependency, paid API, production database access, merge or deployment.
+
+
+## Personal Life Command Center — 10 December 2026 (draft PR)
+- Introduces six persisted domain models: LifeGoal, LifeTask, CalendarEvent, LifeRoutine, RoutineLog and DailyPlan.
+- Adds `/api/life/command-center` for read-only daily aggregation and validated user-initiated writes.
+- Adds timezone-aware date boundaries, carry-over visibility, routine history/streaks, calendar overlap prevention and deterministic daily scheduling around fixed events.
+- Makes the Life Command Center the first module on the home dashboard; adds direct decision-journal navigation.
+- Extends assistant context with personal tasks, active goals, routines, upcoming calendar events and saved daily plan.
+- No paid AI, external calendar connector, or new package. No production Neon access, migration, merge to main or deploy.
+- Deploy Preview write methods remain blocked by the existing read-only preview policy. The new migration must be reviewed and explicitly authorized before production use.
+
+
+## Proactive Life Intelligence & Preview — 10 December 2026
+- Daily briefing now adapts to morning, daytime and evening, with contextual signals and a reflection prompt.
+- Weekly review derives progress from completed tasks, open/carry-over work, routine consistency and decision reviews.
+- Netlify Deploy Preview uses synthetic fixture data for the Life Command Center, avoiding all database reads for this new domain while the live Neon schema has not been migrated.
+- Preview mutations remain disabled in the UI and blocked by the server-side read-only proxy guard.
+- GitHub CI validates migration/schema integrity, tests, type checking and production build. Actual Netlify deploy URL must still be verified before sharing a usable preview.
