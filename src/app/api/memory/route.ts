@@ -54,6 +54,7 @@ export async function GET(request: Request) {
       return {
         ...item,
         evidence,
+        sourceMessageIndex: readSourceMessageIndex(item.description),
         isArchiveDerived,
         qualityScore: isArchiveDerived ? quality.score : 100,
         qualityReasons: isArchiveDerived ? quality.reasons : [],

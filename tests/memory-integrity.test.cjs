@@ -55,3 +55,12 @@ test("archive memory confirmation revalidates the original USER message and pers
   const confirmationFlow = route.slice(route.indexOf("const updated = await db.$transaction", route.indexOf("const archiveMatch")));
   assert.ok(confirmationFlow.indexOf("evidenceIsGrounded(sourceMessage, evidence)") < confirmationFlow.indexOf('where: { id: nodeId, confidence: "HYPOTHESIS" }'));
 });
+
+
+test("memory review exposes the original archive USER message index beside the evidence", () => {
+  const route = read("src/app/api/memory/route.ts");
+  const ui = read("src/components/MemoryReview.tsx");
+  assert.match(route, /sourceMessageIndex: readSourceMessageIndex\(item\.description\)/);
+  assert.match(ui, /sourceMessageIndex\?: number \| null/);
+  assert.match(ui, /Messaggio USER #\$\{item\.sourceMessageIndex \+ 1\}/);
+});
