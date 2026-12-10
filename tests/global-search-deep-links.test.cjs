@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const page = fs.readFileSync("src/app/page.tsx", "utf8");
 const palette = fs.readFileSync("src/components/CommandPalette.tsx", "utf8");
 const projects = fs.readFileSync("src/components/Projects.tsx", "utf8");
+const workHub = fs.readFileSync("src/components/WorkHub.tsx", "utf8");
 const graph = fs.readFileSync("src/components/GraphView.tsx", "utf8");
 const knowledge = fs.readFileSync("src/components/Knowledge.tsx", "utf8");
 const notesApi = fs.readFileSync("src/app/api/notes/route.ts", "utf8");
@@ -22,11 +23,13 @@ test("project search results open the selected project instead of only its secti
   assert.match(projects, /export function Projects\(\{ focusProjectId \}/);
   assert.match(projects, /items\.find\(project => project\.id === focusProjectId\)/);
   assert.match(projects, /void openProject\(target\)/);
+  assert.match(workHub, /if \(focusProjectId\) setActive\("projects"\)/);
 });
 
 test("graph search results open the selected node inspector", () => {
   assert.match(page, /<GraphView focusNodeId=/);
   assert.match(graph, /allNodes\.find\(node => node\.id === focusNodeId\)/);
+  assert.match(graph, /setFilter\("ALL"\)/);
   assert.match(graph, /setSelectedNode\(\{ id: target\.id, data: \{ \.\.\.target \} \}\)/);
 });
 
