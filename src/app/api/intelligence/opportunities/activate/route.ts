@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       }),
       db.graphEdge.findMany({
         where: { approved: true },
-        select: { sourceId: true, targetId: true, type: true, motivation: true, relevance: true },
+        select: { sourceId: true, targetId: true, type: true, motivation: true, relevance: true, approved: true },
         take: 250,
       }),
       db.skill.findMany({ select: { name: true, category: true, currentLevel: true, targetLevel: true } }),
@@ -75,6 +75,7 @@ export async function POST(request: Request) {
             evidenceScore: candidate.score,
             explanation: candidate.scoreExplanation,
             evidenceStrength: candidate.evidenceStrength,
+            connection: candidate.connection,
           }),
           weightedScore: candidate.score / 20,
           status: "NEW",

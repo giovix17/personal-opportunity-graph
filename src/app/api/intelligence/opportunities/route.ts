@@ -42,7 +42,7 @@ export async function POST(request:Request) {
         problem:candidate.evidence.map(signal=>signal.label).join(" × "),
         target:"Da validare con un piccolo esperimento",
         solution:candidate.experiment,
-        scores:JSON.stringify({evidenceScore:candidate.score,explanation:candidate.scoreExplanation,evidenceStrength:candidate.evidenceStrength}),
+        scores:JSON.stringify({evidenceScore:candidate.score,explanation:candidate.scoreExplanation,evidenceStrength:candidate.evidenceStrength,connection:candidate.connection}),
         weightedScore:candidate.score/20,status:"NEW",linkedNodeIds:JSON.stringify(candidate.evidence.map(signal=>signal.id)),
       }});
     });

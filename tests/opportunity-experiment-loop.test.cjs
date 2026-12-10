@@ -41,3 +41,11 @@ test("opportunity radar exposes a deliberate one-click experiment action", () =>
     assert.ok(ui.includes(fragment), "missing explicit activation UI: " + fragment);
   }
 });
+
+
+test("activation rechecks approved graph edges and persists the exact connection provenance", () => {
+  const route = read("src/app/api/intelligence/opportunities/activate/route.ts");
+  assert.match(route, /where: \{ approved: true \}/);
+  assert.match(route, /relevance: true, approved: true/);
+  assert.match(route, /connection: candidate\.connection/);
+});
