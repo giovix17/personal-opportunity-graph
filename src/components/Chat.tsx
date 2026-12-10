@@ -6,17 +6,36 @@ import { toast } from "sonner";
 
 type Msg = { id?: string; role: "user" | "assistant"; content: string };
 
+function isNetlifyPreview() {
+  return typeof window !== "undefined" && window.location.hostname.endsWith(".netlify.app") && window.location.hostname.includes("--");
+}
+
+function previewReply(message: string) {
+  const value = message.toLocaleLowerCase("it");
+  if (/attivit|compit|task|fare oggi/.test(value)) return "In questa demo partirei da una sola attività concreta: definisci il risultato, riducilo a un passo da 25–45 minuti e scegli quando farlo. Puoi poi registrarlo nella sezione “Le prossime azioni”.";
+  if (/esame|studiare|studio|tesi/.test(value)) return "Per lo studio, prova un blocco breve e verificabile: 5 minuti per preparare il materiale, 25 minuti di lavoro attivo e 5 minuti per annotare cosa ricordi senza guardare gli appunti. La demo non accede ai tuoi materiali.";
+  if (/obiettivo|progresso|routine|abitudin/.test(value)) return "Un obiettivo funziona meglio se è misurabile e collegato a un comportamento ripetibile. Scegli una versione minima sostenibile e registrala nel Centro di comando.";
+  if (/decision|scegliere|decidere/.test(value)) return "Per chiarire una decisione, separa: opzioni reali, criteri importanti, conseguenze reversibili e irreversibili, e un momento in cui verificare l'esito. Puoi aprire il diario decisionale dalla navigazione.";
+  return "Questa è una risposta dimostrativa locale: non sto usando un modello AI né leggendo dati personali. Posso aiutarti a trasformare la richiesta in un prossimo passo concreto; prova anche le azioni simulate nel Centro di comando.";
+}
+
 export function Chat() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState("default");
+  const [previewMode, setPreviewMode] = useState(false);
+  const [mode, setMode] = useState("life_assistant");
   const [isRecording, setIsRecording] = useState(false);
   const [speechAvailable, setSpeechAvailable] = useState(false);
   const recognitionRef = useRef<any>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const load = async () => {
+    if (isNetlifyPreview()) {
+      setPreviewMode(true);
+      setMessages([{ role: "assistant", content: "Benvenuto nella chat dimostrativa. Puoi provare le conversazioni senza inviare messaggi a servizi AI o leggere la cronologia personale." }]);
+      return;
+    }
     try {
       const response = await fetch("/api/chat", { cache: "no-store" });
       if (!response.ok) throw new Error("Impossibile caricare la cronologia");
@@ -75,6 +94,12 @@ export function Chat() {
     const content = input.trim();
     if (!content || busy) return;
     if (content.length > 6000) return toast.error("Il messaggio è troppo lungo (massimo 6.000 caratteri).");
+    if (previewMode || isNetlifyPreview()) {
+      setPreviewMode(true);
+      setMessages(prev => [...prev, { role: "user", content }, { role: "assistant", content: previewReply(content) }]);
+      setInput("");
+      return;
+    }
     setMessages(prev => [...prev, { role: "user", content }]);
     setInput("");
     setBusy(true);
@@ -97,6 +122,11 @@ export function Chat() {
 
   const clear = async () => {
     if (!confirm("Cancellare tutta la cronologia chat?")) return;
+    if (previewMode || isNetlifyPreview()) {
+      setMessages([{ role: "assistant", content: "Chat demo azzerata. Scrivi un nuovo messaggio per continuare la prova." }]);
+      toast.success("Conversazione dimostrativa azzerata.");
+      return;
+    }
     try {
       const response = await fetch("/api/chat", { method: "DELETE" });
       if (!response.ok) throw new Error();
@@ -110,12 +140,14 @@ export function Chat() {
 
   return (
     <div className="workspace-page animate-enter">
-      <SectionHeader eyebrow="Supporto intelligente" title="Assistente AI" description="Un interlocutore per ragionare, organizzare il lavoro e sviluppare idee. Verifica sempre le informazioni e le fonti prima di usarle in decisioni importanti." icon={<MessageSquare size={20}/>}/>
+      <SectionHeader eyebrow="Il tuo compagno di percorso" title="Assistente personale" description="Un assistente che collega ciò che stai vivendo ai tuoi obiettivi, alle decisioni e alle attività. Ti aiuta a fare chiarezza e a scegliere il prossimo passo." icon={<MessageSquare size={20}/>}/>
       <div className="chat-workspace flex flex-col gap-4">
+      {previewMode && <div role="status" className="rounded-xl border p-3 text-xs" style={{ borderColor: "var(--border)", background: "var(--surface-soft)" }}><strong>Chat demo locale.</strong> Risposte predefinite, nessuna chiamata AI, nessuna lettura della cronologia Neon e nessun salvataggio.</div>}
       <div className="flex items-center gap-3 p-3 rounded-xl border glass-panel" style={{ borderColor: "var(--border)" }}>
         <span className="text-sm font-medium">Modalità:</span>
         <select value={mode} onChange={e => setMode(e.target.value)} className="px-3 py-1.5 rounded-lg text-sm border outline-none" style={{ background: "var(--bg)", borderColor: "var(--border)" }}>
-          <option value="default">Assistente Generale</option>
+          <option value="life_assistant">Assistente di vita personale</option>
+          <option value="default">Assistente generale</option>
           <option value="socratic">Mentore socratico</option>
           <option value="analyst">Analista personale</option>
           <option value="strategist">Strategia di prodotto</option>
@@ -133,7 +165,7 @@ export function Chat() {
           <div className="h-full min-h-40 flex flex-col items-center justify-center text-center gap-2" style={{ color: "var(--text-muted)" }}>
             <Bot size={30} />
             <p className="font-medium">Da dove vuoi iniziare?</p>
-            <p className="text-sm">Chiedimi di collegare un'idea ai tuoi interessi, valutare un progetto o individuare la prossima competenza da sviluppare.</p>
+            <p className="text-sm">Parliamo di ciò che conta: organizzare la giornata, studiare, decidere, affrontare un problema o capire il prossimo passo.</p>
           </div>
         )}
         {messages.map((m, i) => (

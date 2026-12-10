@@ -7,9 +7,9 @@ description: Use when preparing, verifying, troubleshooting, or documenting rele
 
 ## Environment hierarchy
 - GitHub `main`: source code of truth.
-- Vercel: current primary production and working environment, per the user's latest explicit direction.
-- Netlify: retained secondary/alternative deployment; never delete or disconnect it.
-- Verify both platforms independently. Never infer one platform's live commit from the other's deployment metadata.
+- Netlify Deploy Preview: the only authorized development and preview environment until the user explicitly reauthorizes Vercel.
+- Do not manually deploy to Vercel, alter its settings, or treat its automatic bot previews as the development source of truth.
+- Verify the exact Netlify preview commit independently; never infer it from Vercel metadata.
 
 ## Release process
 1. Verify current `main` SHA and all relevant open/stacked PRs.
@@ -17,10 +17,10 @@ description: Use when preparing, verifying, troubleshooting, or documenting rele
 3. Inspect the exact diff and ensure no secrets, local artifacts or unexpected dependencies are included.
 4. Determine whether the change alters schema, environment variables, auth, routing or external services.
 5. For database-related releases, stop until the Neon migration safety requirements are satisfied.
-6. Confirm the Vercel project, production branch, build settings and exact live commit independently.
-7. Deploy only when the user explicitly requested deployment and all gates pass.
-8. After release, verify the exact Vercel production deployment and a minimal safe application flow; do not infer success from a successful GitHub merge.
-9. If Netlify also auto-deploys from `main`, treat it as a separate deployment and verify its state independently.
+6. Confirm the Netlify Deploy Preview corresponds to the exact PR head commit and inspect its deploy result.
+7. Deploy to production only when the user explicitly requests a release and all gates pass.
+8. After an authorized Netlify release, verify the exact deployed commit and a minimal safe application flow; do not infer success from a successful GitHub merge.
+9. Do not use Vercel for development or deployment until the user explicitly reauthorizes it; do not infer its state from Netlify.
 
 ## Guardrails
 - Do not manually trigger a production deployment solely for documentation/skill installation; account for the repository's existing Git-based auto-deploy behavior when merging.

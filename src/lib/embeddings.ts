@@ -1,3 +1,5 @@
+import { assertExternalAIConsent } from "@/lib/ai-consent";
+
 const geminiKey = process.env.GEMINI_API_KEY;
 const EMBEDDING_DIMENSIONS = 1536;
 
@@ -13,6 +15,7 @@ function cooldownFor(status: number) {
 }
 
 export async function getEmbedding(input: string): Promise<number[]> {
+  await assertExternalAIConsent();
   const text = input.trim().slice(0, 12000);
   if (!text) throw new Error("Testo vuoto: impossibile creare l'embedding.");
   if (!geminiKey) throw new Error("GEMINI_API_KEY non configurata. Indicizzazione sospesa senza provider a pagamento.");
