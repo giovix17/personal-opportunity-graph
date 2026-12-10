@@ -31,3 +31,11 @@ Netlify deploy-context environment variables are managed in the Netlify UI. Do n
 A pull request or branch is not proof that a Netlify deploy exists. A successful GitHub CI run also does not prove that the Netlify adapter, environment variables, database connectivity, or browser flows are working. Record the actual Netlify deploy URL and status before describing a preview as usable.
 
 The Vercel check is not a substitute for the Netlify preview. This repository's preferred development host is Netlify.
+
+## How to open and verify a preview
+
+After the PR branch is built by Netlify, open the pull request and look for the Netlify Deploy Preview URL in its deployment/check summary. Open that URL and verify the core flows using disposable preview data.
+
+If no Netlify Deploy Preview appears, check the site's Git provider connection and confirm Deploy Previews are enabled for the repository. A Vercel check or GitHub Actions green check is not a substitute for a Netlify deploy.
+
+Do not switch the site's production branch to this feature branch merely to make a preview. Use a Deploy Preview or a dedicated non-production branch context.
