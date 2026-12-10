@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
 
 type EvidenceSignal = { id: string; label: string; type: string };
-type CandidateWithEvidence<T> = T & { evidence: EvidenceSignal[] };
 type SourceNode = { id: string; source: string | null; description: string | null };
 
 function readSourceLineage(description: string | null) {
@@ -19,7 +18,7 @@ function readSourceLineage(description: string | null) {
  * Archive note content is never selected or returned; only note IDs and titles
  * are resolved, while the excerpt/index come from the already-selected graph node.
  */
-export async function attachOpportunitySourceLineage<T extends CandidateWithEvidence<T>>(
+export async function attachOpportunitySourceLineage<T extends { evidence: EvidenceSignal[] }>(
   candidates: T[],
   nodes: SourceNode[],
 ) {
