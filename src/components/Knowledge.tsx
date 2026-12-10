@@ -47,6 +47,10 @@ export function Knowledge({ focusNoteId, onClearFocus }: { focusNoteId?: string;
     setLoadingMore(false);
     setSearching(true);
     setHasSearched(false);
+    setNotes([]);
+    setSearchResults([]);
+    setTotal(0);
+    setHasMore(false);
 
     const loadFocusedNote = async () => {
       try {
