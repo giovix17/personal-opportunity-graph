@@ -102,6 +102,8 @@ export function Projects({ focusProjectId }: { focusProjectId?: string }) {
       return;
     }
     if (lastAutoOpenedProjectRef.current === focusProjectId) return;
+    setActiveProject(null);
+    setTasks([]);
     const target = items.find(project => project.id === focusProjectId);
     if (!target) return;
     lastAutoOpenedProjectRef.current = focusProjectId;
