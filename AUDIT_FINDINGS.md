@@ -1,0 +1,50 @@
+# Audit Findings — Personal Intelligence System
+
+Last verified: 10 December 2026.
+
+## 1. Git and release state
+- Draft PR #91 consolidates the professional UI foundation and homepage/performance stack from PRs #89 and #90.
+- The prior feature branch had one conflict with current main: `tests/decision-intelligence.test.cjs`. The integration branch retains the more complete assertion covering both Daily Intelligence Briefing and Decision Journal.
+- PR #91 is not merged. Its fresh CI and Netlify preview must complete before further release decisions.
+- PRs #88 and #86 remain separate; no automatic merge was performed.
+- Netlify is the authorized preview/development platform. A Vercel preview is not a substitute.
+
+## 2. Application architecture
+- Next.js 16 / React 19 / TypeScript / Tailwind, Prisma 5, PostgreSQL, pgvector and pg_trgm.
+- Single-user workspace with global signed-cookie protection in `src/proxy.ts`.
+- Sidebar groups: Create, Execute, Growth, Explore; specialist tools are loaded dynamically.
+- Workspace section selection is local React state, not URL-addressable. Refresh/deep links do not restore the selected section.
+- Chat completion routes through Gemini, Groq and OpenRouter. OpenAI API billing is intentionally disabled.
+- Embeddings currently use Gemini only with a fixed 1536-dimensional vector space; no cross-provider embedding fallback exists.
+
+## 3. Data model and migration safety
+- `Task.projectId` is a scalar without a declared Prisma Project relation or referential constraint.
+- `Opportunity.scores`, `mvpFeatures` and `linkedNodeIds` are serialized String fields; any normalization needs a compatibility/backfill plan.
+- The PostgreSQL baseline migration explicitly says it is for clean databases only. GitHub CI runs migrations against a disposable PostgreSQL service; this does not prove production Neon migration-history compatibility.
+- Production Neon schema, migration history, backup and restore were not inspected. No production query or write was performed.
+
+## 4. Security and privacy
+- Login uses APP_SECRET as the password and creates a signed HMAC session cookie with HttpOnly, SameSite=Strict, Secure in production and a 30-day max age.
+- No application-level rate limiter is visible in the login handler; confirm whether Netlify edge controls provide one.
+- `/api/briefing` and `/api/market` return caught exception messages to callers. Replace with generic public errors and sanitized server-side diagnostics.
+- The free Gemini Developer API tier says submitted content may be used to improve Google's products. The application sends personal notes, projects, skills and opportunities to Gemini chat and embedding endpoints. This requires informed opt-in, data minimization/redaction, or a provider/plan with acceptable data terms. Source: https://ai.google.dev/gemini-api/docs/pricing
+- OpenRouter's `openrouter/free` routes dynamically among available free models. Free tier limits and provider/model availability can change; verify the data policy of the selected provider. Source: https://openrouter.ai/collections/free-models
+
+## 5. Dependencies and CI
+- npm audit artifact from run #502: four moderate advisories in Cheerio / cheerio-select / css-select / css-what; zero high and zero critical.
+- The workflow captures the report using `npm audit --json || true`; findings do not block CI.
+- Existing CI includes npm ci, Prisma generate, disposable PostgreSQL migration and schema checks, Node tests, TypeScript and production build.
+- No lint job, Playwright E2E suite or visual regression job is configured.
+
+## 6. Functional overlap to review
+- `/api/briefing` is an AI-generated free-text daily focus using project/task/skill/note context.
+- `/api/intelligence/daily-briefing` is a deterministic operational summary including open tasks and due decision reviews.
+- These are not identical implementations, but their names and UI entry points should make the distinction explicit.
+
+## 7. Priority actions
+1. Complete PR #91 CI and exact Netlify preview verification.
+2. Resolve privacy/consent behavior for external AI processing before broadening personal-memory inference.
+3. Fix raw API error disclosure and add login throttling.
+4. Review and resolve the four moderate dependency advisories.
+5. Add URL-addressable navigation and Playwright core journeys.
+6. Plan additive data-integrity improvements only after a read-only production schema/migration audit and explicit approval.
