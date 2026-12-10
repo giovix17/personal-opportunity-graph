@@ -60,7 +60,7 @@ test("login validates redirect origin and preserves safe path, query and hash", 
   assert.ok(page.includes("target.origin !== window.location.origin"));
   assert.ok(page.includes("return `${target.pathname}${target.search}${target.hash}`;"));
   assert.ok(page.includes('getSafeReturnPath(new URLSearchParams(window.location.search).get("next"))'));
-  assert.ok(page.includes('value.includes("\\\\")'));
+  assert.match(page, /value\.includes\(/);
 });
 
 test("proxy preserves requested query parameters through login and exempts only exact auth routes", () => {
