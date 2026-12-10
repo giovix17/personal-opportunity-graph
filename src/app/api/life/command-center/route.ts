@@ -90,7 +90,7 @@ const createRoutineSchema = z.object({
   description: z.string().trim().max(600).optional().default(""),
   category: z.string().trim().min(2).max(40).optional().default("PERSONAL"),
   cadence: z.enum(["DAILY", "WEEKDAYS", "WEEKLY", "CUSTOM"]).default("DAILY"),
-  weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional().default([1, 2, 3, 4, 5]),
+  weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional().default([1]),
   targetPerWeek: z.number().int().min(1).max(7).optional().default(5),
   estimatedMinutes: z.number().int().min(1).max(240).optional().default(15),
   energy: z.enum(["ANY", "LOW", "MEDIUM", "HIGH"]).optional().default("ANY"),
@@ -242,7 +242,8 @@ export async function GET(request: Request) {
       const last7 = routineLogs.filter(log => log.dayKey >= addDays(dateKey, -6)).length;
       const last30 = routineLogs.length;
       let streak = 0;
-      for (let offset = 0; offset < 30; offset++) {
+      const firstOffset = routineLogs.some(log => log.dayKey === dateKey) ? 0 : 1;
+      for (let offset = firstOffset; offset < firstOffset + 30; offset++) {
         const key = addDays(dateKey, -offset);
         if (routineLogs.some(log => log.dayKey === key)) streak++;
         else if (offset > 0) break;
