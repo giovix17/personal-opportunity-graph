@@ -56,3 +56,12 @@ Last verified: 10 December 2026.
 - Added `tests/api-error-safety.test.cjs`; both regression checks passed locally with Node's test runner (2/2). Full GitHub Actions validation for the latest commit is still queued.
 - PR #88 Graph Connectivity Intelligence should not be integrated unchanged: its aggregation route excludes rejected nodes but does not apply the archive-KNOWLEDGE visibility exclusion used by `/api/graph` and `/api/dashboard/summary`. This can distort connectivity totals. Align the filters before integration.
 - PR #86 Decision Robustness Lab is a separate, additive UI improvement with its own successful test run; it can be considered after PR #91's current pipeline and preview are verified.
+
+
+## Follow-up hardening — 10 December 2026
+- Workspace navigation now synchronizes the selected workspace with the URL and browser history; invalid workspace identifiers are ignored.
+- Login compares equal-length credential buffers with Node's constant-time comparison primitive and marks authentication responses as non-cacheable.
+- Login restores the requested internal workspace after successful authentication, while rejecting protocol-relative and backslash-based redirect destinations.
+- Regression tests cover the navigation contract, authentication comparison, no-store responses and redirect validation.
+- Login rate limiting remains unresolved: do not treat this change as brute-force protection. A durable, serverless-compatible limiter still requires a reviewed persistence or edge-control design.
+- The latest CI run for the current HEAD is still in progress; no production deployment or merge has been performed.
