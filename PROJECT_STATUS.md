@@ -1,14 +1,13 @@
 # Project Status — Personal Intelligence System
 
-Last verified: 10 December 2026, 18:00 CET.
+Last verified: 10 December 2026.
 
 ## Repository baseline
 - Repository: giovix17/personal-opportunity-graph.
 - Default branch: `main`, HEAD `38e4273fc82fd61e00f516366ea6d6e1585141fe`.
 - Integration branch: `integration/phase-1-dashboard-2026-12-10`.
-- Integration commit before documentation refresh: `b1f353f9cdd2546d127b2a44b445a55b8d487c33`.
 - Draft PR #91: https://github.com/giovix17/personal-opportunity-graph/pull/91.
-- PR #91 is mergeable and remains draft; no merge to main has occurred.
+- Integration PR is mergeable, remains draft and has not been merged into main.
 
 ## Consolidation
 - PR #91 combines the professional UI foundation and the stacked homepage changes from PR #89 and PR #90.
@@ -20,8 +19,10 @@ Last verified: 10 December 2026, 18:00 CET.
 ## CI and deployment
 - PR #89 source run #500: success.
 - PR #90 source run #502: success; 120 tests passed, Prisma generation and disposable PostgreSQL migration checks passed, TypeScript and production build passed.
-- Integration PR #91 run #503: in progress at last check; final result pending.
-- Netlify preview for PR #91: processing at last check. Existing PR #70 preview is available but shows the pre-#89 homepage and is not proof of the new dashboard deployment.
+- Integration run #503 on the initial consolidation commit: success; all workflow steps passed, including 120 tests, Prisma migration/schema checks, TypeScript and production build.
+- Documentation refreshes triggered runs #504 and #505; both were queued at the last status check. The latest commit still requires a final green CI result.
+- Netlify Deploy Preview for the integration branch reported ready for commit `073a39e1c7304d2786273dd12d0837e226bb921d`: https://deploy-preview-91--personal-opportunity-graph.netlify.app/
+- The preview status is verified, but the page was not visually smoke-tested in this session. The existing PR #70 browser tab shows an older homepage.
 - Vercel status is not a substitute for Netlify verification. No production deployment was requested or performed.
 
 ## Stack observed on integration branch
@@ -39,6 +40,7 @@ Last verified: 10 December 2026, 18:00 CET.
 - npm audit run #502: four moderate advisories in the Cheerio dependency chain, zero high and zero critical; current workflow captures but does not gate on findings.
 - Login handler has no visible app-level rate limiter. Two API handlers return raw exception messages.
 - Free-tier Gemini data-use terms need explicit privacy review before personal content is sent by default.
+- Full audit details are in `AUDIT_FINDINGS.md`.
 
 ## Data safety
 - No production Neon query, schema mutation, migration, reset, import or write was performed during this audit.
@@ -46,8 +48,7 @@ Last verified: 10 December 2026, 18:00 CET.
 - No schema migration is included in PR #91.
 
 ## Next verification gates
-1. Wait for GitHub Actions run #503 and inspect every job.
-2. Verify the exact Netlify Deploy Preview URL and commit for PR #91.
-3. Smoke-test login, navigation, dashboard summary and one read-only workspace flow.
-4. Review the four moderate dependency advisories and provider privacy implications.
-5. Review PR #88 and #86 for deliberate integration; do not merge automatically.
+1. Confirm the latest docs-only CI run completes successfully.
+2. Open the Netlify preview and smoke-test login, navigation, dashboard summary and one read-only workspace flow.
+3. Review the four moderate dependency advisories and provider privacy implications.
+4. Review PR #88 and #86 for deliberate integration; do not merge automatically.
