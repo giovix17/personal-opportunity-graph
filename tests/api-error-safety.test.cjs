@@ -24,3 +24,14 @@ test("market analysis validates bounded input and treats external research as un
   assert.match(route, /error: "L'analisi di mercato non è al momento disponibile\."/);
   assert.doesNotMatch(route, /error:\s*e\.message/);
 });
+
+test("ChatGPT archive audit requires a valid application session before reading private notes", () => {
+  const route = read("src/app/api/import/chatgpt/audit/route.ts");
+  assert.match(route, /import \{ verifyAuthToken \} from "@\/lib\/auth"/);
+  assert.match(route, /const secret = process\.env\.APP_SECRET/);
+  assert.match(route, /status: 503/);
+  assert.match(route, /hasValidSession\(request, secret\)/);
+  assert.match(route, /status: 401/);
+  assert.ok(route.indexOf("hasValidSession(request, secret)") < route.indexOf("db.note.findMany"));
+  assert.match(route, /Cache-Control/);
+});
