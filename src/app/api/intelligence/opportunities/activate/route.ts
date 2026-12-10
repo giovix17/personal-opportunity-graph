@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     const [nodes, edges, skills, existing] = await Promise.all([
       db.graphNode.findMany({
         where: { confidence: { in: ["DECLARED", "VERIFIED", "MANUAL"] } },
-        select: { id: true, type: true, label: true, description: true, confidence: true },
+        select: { id: true, type: true, label: true, description: true, source: true, confidence: true },
         take: 100,
         orderBy: { updatedAt: "desc" },
       }),
