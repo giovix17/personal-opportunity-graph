@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import {
   ArrowRight, ArrowUpRight, BrainCircuit, BookOpen, CheckCircle2, ChevronDown,
   Compass, FolderKanban, GraduationCap, Lightbulb, Link2, Network, Plus,
-  RefreshCw, Sparkles, Target, TrendingUp, Zap,
+  RefreshCw, SlidersHorizontal, Sparkles, Target, TrendingUp,
 } from "lucide-react";
 import { toast } from "sonner";
 import { DeferredMount } from "@/components/DeferredMount";
@@ -213,9 +213,9 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
 
       <section className="home-advanced">
         <button type="button" className="home-advanced-toggle" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen(value => !value)}>
-          <span className="home-advanced-icon"><SlidersHorizontalIcon /></span>
+          <span className="home-advanced-icon"><SlidersHorizontal size={17} /></span>
           <span className="home-advanced-copy"><strong>Strumenti e analisi avanzate</strong><small>Simulazioni, diagnostica, memoria e monitoraggio del profilo</small></span>
-          <span className="home-advanced-count">12 strumenti</span>
+          <span className="home-advanced-count">13 strumenti</span>
           <ChevronDown size={17} className={advancedOpen ? "is-open" : ""} />
         </button>
         {advancedOpen && (
@@ -245,6 +245,3 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
   );
 }
 
-function SlidersHorizontalIcon() {
-  return <Compass size={17} />;
-}
