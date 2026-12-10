@@ -28,5 +28,13 @@ export async function POST() {
       messages: [{ role: "system", content: prompt }, { role: "user", content: context }],
     }));
     return NextResponse.json({ briefing: completion.choices[0].message.content });
-  } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+  } catch (error) {
+    // Keep provider/database diagnostics out of the public response and avoid
+    // logging user content or raw provider payloads.
+    console.error("Daily focus briefing failed:", error instanceof Error ? error.name : "UnknownError");
+    return NextResponse.json(
+      { error: "Il briefing non è al momento disponibile." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 }
