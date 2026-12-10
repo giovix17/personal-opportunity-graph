@@ -3,7 +3,7 @@ export type GraphEdgeInput={sourceId:string;targetId:string;approved:boolean;rel
 const TRUSTED=new Set(["DECLARED","VERIFIED","MANUAL"]);
 
 export function buildGraphIntelligence(nodes:GraphNodeInput[],edges:GraphEdgeInput[]){
- const activeNodes=nodes.filter(node=>node.confidence!=="REJECTED");
+ const activeNodes=nodes.filter(node=>node.confidence!=="REJECTED"&&node.type!=="KNOWLEDGE");
  const ids=new Set(activeNodes.map(node=>node.id));
  const valid=edges.filter(edge=>ids.has(edge.sourceId)&&ids.has(edge.targetId)&&edge.sourceId!==edge.targetId);
  const approved=valid.filter(edge=>edge.approved),pending=valid.filter(edge=>!edge.approved);
