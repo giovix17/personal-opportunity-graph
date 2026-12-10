@@ -35,8 +35,7 @@ export default function Login() {
         setError("Chiave non valida. Controlla e riprova.");
         return;
       }
-      const requestedNext = new URLSearchParams(window.location.search).get("next");
-      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : "/";
+      const safeNext = getSafeReturnPath(new URLSearchParams(window.location.search).get("next"));
       router.replace(safeNext);
       router.refresh();
     } catch {
