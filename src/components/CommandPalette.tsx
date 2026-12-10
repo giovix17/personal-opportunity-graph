@@ -72,7 +72,7 @@ function readSearchResults(value: unknown): SearchResult[] {
 }
 
 export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
-  isOpen: boolean; onClose: () => void; onNavigate: (id: string) => void; onQuickAdd: () => void;
+  isOpen: boolean; onClose: () => void; onNavigate: (id: string, focus?: { id: string; kind: SearchResult["kind"] }) => void; onQuickAdd: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -170,14 +170,14 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onQuickAdd }: {
   }, [isOpen, query]);
 
   const entries = useMemo<Entry[]>(() => {
-    const navigate = (id: string) => () => { onNavigate(id); onClose(); };
+    const navigate = (id: string, focus?: { id: string; kind: SearchResult["kind"] }) => () => { onNavigate(id, focus); onClose(); };
     if (query.trim().length >= 2) return [
       ...results.map(result => ({
         key: `${result.kind}:${result.id}`,
         label: result.label,
         hint: result.kind === "node" ? "Elemento della mappa" : result.kind === "project" ? "Progetto" : "Nota",
         icon: result.kind === "node" ? Network : result.kind === "project" ? FolderKanban : FileText,
-        action: navigate(result.section),
+        action: navigate(result.section, { id: result.id, kind: result.kind }),
       })),
       ...commands.map(item => ({ key: item.id, label: item.label, hint: item.hint, icon: item.icon, action: navigate(item.id) })),
     ];
