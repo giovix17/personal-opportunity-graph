@@ -98,3 +98,43 @@ test("decision deep link opens the decision journal tab directly", () => {
   assert.match(page, /active === "decisions" && <WorkHub initialTab="intelligence"\/>/);
   assert.match(hub, /initialTab\?: "projects" \| "planner" \| "roadmap" \| "intelligence"/);
 });
+
+
+test("proactive briefing adapts to the day period and surfaces real carry-over signals", () => {
+  const helper = read("src/lib/life-proactivity.ts");
+  assert.match(helper, /buildDailyBriefing/);
+  assert.match(helper, /period: evening \? "EVENING" : morning \? "MORNING" : "DAY"/);
+  assert.match(helper, /Attività da recuperare/);
+  assert.match(helper, /reflectionPrompt/);
+  assert.match(helper, /suggestedAction/);
+});
+
+test("weekly review summarizes completed work, carry-over, routine consistency and decisions", () => {
+  const helper = read("src/lib/life-proactivity.ts");
+  assert.match(helper, /buildWeeklyReview/);
+  assert.match(helper, /routineRate/);
+  assert.match(helper, /nextWeekSuggestion/);
+  assert.match(helper, /reviewedDecisions/);
+});
+
+test("Netlify deploy previews use synthetic life data and never query the production Neon schema for this dashboard", () => {
+  const route = read("src/app/api/life/command-center/route.ts");
+  const fixture = read("src/lib/life-preview-fixture.ts");
+  assert.match(route, /PIS_DEPLOY_CONTEXT === "deploy-preview"/);
+  assert.match(route, /PIS_DEPLOY_CONTEXT === "branch-deploy"/);
+  assert.match(route, /buildLifePreviewFixture\\(dateKey, timeZone\\)/);
+  assert.ok(route.indexOf("buildLifePreviewFixture") < route.indexOf("db.lifeTask.findMany"));
+  assert.match(fixture, /previewMode: true, readOnly: true/);
+  assert.match(fixture, /demo-task-1/);
+  assert.match(fixture, /demo-goal-1/);
+  assert.match(fixture, /dailyBriefing,\\s*weeklyReview/);
+});
+
+test("preview UI clearly labels demo data and prevents all write requests from the command center", () => {
+  const ui = read("src/components/LifeCommandCenter.tsx");
+  assert.match(ui, /Anteprima interattiva in sola lettura/);
+  assert.match(ui, /data\\?\\.readOnly/);
+  assert.match(ui, /le modifiche non vengono salvate/);
+  assert.match(ui, /BRIEFING PROATTIVO/);
+  assert.match(ui, /REVIEW SETTIMANALE/);
+});
