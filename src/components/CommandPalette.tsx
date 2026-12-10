@@ -55,8 +55,10 @@ function readSearchResults(value: unknown): SearchResult[] {
     const items = value[collection.field];
     if (!Array.isArray(items)) continue;
     for (const item of items) {
-      if (!isRecord(item) || typeof item.id !== "string" || typeof item[collection.labelField] !== "string") continue;
-      const label = item[collection.labelField].trim();
+      if (!isRecord(item) || typeof item.id !== "string") continue;
+      const labelValue = item[collection.labelField];
+      if (typeof labelValue !== "string") continue;
+      const label = labelValue.trim();
       if (!label) continue;
       results.push({
         id: item.id,
