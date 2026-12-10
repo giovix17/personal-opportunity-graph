@@ -8,8 +8,8 @@ description: Use when implementing, reviewing, or refactoring React components, 
 Apply Vercel's React Best Practices as a reference: https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices
 
 ## Compatibility is mandatory
-- Target Next.js 14.2.x and React 18.3.x, as declared in `package.json`.
-- Do not use React 19-only APIs or assumptions, Next.js 15/16 conventions, or undocumented framework features.
+- Target the package manifest and lockfile currently in the repository: Next.js `^16.5.0` and React/React DOM `^19.2.6`.
+- Verify framework APIs against the installed Next.js 16 and React 19 versions; do not assume older Next.js 14 / React 18 behavior.
 - Before adopting an upstream pattern, verify it exists in the installed major/minor version and fits this app's server/client component boundaries.
 
 ## Review order

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Code, CheckCircle, Lightbulb, ListTodo, X, Link2, Network, FileText } from "lucide-react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { toast } from "sonner";
@@ -18,6 +18,10 @@ export function Projects() {
   const [newTask, setNewTask] = useState("");
   const [planBusy, setPlanBusy] = useState(false);
   const [smartContext, setSmartContext] = useState<any>({ nodes: [], notes: [] });
+  const projectRequestRef = useRef(0);
+  const planRequestRef = useRef(0);
+  const activeProjectIdRef = useRef<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const load = async () => {
     try {
@@ -49,38 +53,113 @@ export function Projects() {
   };
 
   const openProject = async (p: any) => {
+    const requestId = ++projectRequestRef.current;
+    activeProjectIdRef.current = p.id;
+    planRequestRef.current += 1;
+    setPlanBusy(false);
     setActiveProject(p);
     setTasks([]);
     setSmartContext({ nodes: [], notes: [] });
     try {
-      const [taskResponse, searchResponse] = await Promise.all([
+      const [taskResult, searchResult] = await Promise.allSettled([
         fetch(`/api/tasks?projectId=${encodeURIComponent(p.id)}`),
         fetch(`/api/search?q=${encodeURIComponent(p.name)}`),
       ]);
-      const [taskData, searchData] = await Promise.all([taskResponse.json(), searchResponse.json()]);
+      if (requestId !== projectRequestRef.current || activeProjectIdRef.current !== p.id) return;
+      if (taskResult.status === "rejected") throw taskResult.reason;
+      const taskResponse = taskResult.value;
+      const taskData = await taskResponse.json();
       if (!taskResponse.ok) throw new Error(taskData.error || "Attività non disponibili.");
+
+      let searchData: any = {};
+      let searchAvailable = false;
+      if (searchResult.status === "fulfilled" && searchResult.value.ok) {
+        try {
+          searchData = await searchResult.value.json();
+          searchAvailable = true;
+        } catch {
+          searchAvailable = false;
+        }
+      }
+      if (requestId !== projectRequestRef.current || activeProjectIdRef.current !== p.id) return;
       setTasks(Array.isArray(taskData.items) ? taskData.items : []);
-      setSmartContext({ nodes: searchData.nodes || [], notes: searchData.notes || [] });
+      setSmartContext({
+        nodes: searchAvailable && Array.isArray(searchData.nodes) ? searchData.nodes : [],
+        notes: searchAvailable && Array.isArray(searchData.notes) ? searchData.notes : [],
+      });
+      if (!searchAvailable) toast.info("Attività caricate; il contesto correlato non è disponibile al momento.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Errore nel caricamento del progetto.");
+      if (requestId === projectRequestRef.current && activeProjectIdRef.current === p.id) {
+        toast.error(error instanceof Error ? error.message : "Errore nel caricamento del progetto.");
+      }
     }
   };
 
   const generateExecutionPlan = async () => {
     if (!activeProject || planBusy) return;
+    const projectId = activeProject.id;
+    const requestId = ++planRequestRef.current;
     setPlanBusy(true);
     try {
-      const response = await fetch("/api/projects/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: activeProject.id }) });
+      const response = await fetch("/api/projects/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Piano non disponibile.");
+      if (requestId !== planRequestRef.current || activeProjectIdRef.current !== projectId) return;
       let previous: any = {};
       try { previous = JSON.parse(activeProject.blueprint || "{}"); } catch {}
-      setActiveProject({ ...activeProject, blueprint: JSON.stringify({ ...previous, ...data.plan }) });
-      setTasks(data.tasks || []);
+      setActiveProject((current: any) => current?.id === projectId ? { ...current, blueprint: JSON.stringify({ ...previous, ...data.plan }) } : current);
+      setTasks(Array.isArray(data.tasks) ? data.tasks : []);
       toast.success(`Piano operativo creato: ${data.tasksAdded || 0} nuove attività.`);
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Errore nella generazione del piano."); }
-    finally { setPlanBusy(false); }
+    } catch (error) {
+      if (requestId === planRequestRef.current && activeProjectIdRef.current === projectId) {
+        toast.error(error instanceof Error ? error.message : "Errore nella generazione del piano.");
+      }
+    } finally {
+      if (requestId === planRequestRef.current && activeProjectIdRef.current === projectId) setPlanBusy(false);
+    }
   };
+
+  const closeProject = useCallback(() => {
+    projectRequestRef.current += 1;
+    planRequestRef.current += 1;
+    activeProjectIdRef.current = null;
+    setActiveProject(null);
+    setTasks([]);
+    setPlanBusy(false);
+  }, []);
+
+  useEffect(() => {
+    if (!activeProject) return;
+    const frame = window.requestAnimationFrame(() => dialogRef.current?.focus());
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeProject();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        "button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex='-1'])"
+      );
+      if (!focusable?.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeProject?.id, closeProject]);
 
   const addTask = async () => {
     if (!newTask.trim() || !activeProject) return;
@@ -107,7 +186,7 @@ export function Projects() {
   return (
     <div className="h-full animate-enter">
       <DragDropContext onDragEnd={onDragEnd}>
-        <div className="project-board"><div className="project-board-grid grid grid-cols-1 md:grid-cols-4 gap-4 h-full items-start">
+        <div className="project-board"><div className="project-board-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 h-full items-start">
           {COLUMNS.map(col => {
             const Icon = col.icon;
             const colProjects = items.filter(p => p.status === col.id || (col.id === "IDEA" && !COLUMNS.find(c => c.id === p.status)));
@@ -138,11 +217,11 @@ export function Projects() {
       </DragDropContext>
 
       {activeProject && (
-        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setActiveProject(null)}>
-          <div className="w-full max-w-2xl rounded-xl border shadow-2xl p-6 glass-panel animate-enter max-h-[90vh] overflow-y-auto" style={{ borderColor: "var(--border)" }} onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={closeProject}>
+          <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="project-dialog-title" tabIndex={-1} className="w-full max-w-2xl rounded-xl border shadow-2xl p-6 glass-panel animate-enter max-h-[90vh] overflow-y-auto outline-none" style={{ borderColor: "var(--border)" }} onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold flex items-center gap-2"><ListTodo className="text-indigo-500"/> {activeProject.name}</h2>
-              <button onClick={() => setActiveProject(null)} className="p-1 hover:bg-zinc-800 rounded"><X size={18}/></button>
+              <h2 id="project-dialog-title" className="text-xl font-bold flex items-center gap-2"><ListTodo className="text-indigo-500"/> {activeProject.name}</h2>
+              <button type="button" onClick={closeProject} aria-label="Chiudi dettagli progetto" className="p-1 hover:bg-zinc-800 rounded"><X size={18}/></button>
             </div>
             
             {activeProject.blueprint && (

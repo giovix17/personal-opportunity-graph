@@ -29,8 +29,14 @@ function cleanLabel(value: string) {
 
 export async function GET() {
   try {
+    const conversationWhere = { AND: [
+      { tags: { contains: "#chatgpt-archive" } },
+      { title: { not: { contains: "Indice allegati" } } },
+      { title: { not: { contains: "Riepiloghi memoria" } } },
+      { title: { not: { contains: "Manifest archivio" } } },
+    ] };
     const [total, pending, extracted] = await Promise.all([
-      db.note.count({ where: { tags: { contains: "#chatgpt-archive" } } }),
+      db.note.count({ where: conversationWhere }),
       db.note.count({ where: pendingWhere }),
       db.note.count({ where: { tags: { contains: "#chatgpt-insight" } } }),
     ]);
