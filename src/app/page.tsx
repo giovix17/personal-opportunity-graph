@@ -33,7 +33,7 @@ const Nutrition = dynamic(() => import("@/components/Nutrition").then(m => m.Nut
 const Thesis = dynamic(() => import("@/components/Thesis").then(m => m.Thesis), { ssr: false, loading: WorkspaceLoading });
 
 const TITLES: Record<string, string> = {
-  overview: "Panoramica", graph: "Mappa personale", creation: "Idee e cattura", work: "Progetti e attività", growth: "Competenze e crescita",
+  overview: "Oggi · Centro di comando", graph: "Mappa personale", creation: "Idee e cattura", work: "Progetti e attività", growth: "Competenze e crescita",
   opportunities: "Opportunità", nutrition: "Diario alimentare", knowledge: "Note e conoscenza", thesis: "Tesi e ricerca",
   market: "Analisi di mercato", insights: "Progressi e insight", settings: "Impostazioni", chat: "Assistente AI",
 };
