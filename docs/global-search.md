@@ -13,6 +13,7 @@ The global command palette searches workspace destinations and three record fami
 - Queries shorter than 2 characters return empty collections.
 - Queries longer than 120 characters return HTTP 400.
 - Each record family is capped at 8 results.
+- Graph results follow the graph workspace visibility rules: rejected nodes and excluded archive-derived knowledge nodes are not surfaced.
 - The response contains only the fields required by the palette: node `id/label/type`, project `id/name`, and note `id/title`.
 - Responses use `Cache-Control: private, no-store, max-age=0`.
 - The search endpoint is behind the workspace authentication proxy.
