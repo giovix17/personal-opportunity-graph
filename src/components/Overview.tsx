@@ -15,6 +15,7 @@ const ProfileCompositionChart = dynamic(
   { ssr: false, loading: () => <div className="h-44 rounded-xl animate-pulse" style={{ background: "var(--surface-soft)" }} /> },
 );
 
+const LifeCommandCenter = dynamic(() => import("@/components/LifeCommandCenter").then(module => module.LifeCommandCenter), { ssr: false });
 const ExecutionCockpit = dynamic(() => import("@/components/ExecutionCockpit").then(module => module.ExecutionCockpit), { ssr: false });
 const AdaptiveFocusPlanner = dynamic(() => import("@/components/AdaptiveFocusPlanner").then(module => module.AdaptiveFocusPlanner), { ssr: false });
 const DecisionSimulator = dynamic(() => import("@/components/DecisionSimulator").then(module => module.DecisionSimulator), { ssr: false });
@@ -165,6 +166,8 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         </div>
         <div className="home-welcome-mark" aria-hidden="true"><BrainCircuit size={48} strokeWidth={1.2} /></div>
       </section>
+
+      <DeferredMount placeholderHeight={760} rootMargin="240px"><LifeCommandCenter onNavigate={onNavigate}/></DeferredMount>
 
       <section className="home-overview-stats" aria-label="Riepilogo del workspace">
         <button type="button" onClick={() => onNavigate("graph")} className="home-stat">
