@@ -24,18 +24,26 @@ function isNumber(value: unknown): value is number {
 function isFocusData(value: unknown): value is FocusData {
   if (!isRecord(value) || !isRecord(value.counts) || !Array.isArray(value.recommendations) || !isRecord(value.coverage)) return false;
   const counts = value.counts;
-  return ["dueDecisionReviews", "longOpenTasks", "projectsWithoutTasks", "totalSuggestions"].every(key => isNumber(counts[key])) &&
+  const coverageValid = !("truncated" in value.coverage) ||
+    (isRecord(value.coverage.truncated) && ["projects", "tasks", "decisions"].every(key => typeof value.coverage.truncated[key] === "boolean"));
+  return coverageValid &&
+    ["dueDecisionReviews", "longOpenTasks", "projectsWithoutTasks", "totalSuggestions"].every(key => isNumber(counts[key])) &&
     value.recommendations.every(item => isRecord(item) &&
       typeof item.id === "string" &&
       ["DECISION", "TASK", "PROJECT"].includes(String(item.kind)) &&
       typeof item.title === "string" &&
       typeof item.detail === "string" &&
-      typeof item.reason === "string");
+      typeof item.reason === "string" &&
+      (item.destination === "mission" || item.destination === "work") &&
+      (item.ageDays === null || isNumber(item.ageDays)));
 }
 
 function isPortfolioData(value: unknown): value is PortfolioData {
   if (!isRecord(value) || !isRecord(value.totals)) return false;
-  return ["activeProjects", "completedProjects", "openTasks", "completedTasks", "projectsReadyToExecute", "projectsNeedingFirstTask", "projectsToReview"]
+  const coverageValid = !("coverage" in value) ||
+    (isRecord(value.coverage) && (!("truncated" in value.coverage) ||
+      (isRecord(value.coverage.truncated) && ["projects", "tasks"].every(key => typeof value.coverage.truncated[key] === "boolean"))));
+  return coverageValid && ["activeProjects", "completedProjects", "openTasks", "completedTasks", "projectsReadyToExecute", "projectsNeedingFirstTask", "projectsToReview"]
     .every(key => isNumber(value.totals[key]));
 }
 
