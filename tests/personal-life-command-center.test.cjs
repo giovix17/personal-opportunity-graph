@@ -104,7 +104,7 @@ test("proactive briefing adapts to the day period and surfaces real carry-over s
   const helper = read("src/lib/life-proactivity.ts");
   assert.match(helper, /buildDailyBriefing/);
   assert.match(helper, /period: evening \? "EVENING" : morning \? "MORNING" : "DAY"/);
-  assert.match(helper, /Attività da recuperare/);
+  assert.match(helper, /Rivaluta cosa recuperare/);
   assert.match(helper, /reflectionPrompt/);
   assert.match(helper, /suggestedAction/);
 });
@@ -122,18 +122,18 @@ test("Netlify deploy previews use synthetic life data and never query the produc
   const fixture = read("src/lib/life-preview-fixture.ts");
   assert.match(route, /PIS_DEPLOY_CONTEXT === "deploy-preview"/);
   assert.match(route, /PIS_DEPLOY_CONTEXT === "branch-deploy"/);
-  assert.match(route, /buildLifePreviewFixture\\(dateKey, timeZone\\)/);
+  assert.match(route, /buildLifePreviewFixture\(dateKey, timeZone\)/);
   assert.ok(route.indexOf("buildLifePreviewFixture") < route.indexOf("db.lifeTask.findMany"));
   assert.match(fixture, /previewMode: true, readOnly: true/);
   assert.match(fixture, /demo-task-1/);
   assert.match(fixture, /demo-goal-1/);
-  assert.match(fixture, /dailyBriefing,\\s*weeklyReview/);
+  assert.match(fixture, /dailyBriefing,\s*weeklyReview/);
 });
 
 test("preview UI clearly labels demo data and prevents all write requests from the command center", () => {
   const ui = read("src/components/LifeCommandCenter.tsx");
   assert.match(ui, /Anteprima interattiva in sola lettura/);
-  assert.match(ui, /data\\?\\.readOnly/);
+  assert.match(ui, /data\?\.readOnly/);
   assert.match(ui, /le modifiche non vengono salvate/);
   assert.match(ui, /BRIEFING PROATTIVO/);
   assert.match(ui, /REVIEW SETTIMANALE/);
