@@ -36,6 +36,9 @@ test("daily planning carries overdue work forward and respects fixed calendar ev
   assert.match(route, /task\.scheduledFor && task\.scheduledFor < start/);
   assert.match(route, /carryOverCount/);
   assert.match(route, /events\s*\.filter\(event => !event\.allDay\)/);
+  assert.match(route, /event\.startAt < dayStart \? 0/);
+  assert.match(route, /event\.endAt > dayEnd \? 1440/);
+  assert.match(route, /endAt: \{ gt: dayStart \}/);
   assert.match(route, /nextEvent\.start - cursor/);
   assert.match(route, /kind: "BREAK"/);
   assert.match(route, /db\.dailyPlan\.upsert/);
@@ -62,6 +65,8 @@ test("life command center is the first dashboard module and exposes all six life
     assert.ok(ui.includes(label), "Missing life center domain: " + label);
   }
   assert.match(ui, /routine\.log/);
+  assert.match(ui, /routineCadence/);
+  assert.match(ui, /WEEKDAYS/);
   assert.match(ui, /task\.update/);
   assert.match(ui, /event\.create/);
   assert.match(ui, /goal\.create/);
