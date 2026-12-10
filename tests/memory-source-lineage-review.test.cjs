@@ -17,7 +17,7 @@ test("memory review resolves only archive note titles for archive-derived candid
 test("memory review exposes source title, original USER message index and exact evidence excerpt", () => {
   assert.match(component, /sourceTitle\?: string \| null/);
   assert.match(component, /Fonte: \{item\.sourceTitle\}/);
-  assert.match(component, /Messaggio USER #\{item\.sourceMessageIndex \+ 1\}/);
+  assert.match(component, /Messaggio USER #\\$\\{item\\.sourceMessageIndex \\+ 1\\}/);
   assert.match(component, /Evidenza USER:/);
   assert.match(component, /Provenienza incompleta/);
   assert.match(component, /sourceMessageIndex === null/);
