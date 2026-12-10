@@ -38,3 +38,17 @@ test("AI graph discovery excludes reference knowledge nodes and edges",()=>{
  assert.match(route,/source: \{ confidence: \{ not: "REJECTED" \}, type: \{ not: "KNOWLEDGE" \} \}/);
  assert.match(route,/target: \{ confidence: \{ not: "REJECTED" \}, type: \{ not: "KNOWLEDGE" \} \}/);
 });
+
+
+test("knowledge nodes remain in inventory but never affect personal graph metrics",()=>{
+ const result=buildGraphIntelligence(
+  [{id:"p",label:"Personal",type:"INTEREST",confidence:"DECLARED"},{id:"k",label:"Reference note",type:"KNOWLEDGE",confidence:"DECLARED"}],
+  [{sourceId:"p",targetId:"k",approved:true}]
+ );
+ assert.equal(result.totals.nodes,2);
+ assert.equal(result.byType.KNOWLEDGE,1);
+ assert.equal(result.totals.approvedConnections,0);
+ assert.equal(result.totals.isolatedNodes,1);
+ assert.deepEqual(result.hubs,[]);
+ assert.equal(result.isolated[0].id,"p");
+});
