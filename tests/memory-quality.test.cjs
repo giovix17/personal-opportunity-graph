@@ -181,3 +181,22 @@ test("archive tags are appended idempotently without duplicates", () => {
     "#chatgpt-archive #chatgpt-analyzed #chatgpt-no-user-text",
   );
 });
+
+
+test("knowledge and unknown graph types can never enter personal memory review", () => {
+  const { categoryForPersonalNodeType, isReviewablePersonalNodeType } = loaded.exports;
+  assert.equal(isReviewablePersonalNodeType("KNOWLEDGE"), false);
+  assert.equal(categoryForPersonalNodeType("KNOWLEDGE"), "knowledge");
+  assert.equal(isReviewablePersonalNodeType("INTEREST"), true);
+  assert.equal(categoryForPersonalNodeType("INTEREST"), "interest");
+  assert.equal(isReviewablePersonalNodeType("UNRECOGNIZED"), false);
+  assert.equal(categoryForPersonalNodeType("UNRECOGNIZED"), "unknown");
+});
+
+test("memory review excludes knowledge nodes and refuses direct confirmation attempts", () => {
+  const route = fs.readFileSync(path.resolve(__dirname, "../src/app/api/memory/route.ts"), "utf8");
+  assert.match(route, /type: \{ in: Object\.keys\(PERSONAL_NODE_TYPE_CATEGORIES\) \}/);
+  assert.match(route, /isReviewablePersonalNodeType\(existing\.type\)/);
+  assert.match(route, /appartiene alla base di conoscenza/);
+  assert.match(route, /categoryForPersonalNodeType\(existing\.type\)/);
+});
