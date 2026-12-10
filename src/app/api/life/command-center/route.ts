@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -133,7 +134,6 @@ type PlanCandidate = {
 function buildSchedule(
   candidates: PlanCandidate[],
   events: Array<{ id: string; title: string; startAt: Date; endAt: Date; allDay: boolean }>,
-  localDate: string,
   timeZone: string,
   startTime: string,
   availableMinutes: number,
@@ -237,7 +237,6 @@ export async function GET(request: Request) {
       if (routine.cadence === "WEEKDAYS") return dayOfWeek >= 1 && dayOfWeek <= 5;
       return weekdays.includes(dayOfWeek);
     }).map(routine => ({ ...routine, todayLog: logsToday.get(routine.id) || null }));
-    const completedRoutineIds = new Set(logs.filter(log => log.status === "DONE").map(log => log.routineId));
     const routineStats = routines.map(routine => {
       const routineLogs = logs.filter(log => log.routineId === routine.id && log.status === "DONE");
       const last7 = routineLogs.filter(log => log.dayKey >= addDays(dateKey, -6)).length;
@@ -304,7 +303,7 @@ export async function POST(request: Request) {
       const parsed = updateTaskSchema.safeParse(body);
       if (!parsed.success) return NextResponse.json({ error: "Aggiornamento attività non valido." }, { status: 400 });
       const { id, carryOver, ...changes } = parsed.data;
-      const data: Record<string, unknown> = {};
+      const data: Prisma.LifeTaskUpdateManyMutationInput = {};
       if (changes.status) {
         data.status = changes.status;
         data.completedAt = changes.status === "COMPLETED" ? new Date() : null;
@@ -317,6 +316,14 @@ export async function POST(request: Request) {
       if (!result.count) return NextResponse.json({ error: "Attività non trovata." }, { status: 404 });
       const item = await db.lifeTask.findUnique({ where: { id } });
       return NextResponse.json({ item });
+    }
+
+    if (action.data === "projectTask.complete") {
+      const parsed = z.object({ id: z.string().trim().min(1).max(128) }).safeParse(body);
+      if (!parsed.success) return NextResponse.json({ error: "Attività progetto non valida." }, { status: 400 });
+      const result = await db.task.updateMany({ where: { id: parsed.data.id, completed: false }, data: { completed: true } });
+      if (!result.count) return NextResponse.json({ error: "Attività non trovata o già completata." }, { status: 404 });
+      return NextResponse.json({ ok: true });
     }
 
     if (action.data === "goal.create") {
@@ -389,8 +396,9 @@ export async function POST(request: Request) {
       const { localDate, energy, availableMinutes, startTime } = parsed.data;
       const start = localDateTimeToUtc(localDate, "00:00", timeZone);
       const end = localDateTimeToUtc(addDays(localDate, 1), "00:00", timeZone);
-      const [tasks, routines, logs, decisions, events] = await Promise.all([
+      const [tasks, projectTasks, routines, logs, decisions, events] = await Promise.all([
         db.lifeTask.findMany({ where: { status: { in: ["OPEN", "IN_PROGRESS"] }, OR: [{ scheduledFor: null }, { scheduledFor: { lte: end } }] }, orderBy: [{ priority: "asc" }, { dueAt: "asc" }, { createdAt: "asc" }], take: 100 }),
+        db.task.findMany({ where: { completed: false }, orderBy: { createdAt: "asc" }, take: 300, select: { id: true, title: true, createdAt: true } }),
         db.lifeRoutine.findMany({ where: { active: true }, take: 50 }),
         db.routineLog.findMany({ where: { dayKey: localDate }, select: { routineId: true, status: true } }),
         db.decisionRecord.findMany({ where: { status: "OPEN", reviewAt: { lte: end } }, orderBy: { reviewAt: "asc" }, take: 20 }),
@@ -410,6 +418,12 @@ export async function POST(request: Request) {
           duration: task.estimatedMinutes || (energy === "LOW" ? 25 : 45),
           score: task.priority * 10 + (task.dueAt && task.dueAt < end ? 25 : 0) + (task.scheduledFor && task.scheduledFor < start ? 18 + task.carryOverCount * 2 : 0),
         })),
+        ...projectTasks.map(task => ({
+          kind: "PROJECT_TASK" as const, id: task.id, title: task.title,
+          reason: "Attività aperta di progetto · " + Math.max(0, Math.floor((Date.now() - task.createdAt.getTime()) / 86400000)) + " giorni dalla creazione.",
+          duration: energy === "LOW" ? 25 : 40,
+          score: 35 + Math.min(20, Math.floor((Date.now() - task.createdAt.getTime()) / 86400000)),
+        })),
         ...routineCandidates.map(routine => ({
           kind: "ROUTINE" as const, id: routine.id, title: routine.title,
           reason: "Routine prevista per oggi · " + routine.estimatedMinutes + " minuti.",
@@ -422,7 +436,7 @@ export async function POST(request: Request) {
           duration: 25, score: 80 + (decision.reviewAt && decision.reviewAt < start ? 20 : 0),
         })),
       ].sort((a, b) => b.score - a.score);
-      const result = buildSchedule(candidates, events, localDate, timeZone, startTime, availableMinutes);
+      const result = buildSchedule(candidates, events, timeZone, startTime, availableMinutes);
       const schedule = result.schedule as any;
       const item = await db.dailyPlan.upsert({
         where: { localDate },
