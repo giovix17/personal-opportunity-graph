@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, ArrowRight, BrainCircuit, CheckCircle2, CircleAlert, Compass, FolderKanban, Lightbulb, RefreshCw, Target, TrendingUp } from "lucide-react";
 
 type FocusItem = { id: string; kind: "DECISION" | "TASK" | "PROJECT"; title: string; detail: string; reason: string; destination: "mission" | "work"; ageDays: number | null };
@@ -13,10 +13,15 @@ type CockpitData = { focus?: FocusData; portfolio?: PortfolioData; opportunities
 
 const kindLabels = { DECISION: "DECISIONE DA RIVEDERE", TASK: "ATTIVITÀ FERMA", PROJECT: "PROGETTO DA ATTIVARE" };
 
-async function readJson<T>(path: string): Promise<T> {
-  const response = await fetch(path, { cache: "no-store" });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Un dato non è disponibile.");
+async function readJson<T>(path: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(path, { cache: "no-store", signal });
+  const result: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = typeof result === "object" && result !== null && "error" in result && typeof result.error === "string"
+      ? result.error
+      : "Un dato non è disponibile.";
+    throw new Error(message);
+  }
   return result as T;
 }
 
@@ -24,16 +29,21 @@ export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: str
   const [data, setData] = useState<CockpitData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const activeRequest = useRef<AbortController | null>(null);
 
   const refresh = useCallback(async () => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setLoading(true);
     setError("");
     const results = await Promise.allSettled([
-      readJson<FocusData>("/api/intelligence/execution-focus"),
-      readJson<PortfolioData>("/api/intelligence/portfolio"),
-      readJson<OpportunityData>("/api/intelligence/opportunities"),
-      readJson<GrowthData>("/api/growth/roadmap"),
+      readJson<FocusData>("/api/intelligence/execution-focus", controller.signal),
+      readJson<PortfolioData>("/api/intelligence/portfolio", controller.signal),
+      readJson<OpportunityData>("/api/intelligence/opportunities", controller.signal),
+      readJson<GrowthData>("/api/growth/roadmap", controller.signal),
     ]);
+    if (controller.signal.aborted) return;
     const [focus, portfolio, opportunities, growth] = results;
     const sources = [
       { label: "priorità", result: focus },
@@ -48,6 +58,7 @@ export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: str
       setData(null);
       setError("Non è stato possibile recuperare i dati operativi. Nessuna fonte è disponibile: riprova tra poco.");
       setLoading(false);
+      if (activeRequest.current === controller) activeRequest.current = null;
       return;
     }
 
@@ -60,9 +71,13 @@ export function ExecutionCockpit({ onNavigate }: { onNavigate: (destination: str
     });
     setError(unavailable.length ? `Alcune fonti non sono disponibili: verifica le informazioni prima di usarle. Dati parziali: ${unavailable.join(", ")}. Le altre sezioni restano utilizzabili.` : "");
     setLoading(false);
+    if (activeRequest.current === controller) activeRequest.current = null;
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    return () => activeRequest.current?.abort();
+  }, [refresh]);
 
   const totals = data?.portfolio?.totals;
   const totalTasks = totals ? totals.openTasks + totals.completedTasks : 0;
