@@ -30,3 +30,11 @@ test("pending edges and rejected endpoints do not strengthen active graph relati
  assert.equal(result.totals.isolatedNodes,2);
  assert.equal(result.isolated.length,2);
 });
+
+
+test("AI graph discovery excludes reference knowledge nodes and edges",()=>{
+ const route=fs.readFileSync(path.resolve(__dirname,"../src/app/api/graph/discover/route.ts"),"utf8");
+ assert.match(route,/type: \{ not: "KNOWLEDGE" \}/);
+ assert.match(route,/source: \{ confidence: \{ not: "REJECTED" \}, type: \{ not: "KNOWLEDGE" \} \}/);
+ assert.match(route,/target: \{ confidence: \{ not: "REJECTED" \}, type: \{ not: "KNOWLEDGE" \} \}/);
+});
