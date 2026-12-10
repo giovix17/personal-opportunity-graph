@@ -6,7 +6,9 @@ import { toast } from "sonner";
 type Item = { id: string; title: string; [key: string]: any };
 type PlanBlock = { kind: string; id: string; title: string; start: string; end: string; durationMinutes: number; reason: string };
 type Data = {
-  date: string; timeZone: string;
+  date: string; timeZone: string; previewMode?: boolean; readOnly?: boolean;
+  dailyBriefing?: { period: string; headline: string; subtitle: string; reflectionPrompt: string; suggestedAction: string; signals: Array<{ tone: string; title: string; detail: string }> };
+  weeklyReview?: { completedTasks: number; openTasks: number; carryOverTasks: number; reviewedDecisions: number; activeGoals: number; routineRate: number | null; observations: string[]; nextWeekSuggestion: string };
   metrics: { openLifeTasks: number; carryOverTasks: number; oldOpenProjectTasks: number; eventsToday: number; dueDecisions: number; routinesDue: number; routinesDone: number };
   tasks: Array<Item & { priority: number; overdue: boolean; carryOver: boolean; estimatedMinutes: number | null }>;
   projectTasks: Array<Item & { projectName: string; ageDays: number }>;
@@ -68,6 +70,7 @@ export function LifeCommandCenter({ onNavigate }: { onNavigate: (destination: st
   useEffect(() => { void refresh(); }, [refresh]);
 
   const mutate = async (action: string, payload: Record<string, unknown> = {}) => {
+    if (data?.readOnly) { toast.info("Anteprima dimostrativa: le modifiche non vengono salvate."); return null; }
     setBusy(action);
     try {
       const response = await fetch("/api/life/command-center", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...payload }) });
@@ -100,6 +103,29 @@ export function LifeCommandCenter({ onNavigate }: { onNavigate: (destination: st
       <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[["Attività aperte", data?.metrics.openLifeTasks ?? 0, ListTodoIcon],["Da recuperare", (data?.metrics.carryOverTasks ?? 0)+(data?.metrics.oldOpenProjectTasks ?? 0), Clock3],["Impegni oggi", data?.metrics.eventsToday ?? 0, CalendarDays],["Routine completate", completed+"/"+(data?.metrics.routinesDue ?? 0), CheckCircle2]].map(([label,value,Icon]: any) => <div key={label} className="rounded-2xl p-3" style={{ background: "var(--surface-soft)" }}><Icon size={15} style={{ color: "var(--accent)" }}/><div className="mt-2 text-xl font-semibold tabular-nums">{value}</div><div className="text-[10px]" style={{ color: "var(--text-muted)" }}>{label}</div></div>)}
       </div>
+    </div>
+
+    {data?.previewMode && <div role="status" className="rounded-2xl border p-3 text-xs" style={{ background: "var(--surface-soft)", borderColor: "var(--border)" }}><strong>Anteprima interattiva in sola lettura.</strong> Stai visualizzando dati dimostrativi: nessun dato personale viene letto da Neon e le modifiche non vengono salvate.</div>}
+
+    <div className="grid gap-4 xl:grid-cols-2">
+      <section className="rounded-3xl border p-5" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+        <div className="flex items-center gap-2 text-[10px] font-semibold tracking-widest" style={{ color: "var(--accent)" }}><Activity size={13}/> BRIEFING PROATTIVO</div>
+        <h3 className="mt-2 text-lg font-semibold">{data?.dailyBriefing?.headline || "Cosa merita attenzione oggi?"}</h3>
+        <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>{data?.dailyBriefing?.subtitle}</p>
+        <div className="mt-4 space-y-2">{data?.dailyBriefing?.signals.map((signal,index)=><article key={signal.title+index} className="rounded-2xl p-3" style={{ background: "var(--surface-soft)" }}><div className="text-xs font-semibold">{signal.title}</div><p className="mt-1 text-[10px]" style={{ color: "var(--text-muted)" }}>{signal.detail}</p></article>)}</div>
+        <div className="mt-3 rounded-2xl border p-3" style={{ borderColor: "var(--border)" }}><div className="text-[9px] font-semibold tracking-widest" style={{ color: "var(--accent)" }}>PROSSIMA AZIONE SUGGERITA</div><p className="mt-1 text-xs">{data?.dailyBriefing?.suggestedAction}</p></div>
+        <p className="mt-3 text-xs italic" style={{ color: "var(--text-muted)" }}>“{data?.dailyBriefing?.reflectionPrompt}”</p>
+      </section>
+      <section className="rounded-3xl border p-5" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+        <div className="flex items-center gap-2 text-[10px] font-semibold tracking-widest" style={{ color: "var(--accent)" }}><Target size={13}/> REVIEW SETTIMANALE</div>
+        <h3 className="mt-2 text-lg font-semibold">Progressi, non perfezione</h3>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {[["Completate",data?.weeklyReview?.completedTasks ?? 0],["Ancora aperte",data?.weeklyReview?.openTasks ?? 0],["Da recuperare",data?.weeklyReview?.carryOverTasks ?? 0],["Decisioni riviste",data?.weeklyReview?.reviewedDecisions ?? 0]].map(([label,value])=><div key={label} className="rounded-xl p-3" style={{background:"var(--surface-soft)"}}><div className="text-lg font-semibold tabular-nums">{value}</div><div className="text-[10px]" style={{color:"var(--text-muted)"}}>{label}</div></div>)}
+        </div>
+        {data?.weeklyReview?.routineRate !== null && data?.weeklyReview?.routineRate !== undefined && <div className="mt-3"><div className="flex justify-between text-[10px]"><span>Costanza delle routine</span><strong>{data.weeklyReview.routineRate}%</strong></div><div className="mt-1 h-2 overflow-hidden rounded-full" style={{background:"var(--surface-soft)"}}><div className="h-full" style={{width:data.weeklyReview.routineRate+"%",background:"var(--accent)"}}/></div></div>}
+        <div className="mt-3 space-y-2">{data?.weeklyReview?.observations.map((observation,index)=><p key={index} className="text-xs" style={{color:"var(--text-muted)"}}>• {observation}</p>)}</div>
+        <div className="mt-3 rounded-2xl border p-3" style={{borderColor:"var(--border)"}}><div className="text-[9px] font-semibold tracking-widest" style={{color:"var(--accent)"}}>SUGGERIMENTO PER LA PROSSIMA SETTIMANA</div><p className="mt-1 text-xs">{data?.weeklyReview?.nextWeekSuggestion}</p></div>
+      </section>
     </div>
 
     <div className="grid gap-4 xl:grid-cols-2">
