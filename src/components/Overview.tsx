@@ -32,7 +32,7 @@ const PersonalDigitalTwin = dynamic(() => import("@/components/PersonalDigitalTw
 type DashboardStats = { nodes: number; edges: number; opportunities: number };
 
 export function Overview({ onNavigate }: { onNavigate: (destination: string) => void }) {
-  const [stats, setStats] = useState<DashboardStats>({ nodes: 0, edges: 0, opportunities: 0 });
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [chartData, setChartData] = useState<Array<{ name: string; value: number }>>([]);
   const [briefing, setBriefing] = useState("");
   const [briefingError, setBriefingError] = useState("");
@@ -48,27 +48,50 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
     setDateLabel(new Intl.DateTimeFormat("it-IT", {
       weekday: "long", day: "numeric", month: "long",
     }).format(new Date()));
+
     let cancelled = false;
-    Promise.allSettled([
-      fetch("/api/graph", { cache: "no-store" }).then(async response => response.ok ? response.json() : {}),
-      fetch("/api/opportunities", { cache: "no-store" }).then(async response => response.ok ? response.json() : {}),
-    ]).then(([graphResult, opportunityResult]) => {
-      if (cancelled) return;
-      const graph = graphResult.status === "fulfilled" ? graphResult.value : {};
-      const opportunityData = opportunityResult.status === "fulfilled" ? opportunityResult.value : {};
-      const nodes = Array.isArray(graph.nodes) ? graph.nodes : [];
-      const edges = Array.isArray(graph.edges) ? graph.edges : [];
-      const opportunities = Array.isArray(opportunityData.items) ? opportunityData.items : [];
-      setStats({ nodes: nodes.length, edges: edges.length, opportunities: opportunities.length });
-      const counts = nodes.reduce((acc: Record<string, number>, node: any) => {
-        acc[node.type] = (acc[node.type] || 0) + 1;
-        return acc;
-      }, {});
-      setChartData(Object.entries(counts).map(([name, value]) => ({ name, value: Number(value) })));
-      if (graphResult.status === "rejected" && opportunityResult.status === "rejected") {
-        toast.error("La panoramica non è riuscita a caricare i dati. Riprova tra poco.");
-      }
-    }).finally(() => { if (!cancelled) setLoading(false); });
+    fetch("/api/dashboard/summary", { cache: "no-store" })
+      .then(async response => {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(typeof body.error === "string" ? body.error : "Riepilogo non disponibile.");
+        }
+        return body;
+      })
+      .then(summary => {
+        if (cancelled) return;
+        const values = summary?.stats;
+        if (
+          !values ||
+          ![values.nodes, values.edges, values.opportunities].every(value => Number.isSafeInteger(value) && value >= 0) ||
+          !Array.isArray(summary.nodeTypes)
+        ) {
+          throw new Error("Il riepilogo ricevuto non è valido.");
+        }
+        setStats({
+          nodes: values.nodes,
+          edges: values.edges,
+          opportunities: values.opportunities,
+        });
+        setChartData(summary.nodeTypes
+          .filter((item: unknown): item is { type: string; count: number } =>
+            !!item && typeof item === "object" &&
+            typeof (item as { type?: unknown }).type === "string" &&
+            Number.isSafeInteger((item as { count?: unknown }).count) &&
+            (item as { count: number }).count >= 0
+          )
+          .map((item: { type: string; count: number }) => ({ name: item.type, value: item.count }))
+        );
+      })
+      .catch(error => {
+        if (!cancelled) {
+          toast.error(error instanceof Error ? error.message : "La panoramica non è riuscita a caricare i dati.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
     return () => { cancelled = true; };
   }, []);
 
@@ -145,17 +168,17 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
       <section className="home-overview-stats" aria-label="Riepilogo del workspace">
         <button type="button" onClick={() => onNavigate("graph")} className="home-stat">
           <span className="home-stat-icon"><Network size={16} /></span>
-          <span className="home-stat-copy"><strong>{stats.nodes.toLocaleString("it-IT")}</strong><small>Elementi nel profilo</small></span>
+          <span className="home-stat-copy"><strong>{(stats ? stats.nodes.toLocaleString("it-IT") : "—")}</strong><small>Elementi nel profilo</small></span>
           <ArrowUpRight size={15} className="home-stat-arrow" />
         </button>
         <button type="button" onClick={() => onNavigate("graph")} className="home-stat">
           <span className="home-stat-icon"><Link2 size={16} /></span>
-          <span className="home-stat-copy"><strong>{stats.edges.toLocaleString("it-IT")}</strong><small>Connessioni</small></span>
+          <span className="home-stat-copy"><strong>{(stats ? stats.edges.toLocaleString("it-IT") : "—")}</strong><small>Connessioni</small></span>
           <ArrowUpRight size={15} className="home-stat-arrow" />
         </button>
         <button type="button" onClick={() => onNavigate("opportunities")} className="home-stat">
           <span className="home-stat-icon"><Lightbulb size={16} /></span>
-          <span className="home-stat-copy"><strong>{stats.opportunities.toLocaleString("it-IT")}</strong><small>Opportunità</small></span>
+          <span className="home-stat-copy"><strong>{(stats ? stats.opportunities.toLocaleString("it-IT") : "—")}</strong><small>Opportunità</small></span>
           <ArrowUpRight size={15} className="home-stat-arrow" />
         </button>
       </section>
@@ -226,7 +249,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
               <div><span className="home-tool-label">DECISIONI</span><DeferredMount placeholderHeight={300}><DecisionSimulator /></DeferredMount></div>
               <div><span className="home-tool-label">PROGETTI</span><DeferredMount placeholderHeight={300}><ProjectHealthIntelligence onNavigate={onNavigate} /></DeferredMount></div>
               <div><span className="home-tool-label">PROFILO PERSONALE</span><DeferredMount placeholderHeight={300}><PersonalDigitalTwin /></DeferredMount></div>
-              <div><span className="home-tool-label">COMPOSIZIONE</span><div className="home-tool-card">{chartData.length ? <ProfileCompositionChart data={chartData} total={stats.nodes} /> : <p className="home-muted">La composizione apparirà quando saranno disponibili elementi nel profilo.</p>}</div></div>
+              <div><span className="home-tool-label">COMPOSIZIONE</span><div className="home-tool-card">{chartData.length ? <ProfileCompositionChart data={chartData} total={stats?.nodes ?? 0} /> : <p className="home-muted">La composizione apparirà quando saranno disponibili elementi nel profilo.</p>}</div></div>
               <div><span className="home-tool-label">EVOLUZIONE</span><DeferredMount placeholderHeight={260}><EvolutionTracker /></DeferredMount></div>
               <div><span className="home-tool-label">PATTERN PERSONALI</span><DeferredMount placeholderHeight={300}><PersonalPatternEngine /></DeferredMount></div>
               <div><span className="home-tool-label">QUALITÀ DELLA CONOSCENZA</span><DeferredMount placeholderHeight={300}><KnowledgeQualityExplorer /></DeferredMount></div>
