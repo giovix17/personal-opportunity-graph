@@ -50,3 +50,10 @@ The Vercel check is not a substitute for the Netlify preview. Netlify remains th
 After Netlify builds a branch, open the pull request and look for the Deploy Preview URL in its deployment/check summary. Verify login and read-only browsing. Confirm that a mutation request returns `405` before sharing the preview.
 
 Do not switch the site's production branch to a feature branch merely to make a preview. Do not use a preview to test write flows against the only Neon database.
+
+
+## Life Command Center preview behavior
+
+In Netlify `deploy-preview` and `branch-deploy` contexts, `/api/life/command-center` returns a synthetic demonstration fixture before querying Prisma/Neon. The fixture is labeled in the UI as demo data and `readOnly: true`; the client does not send mutations. The existing server-side proxy guard independently rejects non-safe HTTP methods with `405`.
+
+This is intentionally limited to the Life Command Center endpoint. Other authenticated application areas continue to follow the existing preview access and read-only policies. A preview is not a migration test and must never be used to write to the single production Neon database.
