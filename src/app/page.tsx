@@ -131,7 +131,7 @@ export default function Home() {
           {active === "growth" && <GrowthHub/>}
           {active === "opportunities" && <Opportunities/>}
           {active === "nutrition" && <Nutrition/>}
-          {active === "knowledge" && <Knowledge focusNoteId={focusTarget?.kind === "note" ? focusTarget.id : undefined}/> }
+          {active === "knowledge" && <Knowledge focusNoteId={focusTarget?.kind === "note" ? focusTarget.id : undefined} onClearFocus={() => navigate("knowledge")}/> }
           {active === "thesis" && <Thesis/>}
           {active === "market" && <Market/>}
           {active === "insights" && <Insights/>}
