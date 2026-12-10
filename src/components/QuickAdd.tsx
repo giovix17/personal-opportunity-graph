@@ -126,6 +126,7 @@ export function QuickAdd({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
             ref={textareaRef}
             autoFocus
             value={content}
+            disabled={saving}
             onChange={event => setContent(event.target.value)}
             onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
