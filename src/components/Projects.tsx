@@ -11,7 +11,7 @@ const COLUMNS = [
   { id: "COMPLETED", label: "Completed", icon: CheckCircle, color: "text-emerald-400" }
 ];
 
-export function Projects() {
+export function Projects({ focusProjectId }: { focusProjectId?: string }) {
   const [items, setItems] = useState<any[]>([]);
   const [activeProject, setActiveProject] = useState<any>(null);
   const [tasks, setTasks] = useState<any[]>([]);
@@ -22,6 +22,7 @@ export function Projects() {
   const planRequestRef = useRef(0);
   const activeProjectIdRef = useRef<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const lastAutoOpenedProjectRef = useRef<string | null>(null);
 
   const load = async () => {
     try {
@@ -94,6 +95,18 @@ export function Projects() {
       }
     }
   };
+
+  useEffect(() => {
+    if (!focusProjectId) {
+      lastAutoOpenedProjectRef.current = null;
+      return;
+    }
+    if (lastAutoOpenedProjectRef.current === focusProjectId) return;
+    const target = items.find(project => project.id === focusProjectId);
+    if (!target) return;
+    lastAutoOpenedProjectRef.current = focusProjectId;
+    void openProject(target);
+  }, [items, focusProjectId]);
 
   const generateExecutionPlan = async () => {
     if (!activeProject || planBusy) return;
