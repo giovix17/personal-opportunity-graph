@@ -167,7 +167,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
         </div>
         <div className="home-primary-panel">
           <DeferredMount placeholderHeight={150} rootMargin="180px">
-            <ExecutionCockpit onNavigate={onNavigate} />
+            <ExecutionCockpit onNavigate={onNavigate}/>
           </DeferredMount>
         </div>
       </section>
@@ -232,7 +232,7 @@ export function Overview({ onNavigate }: { onNavigate: (destination: string) => 
               <div><span className="home-tool-label">QUALITÀ DELLA CONOSCENZA</span><DeferredMount placeholderHeight={300}><KnowledgeQualityExplorer /></DeferredMount></div>
               <div><span className="home-tool-label">INTELLIGENCE</span><DeferredMount placeholderHeight={220}><IntelligencePanel /></DeferredMount></div>
               <div><span className="home-tool-label">REVISIONE SETTIMANALE</span><DeferredMount placeholderHeight={220}><WeeklyReview /></DeferredMount></div>
-              <div><span className="home-tool-label">INTEGRITÀ DELLA MEMORIA</span><DeferredMount placeholderHeight={260}><MemoryIntegrityPanel /></DeferredMount></div>
+              <div><span className="home-tool-label">INTEGRITÀ DELLA MEMORIA</span><DeferredMount placeholderHeight={260}><MemoryIntegrityPanel/></DeferredMount></div>
               <div><span className="home-tool-label">MEMORIA DA RIVEDERE</span><DeferredMount placeholderHeight={220}><MemoryReview /></DeferredMount></div>
             </div>
           </div>
