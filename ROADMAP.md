@@ -134,3 +134,13 @@ Preserve the existing product model and working capabilities. Prefer additive, t
 ## Definition of done
 
 A roadmap item is not complete because code was committed. It is complete only when the diff is reviewed, tests and build pass, data/privacy implications are understood, the exact Netlify preview is verified, and remaining limitations are documented.
+
+
+## Evidence-first memory and opportunity transparency — 10 December 2026
+- [x] Preserve USER message boundaries during archive evidence extraction; a citation must match one original USER message.
+- [x] Store the zero-based USER-message index on archive-derived graph candidates.
+- [x] Revalidate the original archive note, archive tag, message index and exact excerpt inside the confirmation transaction before promoting a hypothesis to a confirmed memory fact.
+- [x] Persist the canonical source note ID, original source title, USER author and message index on the confirmed fact.
+- [x] Expose the exact approved graph connection (type, rationale and relevance) behind an opportunity candidate.
+- [x] Ignore unapproved edges when scoring opportunity evidence and retain connection provenance when saving or activating an experiment.
+- [ ] Add source-lineage repair/review tooling for older archive-derived facts created before message-index provenance was available.

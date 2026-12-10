@@ -54,3 +54,12 @@
 - Graph discovery excludes KNOWLEDGE nodes and edges touching them, preserving the boundary between study/reference material and the personal profile.
 - Graph intelligence ignores rejected and KNOWLEDGE nodes when calculating active hubs, approved connections and isolation metrics, while retaining them in overall inventory counts.
 - Added regression tests for knowledge/profile separation, rejected-node handling and graph discovery filters.
+
+
+## Evidence lineage and opportunity explainability — 10 December 2026
+- Archive evidence extraction now preserves individual USER message boundaries and rejects quotes assembled across multiple messages.
+- Archive-derived profile nodes record the zero-based source USER-message index. Confirmation reopens the original tagged archive note and revalidates the quote within that exact message before changing the graph node or creating a canonical MemoryFact.
+- Confirmed archive facts store the underlying note ID, source title, author role, exact excerpt and message index for future audit.
+- Opportunity candidates now distinguish approved graph relationships from unapproved suggestions, expose relationship type/motivation/relevance, and incorporate approved relationship relevance into their internal score.
+- Saved opportunities and activated experiment blueprints preserve the connection provenance used to justify the recommendation.
+- Older archive facts without a message index remain a known lineage-review backlog; no automatic repair or inferred source index is applied.

@@ -80,3 +80,11 @@ Last verified: 10 December 2026.
 - Netlify Deploy Preview reports ready on the exact same HEAD d1db801. Authenticated visual/interaction review has not yet been performed.
 - External AI consent is checked before the optional Tavily request in market analysis as well as before shared chat completions and embeddings.
 - The latest known npm audit remains four moderate findings in the Cheerio selector dependency chain (css-what < 8.1.0); no high or critical findings were reported. The straightforward npm remediation requires a major downgrade of Cheerio, so it is not being forced without a compatibility review.
+
+
+## Additional provenance controls — 10 December 2026
+- Confirmed archive-derived memories are now revalidated against one exact USER message in the original archive note, not merely against concatenated USER text.
+- The canonical MemoryFact stores source note ID, source title and zero-based USER-message index. Missing or stale evidence blocks confirmation with a conflict response.
+- Opportunity generation and activation use approved graph edges only for relationship-strength scoring; unapproved AI suggestions cannot strengthen the recommendation.
+- Candidate explanations expose the approved relationship's type, rationale and recorded relevance. The same provenance is persisted with saved opportunities and experiment blueprints.
+- CI run #549 passed on commit 56610a1, including unit tests, TypeScript and production build. Production Neon remains unchanged.
