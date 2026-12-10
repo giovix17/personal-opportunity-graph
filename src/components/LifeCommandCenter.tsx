@@ -9,7 +9,7 @@ type Data = {
   date: string; timeZone: string; previewMode?: boolean; readOnly?: boolean;
   dailyBriefing?: { period: string; headline: string; subtitle: string; reflectionPrompt: string; suggestedAction: string; signals: Array<{ tone: string; title: string; detail: string }> };
   weeklyReview?: { completedTasks: number; openTasks: number; carryOverTasks: number; reviewedDecisions: number; activeGoals: number; routineRate: number | null; observations: string[]; nextWeekSuggestion: string };
-  metrics: { openLifeTasks: number; carryOverTasks: number; oldOpenProjectTasks: number; eventsToday: number; dueDecisions: number; routinesDue: number; routinesDone: number };
+  metrics: { openLifeTasks: number; carryOverTasks: number; oldOpenProjectTasks: number; eventsToday: number; dueDecisions: number; routinesDue: number; routinesDone: number; activeGoals?: number };
   tasks: Array<Item & { priority: number; overdue: boolean; carryOver: boolean; estimatedMinutes: number | null }>;
   projectTasks: Array<Item & { projectName: string; ageDays: number }>;
   events: Array<Item & { startAt: string; endAt: string; allDay: boolean; isToday: boolean; location: string | null }>;
