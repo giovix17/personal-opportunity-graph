@@ -10,6 +10,7 @@ const expectedTables = [
   "Note", "GraphNode", "GraphEdge", "Opportunity", "Project", "Task", "Skill",
   "Message", "Idea", "Snapshot", "ThesisSection",
   "MemoryFact", "MemoryEvent", "MemoryRelation", "Contradiction", "DecisionRecord",
+  "PrivacyPreference", "AuthRateLimit",
 ] as const;
 
 const temporalTables = ["MemoryFact", "MemoryEvent", "MemoryRelation", "Contradiction", "DecisionRecord"] as const;
