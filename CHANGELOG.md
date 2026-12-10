@@ -14,3 +14,11 @@
 - PR #91 fresh CI run #503 and Netlify Deploy Preview were pending at the last verification; no merge or production release.
 - Added `AUDIT_FINDINGS.md` and refreshed `PROJECT_STATUS.md` with architecture, data-integrity, dependency, security, privacy and release-gate findings.
 - No production database access, schema change, migration or secret modification.
+
+
+## Workspace and authentication hardening — 10 December 2026
+- Made workspace selection addressable by URL and compatible with browser back/forward navigation.
+- Fixed login continuation so a user returns to the requested internal workspace after authentication; external-style redirect targets are rejected.
+- Compared login credentials using Node's constant-time comparison primitive and disabled caching for auth responses.
+- Added regression coverage for navigation, redirect validation and authentication response behavior.
+- Login rate limiting remains a separate open security task; this release does not claim brute-force protection.
