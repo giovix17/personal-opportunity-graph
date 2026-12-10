@@ -19,7 +19,8 @@ async function readSignals() {
 export async function GET() {
   try {
     const {nodes,edges,skills,opportunities}=await readSignals();
-    return NextResponse.json({ items:buildOpportunityCandidates(nodes,edges,skills,opportunities), meta:{confirmedSignals:nodes.length,approvedConnections:edges.length,generatedAt:new Date().toISOString(),method:"deterministic-evidence-rules",persisted:false} }, {headers:{"Cache-Control":"no-store"}});
+    const items=buildOpportunityCandidates(nodes,edges,skills,opportunities);
+    return NextResponse.json({ items, meta:{confirmedSignals:nodes.length,approvedConnections:edges.length,generatedAt:new Date().toISOString(),method:"deterministic-pair-and-triad-evidence-rules",persisted:false} }, {headers:{"Cache-Control":"no-store"}});
   } catch(error) {
     console.error("Opportunity intelligence failed:",error);
     return NextResponse.json({error:"Il radar delle opportunità non è temporaneamente disponibile.",items:[]},{status:503,headers:{"Cache-Control":"no-store"}});
@@ -42,7 +43,7 @@ export async function POST(request:Request) {
         problem:candidate.evidence.map(signal=>signal.label).join(" × "),
         target:"Da validare con un piccolo esperimento",
         solution:candidate.experiment,
-        scores:JSON.stringify({evidenceScore:candidate.score,explanation:candidate.scoreExplanation,evidenceStrength:candidate.evidenceStrength,connection:candidate.connection}),
+        scores:JSON.stringify({evidenceScore:candidate.score,explanation:candidate.scoreExplanation,evidenceStrength:candidate.evidenceStrength,connection:candidate.connection,connections:candidate.connections}),
         weightedScore:candidate.score/20,status:"NEW",linkedNodeIds:JSON.stringify(candidate.evidence.map(signal=>signal.id)),
       }});
     });

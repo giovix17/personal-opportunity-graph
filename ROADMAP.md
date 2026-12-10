@@ -72,6 +72,10 @@ Preserve the existing product model and working capabilities. Prefer additive, t
 - Separate discovery, evaluation, validation, approved, paused, and rejected states.
 - Compare opportunities using transparent criteria rather than unsupported precision.
 - Add lightweight validation experiments and user feedback loops.
+- [x] Discover evidence-backed three-signal opportunity patterns (interest × skill × problem; project × goal × skill) only when at least two relationships are explicitly approved.
+- [x] Preserve every approved relationship's type, rationale, and relevance when displaying, saving, or activating a multi-signal opportunity.
+- [x] Add regression coverage proving unapproved suggestions cannot complete a triadic opportunity.
+- [ ] Extend source lineage from displayed graph signals back to the exact original user-authored archive message in the opportunity detail view.
 
 **Exit gate:** every suggested opportunity is explainable and editable; no hypothesis is silently promoted into an approved project.
 
@@ -126,10 +130,10 @@ Preserve the existing product model and working capabilities. Prefer additive, t
 
 1. Finish authenticated visual/interaction review of PR #91's exact Netlify preview.
 2. Complete memory provenance review, including canonical fact lifecycle and conflict resolution UX.
-2. Validate the external-AI consent and login-throttling migrations and server gates on CI and the exact Netlify preview; production migration remains separately gated.
-3. Design deployment-compatible login throttling; reject process-local-only approaches.
+3. Validate the external-AI consent and login-throttling migrations and server gates on CI and the exact Netlify preview; production migration remains separately gated.
 4. Reassess the Cheerio advisory chain and update only with a tested compatible resolution.
-5. Start URL-addressable workspace navigation after the Phase 1 security/privacy gates are addressed.
+5. Extend opportunity evidence to exact archive source citations and source freshness.
+6. Start URL-addressable workspace navigation after the Phase 1 security/privacy gates are addressed.
 
 ## Definition of done
 
@@ -143,4 +147,6 @@ A roadmap item is not complete because code was committed. It is complete only w
 - [x] Persist the canonical source note ID, original source title, USER author and message index on the confirmed fact.
 - [x] Expose the exact approved graph connection (type, rationale and relevance) behind an opportunity candidate.
 - [x] Ignore unapproved edges when scoring opportunity evidence and retain connection provenance when saving or activating an experiment.
+- [x] Discover triadic opportunity patterns only from trusted signals connected by at least two approved edges.
+- [x] Preserve all approved relationship details through the opportunity card, saved record and experiment blueprint.
 - [ ] Add source-lineage repair/review tooling for older archive-derived facts created before message-index provenance was available.

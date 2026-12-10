@@ -71,3 +71,12 @@
 - Authenticated preview browsing remains available; non-safe HTTP methods are rejected with HTTP 405 and `Cache-Control: no-store`.
 - Login remains exempt so users can authenticate; the existing rate limiter writes only HMAC-hashed authentication-attempt metadata.
 - Updated preview guidance and regression tests for the single-Neon operating model. No migration or production data write.
+
+
+## Opportunity Intelligence — evidence-backed triadic discovery
+- Extended deterministic opportunity discovery beyond pairs to three-signal patterns: interest × skill × problem and project × goal × skill.
+- A triadic suggestion is emitted only when all three nodes are trusted and at least two relationships between them are explicitly approved.
+- Every approved relationship's type, motivation and relevance is surfaced in the opportunity card and retained in saved opportunity scores and experiment blueprints.
+- Added tests for triad qualification, rejection of unapproved or insufficient links, duplicate suppression, skill-gap context and provenance retention.
+- No AI provider, paid API, new dependency, schema migration or database operation was introduced.
+- Opportunity scores remain evidence-coherence indicators, not success probabilities.
