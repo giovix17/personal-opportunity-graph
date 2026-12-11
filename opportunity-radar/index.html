@@ -145,10 +145,6 @@ const res=await fetch(url);if(!res.ok)throw new Error('Open Food Facts HTTP '+re
 const json=await res.json();
 data=(json.products||[]).filter(x=>x.product_name&&x.code).map(x=>({title:x.product_name,objectID:String(x.code),url:x.url||('https://world.openfoodfacts.org/product/'+x.code),created_at:x.last_modified_t?new Date(Number(x.last_modified_t)*1000).toISOString():new Date().toISOString(),points:0,num_comments:0,brand:x.brands||'',source:'Open Food Facts',description:[x.brands,x.quantity,(x.categories_tags||[]).slice(0,3).join(', ')].filter(Boolean).join(' · ')}));
 label='Open Food Facts · catalogo prodotti alimentari';
-}+encodeURIComponent('('+q+')')+'&mode=ArtList&format=json&maxrecords=50&sort=DateDesc&timespan='+days+'d';
-const res=await fetch(url);if(!res.ok)throw new Error('GDELT HTTP '+res.status);
-const json=await res.json();
-data=(json.articles||[]).filter(x=>x.title&&x.url).map(x=>{const d=String(x.seendate||'');let stamp=new Date().toISOString();if(d.length>=14){const dt=new Date(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)+'T'+d.slice(8,10)+':'+d.slice(10,12)+':'+d.slice(12,14)+'Z');if(!isNaN(dt))stamp=dt.toISOString()}return{title:x.title,objectID:String(x.url),url:x.url,created_at:stamp,points:0,num_comments:0,source:'News · '+(x.domain||'GDELT'),description:(x.domain||'Fonte news')+' · '+(x.sourcecountry||'')}});label='GDELT · notizie consumer';
 }
 const dev=/\b(api|sdk|developer|programming|programmer|github|stack overflow|devops|kubernetes|database schema|compiler|pull request|software engineer)\b/i;
 const consumer=/\b(customer|consumer|people|users|user|app|phone|mobile|shopping|price|money|save|saving|travel|food|grocery|home|family|student|fitness|health|beauty|fashion|subscription|bill|rent|delivery|creator|instagram|tiktok|youtube|streaming|game|pet|car|insurance|bank|spesa|risparm|prezz|viagg|casa|famigl|student|fitness|salute|bellezz|moda|abbonament|bollett|consegn|acquist|telefono|foto|social|contenut|palestra|universit|esame|tempo libero)\b/i;
